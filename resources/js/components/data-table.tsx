@@ -130,7 +130,7 @@ export default function DataTable<T extends Record<string, any>>({
                     )}
                     {extra}
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex items-center gap-2">
                     <Input
                         prefix={
                             <SearchOutlined className="text-muted-foreground" />
@@ -138,13 +138,13 @@ export default function DataTable<T extends Record<string, any>>({
                         placeholder={searchPlaceholder}
                         value={searchValue}
                         onChange={(e) => handleSearchChange(e.target.value)}
-                        className="w-full sm:w-64"
+                        className="w-full min-w-0 sm:w-64"
                         allowClear
                     />
                     <Select
                         value={perPage}
                         onChange={handlePerPageChange}
-                        className="w-28"
+                        className="w-28 shrink-0"
                         options={PER_PAGE_OPTIONS.map((n) => ({
                             value: n,
                             label: `${n}/page`,
