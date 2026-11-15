@@ -28,4 +28,8 @@ export default defineConfig({
             formVariants: true,
         }),
     ],
+    // antd dan dependensi rc-* mengirim ESM dengan import tanpa ekstensi; resolver Node SSR gagal memuatnya.
+    ssr: {
+        noExternal: [/^antd$/, /^@ant-design\//, /^@rc-component\//, /^rc-/],
+    },
 });
