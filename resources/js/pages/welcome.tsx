@@ -6,7 +6,6 @@ import {
     GithubOutlined,
     KeyOutlined,
     SafetyCertificateOutlined,
-    TeamOutlined,
     ThunderboltOutlined,
     UserOutlined,
 } from '@ant-design/icons';
@@ -30,14 +29,6 @@ const features = [
             'Role dan permission bergaya dot-notation dengan bypass super-admin yang aman.',
         accent: 'text-violet-500',
         bg: 'bg-violet-500/10',
-    },
-    {
-        icon: <TeamOutlined />,
-        title: 'Teams',
-        description:
-            'Multi-team, undangan via email, dan permission granular per anggota tim.',
-        accent: 'text-amber-500',
-        bg: 'bg-amber-500/10',
     },
     {
         icon: <DashboardOutlined />,
@@ -246,7 +237,6 @@ export default function Welcome({
                                 {[
                                     'Auth & 2FA',
                                     'RBAC',
-                                    'Multi-team',
                                     'Admin panel',
                                 ].map((item) => (
                                     <li

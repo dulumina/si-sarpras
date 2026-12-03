@@ -3,7 +3,6 @@ import {
     MenuFoldOutlined,
     MenuUnfoldOutlined,
     SettingOutlined,
-    SwapOutlined,
 } from '@ant-design/icons';
 import { Link, router, usePage } from '@inertiajs/react';
 import { Avatar, Dropdown, Layout, Menu, Tooltip } from 'antd';
@@ -70,8 +69,6 @@ export function AppSidebar({
 }: AppSidebarProps) {
     const page = usePage();
     const user = page.props.auth.user as any;
-    const currentTeam = page.props.currentTeam as any;
-    const teams = (page.props.teams ?? []) as any[];
     const { isCurrentOrParentUrl } = useCurrentUrl();
     const getInitials = useInitials();
     const dashboardUrl = dashboard();
@@ -477,19 +474,6 @@ export function AppSidebar({
         },
     ];
 
-    const teamMenuItems: MenuProps['items'] = [
-        ...teams.map((team: any) => ({
-            key: `team-${team.id}`,
-            label: team.name,
-            icon:
-                currentTeam?.id === team.id ? (
-                    <span className="inline-block h-2 w-2 rounded-full bg-indigo-500" />
-                ) : (
-                    <span className="inline-block h-2 w-2 rounded-full border border-gray-300 bg-transparent" />
-                ),
-        })),
-    ];
-
     const sidebarBg = isDark
         ? 'linear-gradient(180deg, #13131f 0%, #16162a 100%)'
         : 'linear-gradient(180deg, #ffffff 0%, #fafafa 100%)';
@@ -607,63 +591,9 @@ export function AppSidebar({
                     )}
                 </div>
 
-                {/* Team Switcher */}
-                {!collapsed && currentTeam && (
-                    <div
-                        className="mt-auto px-3 py-2"
-                        style={{ borderTop: `1px solid ${borderColor}` }}
-                    >
-                        <Dropdown
-                            menu={{ items: teamMenuItems }}
-                            trigger={['click']}
-                            placement="topLeft"
-                        >
-                            <button
-                                className="flex w-full cursor-pointer items-center gap-2 rounded-xl border-0 bg-transparent px-3 py-2 transition-colors"
-                                style={{
-                                    background: isDark
-                                        ? 'rgba(255,255,255,0.04)'
-                                        : 'rgba(99,102,241,0.05)',
-                                    color: isDark ? '#94a3b8' : '#64748b',
-                                }}
-                            >
-                                <div
-                                    className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md text-xs font-bold text-white"
-                                    style={{
-                                        background:
-                                            'linear-gradient(135deg, #6366f1, #8b5cf6)',
-                                    }}
-                                >
-                                    {currentTeam.name.charAt(0).toUpperCase()}
-                                </div>
-                                <div className="min-w-0 flex-1 text-left">
-                                    <div
-                                        className="truncate text-xs font-medium"
-                                        style={{
-                                            color: isDark
-                                                ? '#e2e8f0'
-                                                : '#1e293b',
-                                        }}
-                                    >
-                                        {currentTeam.name}
-                                    </div>
-                                    <div className="text-xs opacity-60">
-                                        Switch team
-                                    </div>
-                                </div>
-                                <SwapOutlined style={{ fontSize: 12 }} />
-                            </button>
-                        </Dropdown>
-                    </div>
-                )}
-
                 {/* User Profile */}
                 <div
-                    className={
-                        !collapsed && !currentTeam
-                            ? 'mt-auto px-3 py-3'
-                            : 'px-3 py-3'
-                    }
+                    className="mt-auto px-3 py-3"
                     style={{ borderTop: `1px solid ${borderColor}` }}
                 >
                     <Dropdown

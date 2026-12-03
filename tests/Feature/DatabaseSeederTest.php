@@ -17,16 +17,12 @@ test('database seeder populates master data and role users idempotently', functi
 
     $superadmin = User::where('email', 'superadmin@localhost')->firstOrFail();
 
-    expect($superadmin->hasRole('super-admin'))->toBeTrue()
-        ->and($superadmin->personalTeam())->not->toBeNull()
-        ->and($superadmin->teams()->count())->toBe(1);
+    expect($superadmin->hasRole('super-admin'))->toBeTrue();
 
     foreach (['admin', 'pimpinan', 'pegawai'] as $role) {
         $user = User::where('email', "{$role}@localhost")->firstOrFail();
 
-        expect($user->hasRole($role))->toBeTrue()
-            ->and($user->personalTeam())->not->toBeNull()
-            ->and($user->teams()->count())->toBe(1);
+        expect($user->hasRole($role))->toBeTrue();
     }
 
     expect(Asset::where('inventory_code', 'INV-00001')->firstOrFail()->category->name)->toBe('Elektronik');

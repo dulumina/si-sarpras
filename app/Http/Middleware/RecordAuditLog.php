@@ -18,11 +18,9 @@ class RecordAuditLog
      */
     private const IGNORED_PREFIXES = [
         'notifications.',
-        'teams.',
         'profile.',
         'user-password.',
         'security.',
-        'invitations.',
     ];
 
     /**

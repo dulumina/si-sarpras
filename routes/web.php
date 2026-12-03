@@ -17,7 +17,6 @@ use App\Http\Controllers\Sarpras\MaintenanceScheduleController;
 use App\Http\Controllers\Sarpras\ProcurementController;
 use App\Http\Controllers\Sarpras\ReportController;
 use App\Http\Controllers\Sarpras\RoomController;
-use App\Http\Controllers\Teams\TeamInvitationController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/login')->name('home');
@@ -152,10 +151,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('audit-logs', [AuditLogController::class, 'index'])
         ->name('audit-logs.index')
         ->middleware('can:audit-log.view');
-});
-
-Route::middleware(['auth'])->group(function () {
-    Route::get('invitations/{invitation}/accept', [TeamInvitationController::class, 'accept'])->name('invitations.accept');
 });
 
 Route::middleware(['auth', 'verified', 'role:super-admin'])

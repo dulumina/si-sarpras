@@ -9,7 +9,6 @@ import {
     NodeIndexOutlined,
     UserOutlined,
     SafetyOutlined,
-    TeamOutlined,
     BellOutlined,
     SafetyCertificateOutlined,
     AppstoreOutlined,
@@ -90,18 +89,6 @@ const featuresData = [
             'Account deletion with confirmation',
             'Security settings (password & 2FA management)',
             'Theme appearance (light / dark / system)',
-        ],
-    },
-    {
-        icon: <TeamOutlined />,
-        title: 'Team Management',
-        accent: '#d97706',
-        lightBg: '#fffbeb',
-        items: [
-            'Multi-team support with personal team auto-creation',
-            'Team switching & role-based membership',
-            'Granular team permissions',
-            'Team invitations via email with 3-day expiry',
         ],
     },
     {
@@ -367,7 +354,7 @@ export default function Readme() {
                                 <strong style={{ color: '#374151', fontWeight: 600 }}>React 19</strong>,{' '}
                                 <strong style={{ color: '#374151', fontWeight: 600 }}>Inertia.js 3</strong>, and{' '}
                                 <strong style={{ color: '#374151', fontWeight: 600 }}>Ant Design 6</strong>{' '}
-                                with RBAC, authentication, and team management built-in.
+                                with RBAC and authentication built-in.
                             </p>
 
                             {/* Tech badges */}

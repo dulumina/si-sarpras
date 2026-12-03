@@ -5,7 +5,7 @@
 
 ## Progress singkat
 
-- Tahap 1 Fondasi ✅ — users/roles/permissions, teams, notifikasi, layout.
+- Tahap 1 Fondasi ✅ — users/roles/permissions, notifikasi, layout.
 - Tahap 2 Inventaris aset ✅ — master kategori/lokasi, CRUD aset, kode inventaris, QR label, foto, histori, scan.
 - Tahap 3 Operasional ✅ — peminjaman, kerusakan, jadwal pemeliharaan, pengingat.
 - Tahap 4 Tata kelola ✅ — audit log + role auditor; pengadaan; penghapusan; laporan pengadaan/penghapusan.

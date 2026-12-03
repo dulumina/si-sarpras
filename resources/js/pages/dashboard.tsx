@@ -6,7 +6,6 @@ import {
     KeyRound,
     ShieldCheck,
     Users,
-    UsersRound,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { index as permissionIndex } from '@/actions/App/Http/Controllers/Admin/PermissionController';
@@ -18,13 +17,11 @@ import { useInitials } from '@/hooks/use-initials';
 import { dashboard } from '@/routes';
 import { edit as profileEdit } from '@/routes/profile';
 import { edit as securityEdit } from '@/routes/security';
-import { index as teamIndex } from '@/routes/teams';
 
 type GlobalStats = {
     users: number;
     roles: number;
     permissions: number;
-    teams: number;
 };
 
 type RecentUser = {
@@ -95,7 +92,6 @@ type Props = {
     sarpras: SarprasSummary | null;
     globalStats: GlobalStats | null;
     personal: {
-        teams: number;
         roles: string[];
         unreadNotifications: number;
         memberSince: string;
@@ -224,20 +220,8 @@ export default function Dashboard({
                   icon: <KeyRound size={18} />,
                   accent: 'amber',
               },
-              {
-                  label: 'Teams',
-                  value: globalStats.teams,
-                  icon: <UsersRound size={18} />,
-                  accent: 'sky',
-              },
           ]
         : [
-              {
-                  label: 'Your teams',
-                  value: personal.teams,
-                  icon: <UsersRound size={18} />,
-                  accent: 'indigo',
-              },
               {
                   label: 'Your roles',
                   value: personal.roles.length,
@@ -265,7 +249,6 @@ export default function Dashboard({
               { label: 'Manage permissions', href: permissionIndex().url },
           ]
         : [
-              { label: 'Your teams', href: teamIndex().url },
               { label: 'Profile settings', href: profileEdit().url },
               { label: 'Security settings', href: securityEdit().url },
           ];
@@ -612,7 +595,7 @@ export default function Dashboard({
                         title="Your access"
                         description="Ringkasan role dan keanggotaan kamu."
                     >
-                        <dl className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                        <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <div className="rounded-xl border border-border bg-muted/30 p-4">
                                 <dt className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
                                     Roles
@@ -629,15 +612,6 @@ export default function Dashboard({
                                             No role assigned
                                         </span>
                                     )}
-                                </dd>
-                            </div>
-                            <div className="rounded-xl border border-border bg-muted/30 p-4">
-                                <dt className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
-                                    Teams
-                                </dt>
-                                <dd className="mt-2 text-sm font-medium text-foreground">
-                                    {personal.teams} team
-                                    {personal.teams === 1 ? '' : 's'}
                                 </dd>
                             </div>
                             <div className="rounded-xl border border-border bg-muted/30 p-4">

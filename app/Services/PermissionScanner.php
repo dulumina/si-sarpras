@@ -80,8 +80,8 @@ class PermissionScanner
         // Skip other non-resource routes
         $skipRoutes = [
             'dashboard', 'ckan-sync', 'password.first', 'storage.', 'up',
-            'profile.', 'security.', 'teams.', 'team.', 'appearance.', 'two-factor.',
-            'invitations.', 'invitation.', 'user-password.', 'boost.', 'ignition.',
+            'profile.', 'security.', 'appearance.', 'two-factor.',
+            'user-password.', 'boost.', 'ignition.',
             'sanctum.', 'livewire.', 'admin.store-bulk',
         ];
         foreach ($skipRoutes as $skipRoute) {

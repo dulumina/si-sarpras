@@ -2,7 +2,6 @@ import {
     BgColorsOutlined,
     LockOutlined,
     SettingOutlined,
-    TeamOutlined,
     UserOutlined,
 } from '@ant-design/icons';
 import { Link } from '@inertiajs/react';
@@ -13,7 +12,6 @@ import { useCurrentUrl } from '@/hooks/use-current-url';
 import { edit as editAppearance } from '@/routes/appearance';
 import { edit as editProfile } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
-import { index as teams } from '@/routes/teams';
 
 const { Content, Sider } = Layout;
 
@@ -35,11 +33,6 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
             key: editSecurity().url,
             icon: <LockOutlined />,
             label: <Link href={editSecurity().url}>Security</Link>,
-        },
-        {
-            key: teams().url,
-            icon: <TeamOutlined />,
-            label: <Link href={teams().url}>Teams</Link>,
         },
         {
             key: editAppearance().url,

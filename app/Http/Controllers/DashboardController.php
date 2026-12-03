@@ -13,7 +13,6 @@ use App\Models\LoanRequest;
 use App\Models\MaintenanceReport;
 use App\Models\MaintenanceSchedule;
 use App\Models\Procurement;
-use App\Models\Team;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -37,10 +36,8 @@ class DashboardController extends Controller
                 'users' => User::count(),
                 'roles' => Role::count(),
                 'permissions' => Permission::count(),
-                'teams' => Team::count(),
             ] : null,
             'personal' => [
-                'teams' => $user->teams()->count(),
                 'roles' => $user->getRoleNames(),
                 'unreadNotifications' => $user->unreadNotifications()->count(),
                 'memberSince' => $user->created_at->toISOString(),
