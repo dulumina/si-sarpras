@@ -1,6 +1,9 @@
 /.phpunit.cache
 /bootstrap/ssr
 /node_modules
+dist
+/admin-control
+/public/admin-console
 /public/build
 /public/fonts-manifest.dev.json
 /public/hot
