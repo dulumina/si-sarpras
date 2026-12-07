@@ -120,23 +120,22 @@ class PermissionScanner
     }
 
     /**
-     * Scan routes and extract permissions from route names.
+     * Scan routes and extract permissions from actual `can:` middleware.
      */
     public function scanRoutes(): array
     {
         $foundPermissions = [];
-        $routes = \Route::getRoutes();
-        $routeCollection = $routes->getRoutesByName();
 
-        foreach ($routeCollection as $name => $route) {
-            if (empty($name)) {
-                continue;
-            }
+        foreach (\Route::getRoutes()->getRoutes() as $route) {
+            foreach ($route->gatherMiddleware() as $middleware) {
+                if (! str_starts_with($middleware, 'can:')) {
+                    continue;
+                }
 
-            $permission = $this->routeNameToPermission($name);
-
-            if ($permission && ! isset($foundPermissions[$permission])) {
-                $foundPermissions[$permission] = [];
+                $permission = substr($middleware, 4);
+                if ($permission !== '' && ! str_contains($permission, ',') && ! isset($foundPermissions[$permission])) {
+                    $foundPermissions[$permission] = [];
+                }
             }
         }
 
