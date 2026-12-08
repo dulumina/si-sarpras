@@ -89,6 +89,7 @@ class DemoDataSeeder extends Seeder
             ['pimpinan', 'Pimpinan'],
             ['pegawai', 'Pegawai Contoh'],
             ['petugas-teknis', 'Petugas Teknis'],
+            ['auditor', 'Auditor'],
         ] as [$local, $name]) {
             $users[$local] = User::firstOrCreate(
                 ['email' => "{$local}@localhost"],

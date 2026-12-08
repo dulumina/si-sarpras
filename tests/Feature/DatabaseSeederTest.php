@@ -19,7 +19,7 @@ test('database seeder populates master data and role users idempotently', functi
 
     expect($superadmin->hasRole('super-admin'))->toBeTrue();
 
-    foreach (['admin', 'pimpinan', 'pegawai'] as $role) {
+    foreach (['admin', 'pimpinan', 'pegawai', 'petugas-teknis', 'auditor'] as $role) {
         $user = User::where('email', "{$role}@localhost")->firstOrFail();
 
         expect($user->hasRole($role))->toBeTrue();

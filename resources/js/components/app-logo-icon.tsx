@@ -1,5 +1,5 @@
 import type { ImgHTMLAttributes } from 'react';
 
 export default function AppLogoIcon(props: ImgHTMLAttributes<HTMLImageElement>) {
-    return <img {...props} src="/logosarpras.svg" alt="SI-Sarpras" />;
+    return <img {...props} src="/Logo_STIFA_FIX-PNG.png" alt="SI-Sarpras" />;
 }
