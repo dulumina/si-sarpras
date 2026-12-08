@@ -77,3 +77,23 @@ test('dashboard omits the sarpras summary without permissions', function () {
         ->get(route('dashboard'))
         ->assertInertia(fn ($assert) => $assert->where('sarpras', null));
 });
+
+test('dashboard hides platform stats from non super-admin users', function () {
+    $admin = sarprasUser(['admin.access']);
+
+    $this->actingAs($admin)
+        ->get(route('dashboard'))
+        ->assertInertia(fn ($assert) => $assert
+            ->where('globalStats', null)
+            ->where('recentUsers', []));
+});
+
+test('dashboard shows platform stats to super-admin users', function () {
+    $superadmin = roleUser('super-admin', ['admin.access']);
+
+    $this->actingAs($superadmin)
+        ->get(route('dashboard'))
+        ->assertInertia(fn ($assert) => $assert
+            ->has('globalStats.users')
+            ->has('recentUsers'));
+});

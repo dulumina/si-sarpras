@@ -75,7 +75,7 @@ export function AppSidebar({
     const { resolvedAppearance } = useAppearance();
     const isDark = resolvedAppearance === 'dark';
 
-    const isAdmin = user?.can_access_admin;
+    const isSuperAdmin = (user?.roles ?? []).includes('super-admin');
     const canViewAssets = (user?.permissions ?? []).includes('asset.view');
     const canViewCategories = (user?.permissions ?? []).includes(
         'category.view',
@@ -176,7 +176,7 @@ export function AppSidebar({
             return 'report-assets';
         }
 
-        if (isAdmin) {
+        if (isSuperAdmin) {
             if (isCurrentOrParentUrl(userIndex().url)) {
                 return 'users';
             }
@@ -412,7 +412,7 @@ export function AppSidebar({
         },
     ].filter(Boolean) as NonNullable<MenuProps['items']>;
 
-    const adminItems: MenuProps['items'] = isAdmin
+    const adminItems: MenuProps['items'] = isSuperAdmin
         ? [
               {
                   key: 'platform-group',
@@ -576,7 +576,7 @@ export function AppSidebar({
                             }}
                         />
                     )}
-                    {isAdmin && (
+                    {isSuperAdmin && (
                         <Menu
                             mode="inline"
                             selectedKeys={[getActiveKey()]}

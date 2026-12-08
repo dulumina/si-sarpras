@@ -28,11 +28,11 @@ class DashboardController extends Controller
     public function __invoke(Request $request): Response
     {
         $user = $request->user();
-        $isAdmin = $user->can('admin.access');
+        $isSuperAdmin = $user->hasRole('super-admin');
 
         return Inertia::render('dashboard', [
             'sarpras' => $this->sarprasSummary($user),
-            'globalStats' => $isAdmin ? [
+            'globalStats' => $isSuperAdmin ? [
                 'users' => User::count(),
                 'roles' => Role::count(),
                 'permissions' => Permission::count(),
@@ -42,7 +42,7 @@ class DashboardController extends Controller
                 'unreadNotifications' => $user->unreadNotifications()->count(),
                 'memberSince' => $user->created_at->toISOString(),
             ],
-            'recentUsers' => $isAdmin
+            'recentUsers' => $isSuperAdmin
                 ? User::with('roles')->latest()->take(5)->get()->map(fn (User $recent) => [
                     'id' => $recent->id,
                     'name' => $recent->name,
