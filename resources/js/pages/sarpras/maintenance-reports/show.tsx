@@ -274,12 +274,24 @@ export default function MaintenanceReportShow({
                     {report.description}
                 </p>
                 {report.photo_url && (
-                    <Image
-                        src={report.photo_url}
-                        alt={`Foto laporan ${report.id}`}
-                        width={280}
-                        className="rounded-lg"
-                    />
+                    <div className="space-y-2">
+                        <Image
+                            src={report.photo_url}
+                            alt={`Foto laporan ${report.id}`}
+                            width={280}
+                            className="rounded-lg"
+                        />
+                        <div>
+                            <a
+                                href={report.photo_url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-xs text-primary"
+                            >
+                                Buka berkas
+                            </a>
+                        </div>
+                    </div>
                 )}
             </Panel>
 

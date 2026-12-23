@@ -244,7 +244,7 @@ export default function AssetShow({ asset, images, histories, maintenance }: Pro
                             {images.map((image) => (
                                 <div
                                     key={image.id}
-                                    className="relative border border-border rounded-lg"
+                                    className="overflow-hidden rounded-lg border border-border"
                                 >
                                     <Image
                                         src={image.url}
@@ -253,15 +253,25 @@ export default function AssetShow({ asset, images, histories, maintenance }: Pro
                                         height={160}
                                         className="object-cover"
                                     />
-                                    {canEdit && (
-                                        <Button
-                                            danger
-                                            size="small"
-                                            icon={<DeleteOutlined />}
-                                            className="absolute top-2 right-2"
-                                            onClick={() => deletePhoto(image)}
-                                        />
-                                    )}
+                                    <div className="flex items-center justify-between gap-2 px-2 py-1">
+                                        <a
+                                            href={image.url}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="text-xs text-primary"
+                                        >
+                                            Buka berkas
+                                        </a>
+                                        {canEdit && (
+                                            <Button
+                                                danger
+                                                size="small"
+                                                type="text"
+                                                icon={<DeleteOutlined />}
+                                                onClick={() => deletePhoto(image)}
+                                            />
+                                        )}
+                                    </div>
                                 </div>
                             ))}
                         </div>
@@ -272,7 +282,7 @@ export default function AssetShow({ asset, images, histories, maintenance }: Pro
                     </p>
                 )}
 
-                {canEdit && (
+                {canEdit ? (
                     <>
                         <input
                             id="asset-photo-input"
@@ -297,6 +307,10 @@ export default function AssetShow({ asset, images, histories, maintenance }: Pro
                             </Button>
                         </label>
                     </>
+                ) : (
+                    <p className="text-xs text-muted-foreground">
+                        Hanya pengguna dengan izin edit aset yang dapat mengunggah foto.
+                    </p>
                 )}
             </Panel>
 
