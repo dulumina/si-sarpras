@@ -37,8 +37,7 @@ Keterangan: **L** = lihat, **T** = tambah, **U** = ubah, **H** = hapus/arsipkan,
 | Dashboard | L | L | L | L | L | L |
 | Data Aset | L T U H | L T U H | L | L | L | L |
 | Kategori | L T U H | L T U H | L | L | — | L |
-| Lokasi | L T U H | L T U H | L | L | — | L |
-| Ruangan | L T U H | L T U H | L | L | — | L |
+| Unit | L T U H | L T U H | L | L | - | L |
 | Peminjaman | L T S | L T S | L S | L T | — | L |
 | Laporan Kerusakan | L T P | L T P | L | L T | L T P | L |
 | Jadwal Pemeliharaan | L T U H P | L T U H P | L | — | L P | L |
@@ -125,9 +124,9 @@ Bab ini menjelaskan akses tiap peran dalam bahasa sehari-hari, lalu memberi cont
 **Akses yang dimiliki**
 
 - Dashboard
-- **Data Aset**, **Kategori**, **Lokasi**, **Ruangan** — lihat saja
+- **Data Aset**, **Kategori**, **Unit** — lihat saja
 - **Peminjaman**, **Laporan Kerusakan**, **Jadwal Pemeliharaan**, **Pengadaan**, **Penghapusan Aset** — lihat saja
-- **4 menu Laporan** + **Ekspor CSV**
+- **4 menu Laporan** + ekspor **CSV/Excel/PDF**
 - **Audit Log**
 
 **Yang tidak bisa dilakukan**
@@ -152,8 +151,8 @@ Bab ini menjelaskan akses tiap peran dalam bahasa sehari-hari, lalu memberi cont
 **Akses yang dimiliki**
 
 - Dashboard penuh
-- **Data Aset**: tambah, edit, arsipkan, unggah foto, cetak label, scan QR
-- **Kategori / Lokasi / Ruangan**: tambah, edit, hapus
+- **Data Aset**: tambah, edit, arsipkan, unggah foto, impor aset (template Excel/CSV), cetak label, scan QR
+- **Kategori / Unit**: tambah, edit, hapus
 - **Peminjaman**: ajukan, setujui/tolak, serah terima, catat pengembalian, batalkan
 - **Laporan Kerusakan**: buat, tugaskan petugas, proses, selesaikan, batalkan
 - **Jadwal Pemeliharaan**: buat, edit, hapus, catat realisasi
@@ -171,17 +170,17 @@ Bab ini menjelaskan akses tiap peran dalam bahasa sehari-hari, lalu memberi cont
 
 1. Login sebagai `admin@localhost`. Dashboard menunjukkan ada kerusakan yang belum selesai.
 2. Buka **Laporan Kerusakan**, pilih laporan berstatus menunggu, klik **Tugaskan Petugas**, pilih petugas teknis, lalu **Tugaskan**.
-3. Buka **Peminjaman**, buka pengajuan baru, lalu klik **Setujui** (langkah 1). Setelah pimpinan menyetujui, klik **Serah Terima** dan catat kondisi barang keluar.
+3. Buka **Peminjaman**, buka pengajuan baru, lalu klik **Setujui** (langkah 1). Setelah pimpinan menyetujui, klik **Serah Terima** dan isi **Kondisi Keluar** per barang (kondisi masuk diisi saat pengembalian).
 4. Pegawai melapor membutuhkan ATK. Admin membuka **Pengadaan → Ajukan Pengadaan**.
 5. Setelah pimpinan menyetujui, admin klik **Terima Barang** sehingga aset baru tercetak.
-6. Sore hari, admin memeriksa **Audit Log** dan mengekspor **Laporan Aset** untuk arsip.
+6. Sore hari, admin memeriksa **Audit Log** dan mengekspor **Laporan Aset** (CSV/Excel/PDF) untuk arsip.
 
 ### 4.3 Pimpinan — penandatangan terakhir
 
 **Akses yang dimiliki**
 
 - Dashboard
-- **Kategori / Lokasi / Ruangan / Data Aset** — lihat saja
+- **Kategori / Unit / Data Aset** — lihat saja
 - **Peminjaman** — lihat + **Setujui / Tolak**
 - **Laporan Kerusakan** dan **Jadwal Pemeliharaan** — lihat saja
 - **Pengadaan** — lihat + **Setujui / Tolak**
@@ -200,14 +199,14 @@ Bab ini menjelaskan akses tiap peran dalam bahasa sehari-hari, lalu memberi cont
 2. Cari pengajuan yang langkah admin sudah selesai (giliran langkah 2).
 3. Buka detail. Panel **Alur Persetujuan** menunjukkan `Menunggu keputusan`, lalu klik **Setujui** dan isi catatan bila perlu.
 4. Ulangi untuk **Pengadaan** dan **Penghapusan** yang menunggu giliran.
-5. Buka **Rekap Kerusakan** atau **Laporan Aset**, klik **Terapkan**, lalu **Ekspor CSV** untuk bahan rapat.
+5. Buka **Rekap Kerusakan** atau **Laporan Aset**, atur filter (periode/unit/status sesuai menu), klik **Terapkan**, lalu ekspor **CSV/Excel/PDF** untuk bahan rapat.
 
 ### 4.4 Pegawai — pemakai barang
 
 **Akses yang dimiliki**
 
 - Dashboard
-- **Data Aset / Kategori / Lokasi / Ruangan** — lihat saja
+- **Data Aset / Kategori / Unit** — lihat saja
 - **Peminjaman**: ajukan, lihat, batalkan pengajuan sendiri
 - **Laporan Kerusakan**: buat, lihat, batalkan
 - **Pengadaan**: ajukan dan lihat
@@ -228,10 +227,10 @@ Bab ini menjelaskan akses tiap peran dalam bahasa sehari-hari, lalu memberi cont
 **Akses yang dimiliki**
 
 - Dashboard
-- **Data Aset** dan **Ruangan** — lihat saja
+- **Data Aset** dan **Unit** — lihat saja
 - **Laporan Kerusakan**: buat, lihat, **Mulai Proses**, **Selesaikan**
 - **Jadwal Pemeliharaan**: lihat dan **Catat realisasi**
-- Tidak melihat menu **Kategori**, **Lokasi**, **Peminjaman**, **Pengadaan**, **Penghapusan**, **Laporan**, dan **Audit Log**
+- Tidak melihat menu **Kategori**, **Unit**, **Peminjaman**, **Pengadaan**, **Penghapusan**, **Laporan**, dan **Audit Log**
 
 **Contoh skenario**
 
@@ -282,38 +281,38 @@ Setiap perpindahan status memiliki aktor berbeda. Tombol hanya muncul jika statu
 3. Gunakan **View all** untuk membuka daftar terkait, atau **Refresh dashboard** untuk memuat ulang ringkasan.
 4. Quick actions superadmin: **Manage users**, **Manage roles**, **Manage permissions**. Untuk peran lain (termasuk admin): **Profile settings**, **Security settings**.
 
-### 5.2 Kategori, lokasi, dan ruangan
+### 5.2 Kategori dan unit
 
 Ketiganya mengikuti pola yang sama:
 
-1. Buka menu **Kategori** / **Lokasi** / **Ruangan**.
-2. Klik **Kategori Baru** / **Lokasi Baru** / **Ruangan Baru**.
-3. Isi field yang wajib (`Nama Kategori`, `Nama Lokasi`, atau `Nama Ruangan`), lalu klik **Simpan Kategori** / **Simpan Lokasi** / **Simpan Ruangan**.
+1. Buka menu **Kategori** atau **Unit**.
+2. Klik **Kategori Baru** / **Unit Baru**.
+3. Isi field yang wajib (`Nama Kategori` atau `Nama Unit`), lalu klik **Simpan Kategori** / **Simpan Unit**.
 4. Untuk mengubah, buka dropdown **Aksi** → **Edit**, ubah data, lalu klik **Simpan Perubahan**.
 5. Untuk menghapus, dropdown **Aksi** → **Hapus**, lalu konfirmasi **Ya** pada modal.
 
-Ruangan memiliki field tambahan `Kapasitas (orang)`, `Lokasi` (dropdown `Pilih lokasi gedung`), dan sakelar `Ruangan Aktif`. Pencarian memakai placeholder `Cari kategori...`, `Cari lokasi...`, atau `Cari ruangan...`.
+Unit dipakai sebagai pengganti Lokasi/Ruangan. Aset/ruangan yang bisa dipinjam dicatat sebagai **Data Aset** dan diberi Unit. Pencarian memakai placeholder `Cari kategori...` atau `Cari unit...`.
 
 ![Kategori](public/images/panduan/06-kategori.jpg)
-![Lokasi](public/images/panduan/07-lokasi.jpg)
-![Ruangan](public/images/panduan/08-ruangan.jpg)
+![Unit](public/images/panduan/07-lokasi.jpg)
 
 ### 5.3 Data aset
 
 **Menambah aset**
 
 1. Buka **Data Aset**, klik **Aset Baru**.
-2. Isi `Kode Inventaris` dan `Nama Aset` (wajib), serta `Kategori`, `Lokasi`, `Merek`, `Model`, `Nomor Seri`, `Tahun Perolehan`, `Tanggal Perolehan`, `Nilai Perolehan (Rp)`, `Kondisi Fisik`, `Status Operasional`, dan `Catatan`.
+2. Isi `Kode Inventaris` dan `Nama Aset` (wajib), serta `Kategori`, `Unit`, `Merek`, `Model`, `Nomor Seri`, `Tahun Perolehan`, `Tanggal Perolehan`, `Nilai Perolehan (Rp)`, `Kondisi Fisik`, `Status Operasional`, dan `Catatan`.
 3. Klik **Simpan Aset**.
 
 `Kondisi fisik` (keadaan barang) berbeda dari `status operasional` (posisi proses aset).
 
 **Melihat dan memelihara aset**
 
-1. Pada daftar, gunakan filter `Kategori`, `Lokasi`, `Kondisi`, `Status`, atau kolom pencarian `Cari kode, nama, merek, atau nomor seri...`.
+1. Pada daftar, gunakan filter `Kategori`, `Unit`, `Kondisi`, `Status`, atau kolom pencarian `Cari kode, nama, merek, atau nomor seri...`.
+2. Untuk input massal, klik **Impor Aset** -> unduh **Template Excel** -> isi file -> unggah kembali (`.xlsx`/`.csv`). Kolom wajib: `kode_inventaris`, `nama_aset`, `kondisi`, `status`. Kategori/Unit harus cocok dengan nama di sistem.
 2. Dropdown **Aksi** berisi **Detail**, **Edit**, dan **Arsipkan** (konfirmasi **Ya**).
 3. Di halaman detail tersedia tombol **Edit Aset**, **Unggah Foto**, **Cetak Label**, **Unduh PNG**, dan **Kembali ke Daftar Aset**.
-4. Panel detail memuat `Identitas aset`, `Label QR`, `Spesifikasi dan perolehan`, `Foto aset`, `Catatan`, `Riwayat perawatan` (laporan kerusakan dan jadwal pemeliharaan), serta `Riwayat perubahan`.
+4. Panel detail memuat `Identitas aset`, `Label QR`, `Spesifikasi dan perolehan`, `Foto aset`, `Catatan`, `Riwayat perawatan` (laporan kerusakan dan jadwal pemeliharaan), serta `Riwayat perubahan`. Untuk unggah foto, klik **Unggah Foto** lalu pilih file gambar (izin: `asset.edit`).
 
 **Scan QR**
 
@@ -334,14 +333,14 @@ Kamera hanya bekerja di *secure context* (`https://` atau `http://localhost`). J
 
 1. Buka **Peminjaman**, klik **Ajukan Peminjaman**.
 2. Isi `Keperluan`, `Waktu Mulai`, dan `Batas Pengembalian` dengan format `YYYY-MM-DD HH:mm`.
-3. Pilih minimal satu `Aset` atau `Ruangan` lewat kolom `Cari dan pilih aset yang tersedia` / `Cari dan pilih ruangan`.
+3. Pilih minimal satu `Aset` lewat kolom pencarian aset yang tersedia (termasuk ruangan yang dicatat sebagai aset).
 4. Klik **Kirim Pengajuan**. Jadwal yang bertabrakan akan ditolak otomatis.
 
 **Memproses (admin/pimpinan)**
 
 1. Buka detail pengajuan lewat tombol mata pada daftar.
 2. Pada langkah Anda, klik **Setujui** atau **Tolak**, isi `Catatan keputusan (opsional)` bila perlu, lalu konfirmasi.
-3. Setelah lengkap disetujui, admin melakukan **Serah Terima** (modal `Serah terima aset` → **Ya**) dengan kondisi keluar.
+3. Setelah lengkap disetujui, admin melakukan **Serah Terima** (modal `Serah terima aset` -> isi **Kondisi Keluar** per barang -> **Ya**). Saat pengembalian, isi **Kondisi Masuk** per barang.
 4. Saat dikembalikan, klik **Kembalikan**, isi `Kondisi saat kembali` pada modal `Catat pengembalian`, lalu **Simpan Pengembalian**.
 5. Pemilik pengajuan bisa **Batalkan** saat status masih `Menunggu Persetujuan` (modal → **Ya**).
 
@@ -479,18 +478,18 @@ Filter: `Status` dan `Cari alasan...`.
 ![Form penghapusan](public/images/panduan/17-tambah-penghapusan.jpg)
 ![Detail penghapusan](public/images/panduan/18-detail-penghapusan.jpg)
 
-### 5.9 Laporan dan ekspor CSV
+### 5.9 Laporan dan ekspor
 
 Semua halaman laporan memiliki tombol **Terapkan** setelah mengubah filter.
 
 | Menu | Filter | Ekspor |
 |---|---|---|
-| Riwayat Peminjaman | `Dari`, `Sampai`, `Status`, `Hanya terlambat` | **Ekspor CSV** |
-| Rekap Kerusakan | `Dari`, `Sampai`, `Status` | **Ekspor CSV** |
-| Pengadaan & Penghapusan | `Dari`, `Sampai` | **Ekspor Pengadaan**, **Ekspor Penghapusan** |
-| Laporan Aset | `Kategori`, `Lokasi`, `Kondisi`, `Status` | **Ekspor CSV** |
+| Riwayat Peminjaman | `Dari`, `Sampai`, `Status`, `Hanya terlambat` | **CSV / Excel / PDF** |
+| Rekap Kerusakan | `Dari`, `Sampai`, `Unit`, `Status` | **CSV / Excel / PDF** |
+| Pengadaan & Penghapusan | `Dari`, `Sampai` | **CSV / Excel / PDF** (per modul) |
+| Laporan Aset | `Kategori`, `Unit`, `Kondisi`, `Status` | **CSV / Excel / PDF** |
 
-Card ringkasan: `Total Peminjaman`, `Terlambat`, `Sedang Dipinjam`, `Total Item`; `Total Laporan`, `Selesai`, `Belum Selesai`, `Total Biaya`; `Total Pengadaan`, `Barang Diterima`, `Estimasi Biaya`, `Total Penghapusan`, `Penghapusan Selesai`. Laporan aset juga menyoroti `Aset Tanpa Kode` dan `Aset Tanpa Foto`.
+Card ringkasan: `Total Peminjaman`, `Terlambat`, `Sedang Dipinjam`, `Total Item`; `Aset Rusak (Unik)`, `Total Laporan`, `Belum Selesai`, `Total Biaya`; `Total Pengadaan`, `Barang Diterima`, `Estimasi Biaya`, `Total Penghapusan`, `Penghapusan Selesai`. Laporan aset juga menyoroti `Aset Tanpa Kode` dan `Aset Tanpa Foto`. Rekap kerusakan menampilkan rekap per Unit dan per Kategori.
 
 ![Riwayat peminjaman](public/images/panduan/24-laporan-peminjaman.jpg)
 ![Rekap kerusakan](public/images/panduan/25-rekap-kerusakan.jpg)
@@ -547,3 +546,8 @@ Menu pengaturan dibuka dari dropdown nama pengguna → **Settings**, berisi **Pr
 | Ikon tab masih Laravel | Periksa `public/favicon.ico` dan `public/apple-touch-icon.png` di server. Nilai `.env` hanya memengaruhi judul tab (`VITE_APP_NAME`), bukan ikon. |
 | Filter laporan tidak berubah | Klik tombol **Terapkan** setelah mengubah filter. |
 | Data tampilan kosong di dashboard | Panel hanya tampil bila pengguna memiliki permission dan datanya tersedia. |
+
+## Catatan Teknis
+
+- Zona waktu aplikasi diatur lewat `APP_TIMEZONE` di `.env` (contoh Palu/WITA: `Asia/Makassar`). Setelah mengubah timezone, jalankan `php artisan config:clear` jika perlu.
+- Notifikasi in-app (lonceng) selalu aktif. Email opsional: set `SARPRAS_NOTIFY_EMAIL=true` dan isi konfigurasi `MAIL_*` di `.env`.
