@@ -23,6 +23,46 @@ function notificationFlow(array $steps): ApprovalFlow
     );
 }
 
+test('email notification is opt-in', function () {
+    Notification::fake();
+    config(['sarpras.notify_email' => false]);
+
+    $steps = [['role' => 'admin', 'title' => 'Verifikasi Admin']];
+    notificationFlow($steps);
+    $approver = roleUser('admin', ['loan.approve']);
+    $borrower = sarprasUser(['loan.create']);
+    $asset = Asset::factory()->create();
+
+    $this->actingAs($borrower)->post(route('loans.store'), [
+        'purpose' => 'Rapat koordinasi',
+        'borrowed_at' => '2026-12-01 08:00',
+        'due_at' => '2026-12-03 08:00',
+        'asset_ids' => [$asset->id],
+    ])->assertRedirect();
+
+    Notification::assertSentTo($approver, LoanSubmitted::class, fn (LoanSubmitted $n) => $n->via($approver) === ['database']);
+});
+
+test('email notification is sent when enabled', function () {
+    Notification::fake();
+    config(['sarpras.notify_email' => true]);
+
+    $steps = [['role' => 'admin', 'title' => 'Verifikasi Admin']];
+    notificationFlow($steps);
+    $approver = roleUser('admin', ['loan.approve']);
+    $borrower = sarprasUser(['loan.create']);
+    $asset = Asset::factory()->create();
+
+    $this->actingAs($borrower)->post(route('loans.store'), [
+        'purpose' => 'Rapat koordinasi',
+        'borrowed_at' => '2026-12-01 08:00',
+        'due_at' => '2026-12-03 08:00',
+        'asset_ids' => [$asset->id],
+    ])->assertRedirect();
+
+    Notification::assertSentTo($approver, LoanSubmitted::class, fn (LoanSubmitted $n) => in_array('mail', $n->via($approver), true));
+});
+
 test('submitting a loan notifies the first approver', function () {
     Notification::fake();
 

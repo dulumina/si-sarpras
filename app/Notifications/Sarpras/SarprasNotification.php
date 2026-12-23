@@ -2,6 +2,7 @@
 
 namespace App\Notifications\Sarpras;
 
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 abstract class SarprasNotification extends Notification
@@ -25,7 +26,20 @@ abstract class SarprasNotification extends Notification
      */
     public function via(object $notifiable): array
     {
-        return ['database'];
+        return config('sarpras.notify_email') && ! empty($notifiable->email)
+            ? ['database', 'mail']
+            : ['database'];
+    }
+
+    /**
+     * Get the mail representation of the notification.
+     */
+    public function toMail(object $notifiable): MailMessage
+    {
+        return (new MailMessage)
+            ->subject('Notifikasi SI-Sarpras')
+            ->line($this->message)
+            ->action('Lihat detail', url($this->url));
     }
 
     /**

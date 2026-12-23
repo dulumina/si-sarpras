@@ -36,7 +36,7 @@
 
 ## P4 - Ekspor & notifikasi
 - [x] P4.1 (R5/R15) Ekspor laporan PDF + Excel (.xlsx) untuk 4 laporan + filter periode. _(CSV/XLSX unduhan + PDF via halaman cetak/print-to-PDF browser; tanpa dependency baru)_
-- [ ] P4.2 (R6) Notifikasi email opsional (config), channel database tetap ada.
+- [x] P4.2 (R6) Notifikasi email opsional (config), channel database tetap ada. _(`SARPRAS_NOTIFY_EMAIL` default false; `toMail()` generik di `SarprasNotification`)_
 
 ## P5 - Unit/approval lanjutan (setelah D4)
 - [ ] P5.1 (R13) Role `mahasiswa` + matriks permission + demo seeder/test.

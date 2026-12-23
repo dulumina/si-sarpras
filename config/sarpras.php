@@ -40,4 +40,16 @@ return [
 
     'timezone' => env('SARPRAS_TIMEZONE', 'Asia/Jakarta'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Email notifications
+    |--------------------------------------------------------------------------
+    |
+    | Kirim salinan notifikasi sarpras ke email pengguna (selain database).
+    | Butuh konfigurasi MAIL_* yang valid di .env.
+    |
+    */
+
+    'notify_email' => (bool) env('SARPRAS_NOTIFY_EMAIL', false),
+
 ];
