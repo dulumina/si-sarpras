@@ -63,4 +63,14 @@ class User extends Authenticatable
     {
         return $this->hasMany(MaintenanceSchedule::class, 'assigned_to')->orderBy('next_due_at');
     }
+
+    /**
+     * Audit/activity logs for this user.
+     *
+     * @return HasMany<AuditLog, $this>
+     */
+    public function auditLogs(): HasMany
+    {
+        return $this->hasMany(AuditLog::class)->latest('id');
+    }
 }

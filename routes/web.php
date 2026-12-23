@@ -153,7 +153,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware('can:audit-log.view');
 });
 
-Route::middleware(['auth', 'verified', 'role:super-admin'])
+Route::middleware(['auth', 'verified', 'role:super-admin|admin'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {

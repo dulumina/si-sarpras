@@ -19,9 +19,22 @@ class ProfileController extends Controller
      */
     public function edit(Request $request): Response
     {
+        $user = $request->user();
+
         return Inertia::render('settings/profile', [
-            'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
+            'mustVerifyEmail' => $user instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),
+            'roles' => $user->getRoleNames()->values(),
+            'activityLogs' => $user->auditLogs()
+                ->latest('id')
+                ->limit(20)
+                ->get(['id', 'action', 'summary', 'created_at'])
+                ->map(fn ($log) => [
+                    'id' => $log->id,
+                    'action' => $log->action,
+                    'summary' => $log->summary,
+                    'created_at' => $log->created_at->format('Y-m-d H:i:s'),
+                ]),
         ]);
     }
 

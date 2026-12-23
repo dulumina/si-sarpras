@@ -52,24 +52,9 @@ class RoleAndPermissionSeeder extends Seeder
         $role = Role::firstOrCreate(['name' => 'super-admin']);
         $role->givePermissionTo(Permission::all());
 
+        // Admin: akses seluruh fitur.
         $adminRole = Role::firstOrCreate(['name' => 'admin']);
-        $adminRole->givePermissionTo([
-            'admin.access',
-            'user.view', 'user.create', 'user.edit', 'user.delete',
-            'category.view', 'category.create', 'category.edit', 'category.delete',
-            'location.view', 'location.create', 'location.edit', 'location.delete',
-            'asset.view', 'asset.create', 'asset.edit', 'asset.delete',
-            'room.view', 'room.create', 'room.edit', 'room.delete',
-            'loan.view', 'loan.create', 'loan.approve',
-            'approval-flow.edit',
-            'maintenance-report.view', 'maintenance-report.create', 'maintenance-report.assign',
-            'maintenance-report.process', 'maintenance-report.cancel',
-            'maintenance-schedule.view', 'maintenance-schedule.create', 'maintenance-schedule.edit',
-            'maintenance-schedule.delete', 'maintenance-schedule.execute',
-            'procurement.view', 'procurement.create', 'procurement.approve', 'procurement.receive',
-            'disposal.view', 'disposal.create', 'disposal.approve', 'disposal.complete',
-            'audit-log.view', 'report.view',
-        ]);
+        $adminRole->givePermissionTo(Permission::all());
 
         $auditorRole = Role::firstOrCreate(['name' => 'auditor']);
         $auditorRole->givePermissionTo(
@@ -86,12 +71,48 @@ class RoleAndPermissionSeeder extends Seeder
             'report.view',
         ]);
 
+        // Petugas sarpras (Wakil Ketua Bidang Sarpras): data sarpras, lihat usulan peminjaman, setujui/tolak pengadaan.
+        $petugasSarprasRole = Role::firstOrCreate(['name' => 'petugas-sarpras']);
+        $petugasSarprasRole->givePermissionTo([
+            'category.view', 'location.view', 'asset.view', 'room.view',
+            'loan.view',
+            'maintenance-report.view', 'maintenance-schedule.view',
+            'procurement.view', 'procurement.approve',
+            'disposal.view',
+            'report.view',
+        ]);
+
         $staffRole = Role::firstOrCreate(['name' => 'pegawai']);
         $staffRole->givePermissionTo([
             'category.view', 'location.view', 'asset.view', 'room.view',
             'loan.view', 'loan.create',
             'maintenance-report.view', 'maintenance-report.create', 'maintenance-report.cancel',
             'procurement.view', 'procurement.create', 'disposal.view',
+        ]);
+
+        // Staf: ajukan peminjaman/pengembalian sarpras, pengadaan barang baru, perbaikan.
+        $stafRole = Role::firstOrCreate(['name' => 'staf']);
+        $stafRole->givePermissionTo([
+            'category.view', 'location.view', 'asset.view', 'room.view',
+            'loan.view', 'loan.create',
+            'maintenance-report.view', 'maintenance-report.create', 'maintenance-report.cancel',
+            'procurement.view', 'procurement.create', 'disposal.view',
+        ]);
+
+        // Dosen: akses pengajuan sarpras seperti staf.
+        $dosenRole = Role::firstOrCreate(['name' => 'dosen']);
+        $dosenRole->givePermissionTo([
+            'category.view', 'location.view', 'asset.view', 'room.view',
+            'loan.view', 'loan.create',
+            'maintenance-report.view', 'maintenance-report.create', 'maintenance-report.cancel',
+            'procurement.view', 'procurement.create', 'disposal.view',
+        ]);
+
+        // Mahasiswa/i: ajukan peminjaman/pengembalian sarpras.
+        $mahasiswaRole = Role::firstOrCreate(['name' => 'mahasiswa']);
+        $mahasiswaRole->givePermissionTo([
+            'asset.view', 'room.view',
+            'loan.view', 'loan.create',
         ]);
 
         $technicianRole = Role::firstOrCreate(['name' => 'petugas-teknis']);
@@ -121,7 +142,7 @@ class RoleAndPermissionSeeder extends Seeder
                 'name' => 'Alur Persetujuan Pengadaan',
                 'steps' => [
                     ['role' => 'admin', 'title' => 'Verifikasi Admin Sarpras'],
-                    ['role' => 'pimpinan', 'title' => 'Persetujuan Pimpinan'],
+                    ['role' => 'petugas-sarpras', 'title' => 'Persetujuan Petugas Sarpras'],
                 ],
                 'is_active' => true,
             ],

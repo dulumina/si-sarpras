@@ -87,6 +87,10 @@ class DemoDataSeeder extends Seeder
         foreach ([
             ['admin', 'Admin Sarpras'],
             ['pimpinan', 'Pimpinan'],
+            ['petugas-sarpras', 'Petugas Sarpras (Waka Bid. Sarpras)'],
+            ['staf', 'Staf Contoh'],
+            ['dosen', 'Dosen Contoh'],
+            ['mahasiswa', 'Mahasiswa Contoh'],
             ['pegawai', 'Pegawai Contoh'],
             ['petugas-teknis', 'Petugas Teknis'],
             ['auditor', 'Auditor'],
