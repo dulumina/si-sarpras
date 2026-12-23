@@ -13,10 +13,12 @@ use App\Models\Unit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AssetController extends Controller
 {
@@ -238,6 +240,242 @@ class AssetController extends Controller
         }
 
         return redirect()->route('assets.show', $asset);
+    }
+
+    /**
+     * Download XLSX template for asset import.
+     */
+    public function template(): StreamedResponse
+    {
+        $headings = ['kode_inventaris', 'nama_aset', 'kategori', 'unit', 'merek', 'model', 'nomor_seri', 'tahun_perolehan', 'tanggal_perolehan', 'nilai_perolehan', 'kondisi', 'status', 'catatan'];
+        $example = ['INV-001', 'Laptop Contoh', 'Elektronik', 'Nama Unit', 'Lenovo', 'ThinkPad', 'SN123', '2026', '2026-01-15', '10000000', 'baik', 'aktif', 'Opsional'];
+
+        return response()->streamDownload(function () use ($headings, $example) {
+            $rows = collect([$headings, $example]);
+            $xmlRows = '';
+            $rowNum = 1;
+            foreach ($rows as $row) {
+                $xmlRows .= '<row r="'.$rowNum.'">';
+                $colNum = 0;
+                foreach ($row as $value) {
+                    $ref = $this->xlsxColumn($colNum).$rowNum;
+                    $escaped = htmlspecialchars((string) $value, ENT_XML1 | ENT_COMPAT, 'UTF-8');
+                    $xmlRows .= '<c r="'.$ref.'" t="inlineStr"><is><t xml:space="preserve">'.$escaped.'</t></is></c>';
+                    $colNum++;
+                }
+                $xmlRows .= '</row>';
+                $rowNum++;
+            }
+
+            $sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'.$xmlRows.'</sheetData></worksheet>';
+            $workbook = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Aset" sheetId="1" r:id="rId1"/></sheets></workbook>';
+            $workbookRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>';
+            $contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>';
+            $rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
+
+            $tmp = tempnam(sys_get_temp_dir(), 'xlsx');
+            $zip = new \ZipArchive;
+            $zip->open($tmp, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
+            $zip->addFromString('[Content_Types].xml', $contentTypes);
+            $zip->addFromString('_rels/.rels', $rels);
+            $zip->addFromString('xl/workbook.xml', $workbook);
+            $zip->addFromString('xl/_rels/workbook.xml.rels', $workbookRels);
+            $zip->addFromString('xl/worksheets/sheet1.xml', $sheet);
+            $zip->close();
+            readfile($tmp);
+            @unlink($tmp);
+        }, 'template-import-aset.xlsx', ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
+    }
+
+    /**
+     * Import assets from an uploaded CSV/XLSX file.
+     */
+    public function import(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:csv,txt,xlsx', 'max:5120'],
+        ]);
+
+        $file = $request->file('file');
+        $ext = strtolower((string) $file->getClientOriginalExtension());
+        $rows = $ext === 'xlsx' ? $this->parseXlsx($file->getRealPath()) : $this->parseCsv($file->getRealPath());
+
+        if (count($rows) < 2) {
+            return back()->with('error', 'File kosong atau hanya berisi header.');
+        }
+
+        $header = array_map(fn ($v) => strtolower(trim((string) $v)), array_shift($rows));
+        $required = ['kode_inventaris', 'nama_aset', 'kondisi', 'status'];
+        foreach ($required as $col) {
+            if (! in_array($col, $header, true)) {
+                return back()->with('error', "Kolom wajib tidak ditemukan: {$col}. Unduh template terlebih dahulu.");
+            }
+        }
+
+        $categories = Category::query()->get(['id', 'name']);
+        $units = Unit::query()->get(['id', 'name']);
+        $errors = [];
+        $payloads = [];
+
+        foreach ($rows as $i => $row) {
+            if (count(array_filter($row, fn ($v) => trim((string) $v) !== '')) === 0) {
+                continue;
+            }
+            $data = [];
+            foreach ($header as $idx => $key) {
+                $data[$key] = trim((string) ($row[$idx] ?? ''));
+            }
+            $line = $i + 2;
+            $name = $data['nama_aset'] ?? '';
+            $code = $data['kode_inventaris'] ?? '';
+            $condition = strtolower($data['kondisi'] ?? '');
+            $status = strtolower($data['status'] ?? '');
+            if ($name === '' || $code === '') {
+                $errors[] = "Baris {$line}: kode_inventaris dan nama_aset wajib diisi.";
+
+                continue;
+            }
+            if (! AssetCondition::tryFrom($condition)) {
+                $errors[] = "Baris {$line}: kondisi '{$condition}' tidak valid (pakai: baik/kurang_baik/rusak).";
+
+                continue;
+            }
+            if (! AssetStatus::tryFrom($status)) {
+                $errors[] = "Baris {$line}: status '{$status}' tidak valid (pakai: aktif/dipinjam/dalam_perbaikan/diarsipkan).";
+
+                continue;
+            }
+            $categoryId = null;
+            if (($data['kategori'] ?? '') !== '') {
+                $categoryId = $categories->first(fn ($c) => strcasecmp($c->name, $data['kategori']) === 0)?->id;
+                if (! $categoryId) {
+                    $errors[] = "Baris {$line}: kategori '{$data['kategori']}' tidak ditemukan.";
+
+                    continue;
+                }
+            }
+            $unitId = null;
+            if (($data['unit'] ?? '') !== '') {
+                $unitId = $units->first(fn ($u) => strcasecmp($u->name, $data['unit']) === 0)?->id;
+                if (! $unitId) {
+                    $errors[] = "Baris {$line}: unit '{$data['unit']}' tidak ditemukan.";
+
+                    continue;
+                }
+            }
+            $payloads[] = [
+                'inventory_code' => $code,
+                'name' => $name,
+                'category_id' => $categoryId,
+                'unit_id' => $unitId,
+                'brand' => $data['merek'] ?: null,
+                'model' => $data['model'] ?: null,
+                'serial_number' => $data['nomor_seri'] ?: null,
+                'acquisition_year' => $data['tahun_perolehan'] !== '' ? (int) $data['tahun_perolehan'] : null,
+                'acquisition_date' => $data['tanggal_perolehan'] ?: null,
+                'acquisition_cost' => $data['nilai_perolehan'] !== '' ? $data['nilai_perolehan'] : null,
+                'condition' => $condition,
+                'status' => $status,
+                'notes' => $data['catatan'] ?: null,
+            ];
+        }
+
+        if ($errors !== []) {
+            return back()->with('error', implode(' ', array_slice($errors, 0, 5)).(count($errors) > 5 ? ' (dan '.(count($errors) - 5).' error lain)' : ''));
+        }
+        if ($payloads === []) {
+            return back()->with('error', 'Tidak ada baris data yang bisa diimpor.');
+        }
+
+        DB::transaction(function () use ($payloads) {
+            foreach ($payloads as $payload) {
+                Asset::updateOrCreate(['inventory_code' => $payload['inventory_code']], $payload);
+            }
+        });
+
+        return back()->with('success', count($payloads).' aset berhasil diimpor.');
+    }
+
+    /**
+     * @return array<int, array<int, string>>
+     */
+    private function parseCsv(string $path): array
+    {
+        $handle = fopen($path, 'r');
+        $rows = [];
+        if (! $handle) {
+            return $rows;
+        }
+        while (($row = fgetcsv($handle)) !== false) {
+            $rows[] = array_map(fn ($v) => is_string($v) ? preg_replace('/^\xEF\xBB\xBF/', '', $v) : $v, $row);
+        }
+        fclose($handle);
+
+        return $rows;
+    }
+
+    /**
+     * @return array<int, array<int, string>>
+     */
+    private function parseXlsx(string $path): array
+    {
+        $zip = new \ZipArchive;
+        if ($zip->open($path) !== true) {
+            return [];
+        }
+        $xml = $zip->getFromName('xl/worksheets/sheet1.xml');
+        $zip->close();
+        if (! $xml) {
+            return [];
+        }
+        $sheet = simplexml_load_string($xml);
+        if (! $sheet) {
+            return [];
+        }
+        $sheet->registerXPathNamespace('m', 'http://schemas.openxmlformats.org/spreadsheetml/2006/main');
+        $rows = [];
+        foreach ($sheet->xpath('//m:sheetData/m:row') as $row) {
+            $cells = [];
+            foreach ($row->xpath('m:c') as $c) {
+                $ref = (string) $c['r'];
+                $colLetters = preg_replace('/\d+/', '', $ref);
+                $colIndex = $this->xlsxColumnIndex($colLetters);
+                $value = isset($c->is->t) ? (string) $c->is->t : (string) $c->v;
+                $cells[$colIndex] = $value;
+            }
+            if ($cells !== []) {
+                $max = max(array_keys($cells));
+                $full = [];
+                for ($i = 0; $i <= $max; $i++) {
+                    $full[$i] = $cells[$i] ?? '';
+                }
+                $rows[] = $full;
+            }
+        }
+
+        return $rows;
+    }
+
+    private function xlsxColumn(int $index): string
+    {
+        $name = '';
+        while ($index >= 0) {
+            $name = chr(65 + ($index % 26)).$name;
+            $index = intdiv($index, 26) - 1;
+        }
+
+        return $name;
+    }
+
+    private function xlsxColumnIndex(string $letters): int
+    {
+        $letters = strtoupper($letters);
+        $index = 0;
+        for ($i = 0; $i < strlen($letters); $i++) {
+            $index = $index * 26 + (ord($letters[$i]) - 64);
+        }
+
+        return $index - 1;
     }
 
     /**

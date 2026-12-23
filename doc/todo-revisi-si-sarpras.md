@@ -44,7 +44,7 @@
 - [ ] P5.3 (R3) Kebijakan pegawai input aset sendiri (scope unit sendiri/semua) + permission.
 
 ## P6 - Import & backlog
-- [ ] P6.1 (R2) Template import aset berbasis model sistem. Acuan: nama, ruangan/unit, tanggal perolehan, harga, jumlah. `inventory_code` auto, `jumlah>1`, validasi kategori/unit. Sheet `Aset 2025` hanya referensi.
+- [x] P6.1 (R2) Template import aset berbasis model sistem. _(template XLSX + impor CSV/XLSX; kolom sesuai model; kategori/unit dicocokkan nama; `kode_inventaris` jadi kunci update)_
 - [ ] P6.2 (Backlog) Evaluasi kategori aset usulan `Tanah, Bangunan, Peralatan, Perabot`.
 
 ## P7 - Penutup

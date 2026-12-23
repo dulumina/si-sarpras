@@ -54,6 +54,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::controller(AssetController::class)->group(function () {
         Route::get('assets', 'index')->name('assets.index')->middleware('can:asset.view');
         Route::get('assets/scan/{code}', 'scan')->name('assets.scan')->middleware('can:asset.view');
+        Route::get('assets/import/template', 'template')->name('assets.template')->middleware('can:asset.create');
+        Route::post('assets/import', 'import')->name('assets.import')->middleware('can:asset.create');
         Route::get('assets/create', 'create')->name('assets.create')->middleware('can:asset.create');
         Route::post('assets', 'store')->name('assets.store')->middleware('can:asset.create');
         Route::get('assets/{asset}', 'show')->name('assets.show')->middleware('can:asset.view');

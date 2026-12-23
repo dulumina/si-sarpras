@@ -109,6 +109,9 @@ export default function AssetIndex({
     const [cameraError, setCameraError] = useState<string | null>(null);
     const videoRef = useRef<HTMLVideoElement>(null);
     const streamRef = useRef<MediaStream | null>(null);
+    const [importOpen, setImportOpen] = useState(false);
+    const [importFile, setImportFile] = useState<File | null>(null);
+    const [importing, setImporting] = useState(false);
 
     const supportsCamera =
         typeof window !== 'undefined' && !!navigator.mediaDevices?.getUserMedia;
@@ -324,7 +327,7 @@ export default function AssetIndex({
                 title="Data Aset"
                 description="Inventaris aset dengan kode unik, kondisi fisik, dan status operasional."
                 actions={
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                         <Button
                             icon={<ScanOutlined />}
                             size="large"
@@ -335,6 +338,15 @@ export default function AssetIndex({
                             }}
                         >
                             Scan Kode
+                        </Button>
+                        <Button
+                            size="large"
+                            onClick={() => {
+                                setImportFile(null);
+                                setImportOpen(true);
+                            }}
+                        >
+                            Impor Aset
                         </Button>
                         <Link href={create().url}>
                             <Button
@@ -401,6 +413,38 @@ export default function AssetIndex({
                     }}
                 />
             </Modal>
+            <Modal
+                title="Impor Aset"
+                open={importOpen}
+                okText="Impor"
+                cancelText="Batal"
+                confirmLoading={importing}
+                okButtonProps={{ disabled: !importFile }}
+                onOk={() => {
+                    if (!importFile) return;
+                    setImporting(true);
+                    router.post('/assets/import', { file: importFile }, {
+                        forceFormData: true,
+                        onFinish: () => setImporting(false),
+                        onSuccess: () => { setImportOpen(false); setImportFile(null); },
+                    });
+                }}
+                onCancel={() => setImportOpen(false)}
+            >
+                <p className="mb-3 text-sm text-muted-foreground">
+                    Gunakan template agar kolom sesuai. Kolom wajib: kode_inventaris, nama_aset, kondisi, status.
+                </p>
+                <div className="mb-3">
+                    <Button onClick={() => window.open('/assets/import/template', '_blank')}>
+                        Unduh Template Excel
+                    </Button>
+                </div>
+                <input
+                    type="file"
+                    accept=".xlsx,.csv"
+                    onChange={(e) => setImportFile(e.target.files?.[0] ?? null)}
+                />
+            </Modal>
             <Panel bodyClassName="p-4 sm:p-6">
                 <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
                     <Select
@@ -428,7 +472,7 @@ export default function AssetIndex({
                         placeholder="Unit"
                         allowClear
                         className="w-full"
-                        value={filters.location ?? undefined}
+                        value={filters.unit ?? undefined}
                         onChange={(value) =>
                             navigate({
                                 page: 1,

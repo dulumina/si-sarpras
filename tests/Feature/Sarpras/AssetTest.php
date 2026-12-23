@@ -7,6 +7,7 @@ use App\Models\MaintenanceReport;
 use App\Models\MaintenanceSchedule;
 use App\Models\Unit;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 
 test('guests are redirected to login when visiting assets', function () {
     $this->get(route('assets.index'))->assertRedirect(route('login'));
@@ -195,4 +196,23 @@ test('the asset detail page lists its maintenance reports and schedules', functi
             ->has('maintenance.reports', 1)
             ->has('maintenance.schedules', 1)
         );
+});
+
+test('assets can be imported from csv template', function () {
+    $user = sarprasUser(['asset.create']);
+    Category::factory()->create(['name' => 'Elektronik']);
+    Unit::factory()->create(['name' => 'Lab Komputer']);
+
+    $csv = "kode_inventaris,nama_aset,kategori,unit,merek,model,nomor_seri,tahun_perolehan,tanggal_perolehan,nilai_perolehan,kondisi,status,catatan\n"
+        .'INV-100,Laptop Uji,Elektronik,Lab Komputer,Lenovo,ThinkPad,SN1,2025,2025-01-01,1000000,baik,aktif,catatan';
+    $file = UploadedFile::fake()->createWithContent('aset.csv', $csv);
+
+    $this->actingAs($user)->post(route('assets.import'), ['file' => $file])->assertRedirect();
+
+    $this->assertDatabaseHas('assets', [
+        'inventory_code' => 'INV-100',
+        'name' => 'Laptop Uji',
+        'condition' => 'baik',
+        'status' => 'aktif',
+    ]);
 });
