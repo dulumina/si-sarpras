@@ -35,7 +35,7 @@
 - [x] P3.5 (R4) Upload foto aset: pastikan UX/permission jelas (saat ini tergantung `asset.edit`). _(tombol upload hanya tampil untuk izin edit; user tanpa izin mendapat pesan jelas)_
 
 ## P4 - Ekspor & notifikasi
-- [ ] P4.1 (R5/R15) Ekspor laporan PDF + Excel (.xlsx) untuk 4 laporan + filter periode.
+- [x] P4.1 (R5/R15) Ekspor laporan PDF + Excel (.xlsx) untuk 4 laporan + filter periode. _(CSV/XLSX unduhan + PDF via halaman cetak/print-to-PDF browser; tanpa dependency baru)_
 - [ ] P4.2 (R6) Notifikasi email opsional (config), channel database tetap ada.
 
 ## P5 - Unit/approval lanjutan (setelah D4)
