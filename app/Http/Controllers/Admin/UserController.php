@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Unit;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,6 +20,7 @@ class UserController extends Controller
     {
         return Inertia::render('admin/users/create', [
             'availableRoles' => Role::all()->pluck('name'),
+            'units' => Unit::orderBy('name')->get(['id', 'name']),
         ]);
     }
 
@@ -27,17 +29,22 @@ class UserController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        $roles = $request->input('roles', []);
+        $unitRequired = collect($roles)->intersect(['petugas-teknis', 'kaprodi'])->isNotEmpty();
+
         $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
             'password' => 'required|string|min:8|confirmed',
             'roles' => 'array',
+            'unit_id' => [$unitRequired ? 'required' : 'nullable', 'integer', 'exists:units,id'],
         ]);
 
         $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
             'password' => bcrypt($request->password),
+            'unit_id' => $request->unit_id,
         ]);
 
         if ($request->has('roles')) {
@@ -55,7 +62,7 @@ class UserController extends Controller
         $search = $request->get('search', '');
         $perPage = (int) $request->get('perPage', 10);
 
-        $users = User::with('roles')
+        $users = User::with(['roles', 'unit:id,name'])
             ->when($search, fn ($q) => $q->where('name', 'like', "%{$search}%")
                 ->orWhere('email', 'like', "%{$search}%"))
             ->paginate($perPage)
@@ -64,6 +71,7 @@ class UserController extends Controller
                 'name' => $user->name,
                 'email' => $user->email,
                 'roles' => $user->roles->pluck('name'),
+                'unit' => $user->unit?->name,
                 'created_at' => $user->created_at->format('Y-m-d H:i:s'),
             ]);
 
@@ -87,8 +95,10 @@ class UserController extends Controller
                 'name' => $user->name,
                 'email' => $user->email,
                 'roles' => $user->roles->pluck('name'),
+                'unit_id' => $user->unit_id,
             ],
             'availableRoles' => Role::all()->pluck('name'),
+            'units' => Unit::orderBy('name')->get(['id', 'name']),
         ]);
     }
 
@@ -97,10 +107,15 @@ class UserController extends Controller
      */
     public function update(Request $request, User $user): RedirectResponse
     {
+        $roles = $request->input('roles', []);
+        $unitRequired = collect($roles)->intersect(['petugas-teknis', 'kaprodi'])->isNotEmpty();
+
         $request->validate([
             'roles' => 'array',
+            'unit_id' => [$unitRequired ? 'required' : 'nullable', 'integer', 'exists:units,id'],
         ]);
 
+        $user->update(['unit_id' => $request->unit_id]);
         $user->syncRoles($request->roles);
 
         return redirect()->route('admin.users.index')->with('success', 'User updated successfully.');

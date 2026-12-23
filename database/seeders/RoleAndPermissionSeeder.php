@@ -27,10 +27,10 @@ class RoleAndPermissionSeeder extends Seeder
             'permission.view', 'permission.create', 'permission.edit', 'permission.delete',
             'permission.scan', 'permission.store-bulk',
             'category.view', 'category.create', 'category.edit', 'category.delete',
-            'location.view', 'location.create', 'location.edit', 'location.delete',
+            'unit.view', 'unit.create', 'unit.edit', 'unit.delete',
             'asset.view', 'asset.create', 'asset.edit', 'asset.delete', 'asset.scan',
             'imag.create', 'imag.delete',
-            'room.view', 'room.create', 'room.edit', 'room.delete',
+
             'loan.view', 'loan.create', 'loan.approve',
             'loan.handover', 'loan.reject', 'loan.return', 'loan.cancel',
             'notification.delete', 'notification.mark-read', 'notification.mark-all-read',
@@ -57,9 +57,9 @@ class RoleAndPermissionSeeder extends Seeder
             'admin.access',
             'user.view', 'user.create', 'user.edit', 'user.delete',
             'category.view', 'category.create', 'category.edit', 'category.delete',
-            'location.view', 'location.create', 'location.edit', 'location.delete',
+            'unit.view', 'unit.create', 'unit.edit', 'unit.delete',
             'asset.view', 'asset.create', 'asset.edit', 'asset.delete',
-            'room.view', 'room.create', 'room.edit', 'room.delete',
+
             'loan.view', 'loan.create', 'loan.approve',
             'approval-flow.edit',
             'maintenance-report.view', 'maintenance-report.create', 'maintenance-report.assign',
@@ -78,7 +78,17 @@ class RoleAndPermissionSeeder extends Seeder
 
         $approverRole = Role::firstOrCreate(['name' => 'pimpinan']);
         $approverRole->givePermissionTo([
-            'category.view', 'location.view', 'asset.view', 'room.view',
+            'category.view', 'unit.view', 'asset.view',
+            'loan.view', 'loan.approve',
+            'maintenance-report.view', 'maintenance-schedule.view',
+            'procurement.view', 'procurement.approve',
+            'disposal.view', 'disposal.approve',
+            'report.view',
+        ]);
+
+        $kaprodiRole = Role::firstOrCreate(['name' => 'kaprodi']);
+        $kaprodiRole->givePermissionTo([
+            'category.view', 'unit.view', 'asset.view',
             'loan.view', 'loan.approve',
             'maintenance-report.view', 'maintenance-schedule.view',
             'procurement.view', 'procurement.approve',
@@ -88,7 +98,7 @@ class RoleAndPermissionSeeder extends Seeder
 
         $staffRole = Role::firstOrCreate(['name' => 'pegawai']);
         $staffRole->givePermissionTo([
-            'category.view', 'location.view', 'asset.view', 'room.view',
+            'category.view', 'unit.view', 'asset.view',
             'loan.view', 'loan.create',
             'maintenance-report.view', 'maintenance-report.create', 'maintenance-report.cancel',
             'procurement.view', 'procurement.create', 'disposal.view',
@@ -96,7 +106,7 @@ class RoleAndPermissionSeeder extends Seeder
 
         $technicianRole = Role::firstOrCreate(['name' => 'petugas-teknis']);
         $technicianRole->givePermissionTo([
-            'asset.view', 'room.view',
+            'asset.view',
             'maintenance-report.view', 'maintenance-report.create', 'maintenance-report.process',
             'maintenance-schedule.view', 'maintenance-schedule.execute',
         ]);

@@ -9,17 +9,23 @@ import Panel from '@/components/panel';
 
 interface Props {
     availableRoles: string[];
+    units: { id: number; name: string }[];
 }
 
-export default function UserCreate({ availableRoles }: Props) {
+const UNIT_REQUIRED_ROLES = ['petugas-teknis', 'kaprodi'];
+
+export default function UserCreate({ availableRoles, units }: Props) {
     const { message } = App.useApp();
     const { data, setData, post, processing, errors } = useForm({
         name: '',
         email: '',
         password: '',
         password_confirmation: '',
-        roles: [],
+        roles: [] as string[],
+        unit_id: null as number | null,
     });
+
+    const unitRequired = data.roles.some((role) => UNIT_REQUIRED_ROLES.includes(role));
 
     const onFinish = () => {
         post(store().url, {
@@ -121,6 +127,28 @@ export default function UserCreate({ availableRoles }: Props) {
                             size="large"
                         />
                     </Form.Item>
+                    {unitRequired && (
+                        <Form.Item
+                            label="Unit"
+                            validateStatus={errors.unit_id ? 'error' : ''}
+                            help={errors.unit_id ?? 'Wajib dipilih untuk role petugas teknis / kaprodi.'}
+                            required
+                        >
+                            <Select
+                                allowClear
+                                placeholder="Pilih unit"
+                                value={data.unit_id ?? undefined}
+                                onChange={(value) => setData('unit_id', value ?? null)}
+                                options={units.map((unit) => ({
+                                    label: unit.name,
+                                    value: unit.id,
+                                }))}
+                                size="large"
+                                showSearch
+                                optionFilterProp="label"
+                            />
+                        </Form.Item>
+                    )}
                     <div className="mt-8 flex flex-col-reverse gap-2 border-t border-border pt-6 sm:flex-row sm:justify-end">
                         <Button size="large" href={index().url}>
                             Cancel

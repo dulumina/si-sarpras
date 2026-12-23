@@ -23,6 +23,7 @@ interface User {
     name: string;
     email: string;
     roles: string[];
+    unit: string | null;
     created_at: string;
 }
 
@@ -68,6 +69,12 @@ export default function UserIndex({
                     ))}
                 </>
             ),
+        },
+        {
+            title: 'Unit',
+            dataIndex: 'unit',
+            key: 'unit',
+            render: (unit: string | null) => unit ?? '-',
         },
         {
             title: 'Created At',
