@@ -195,3 +195,4 @@ ProcurementIndex.layout = () => ({
         { title: 'Pengadaan', href: index().url },
     ],
 });
+

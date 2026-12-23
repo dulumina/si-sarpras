@@ -37,7 +37,6 @@ test('submitting a loan notifies the first approver', function () {
         'borrowed_at' => '2026-12-01 08:00',
         'due_at' => '2026-12-03 08:00',
         'asset_ids' => [$asset->id],
-        'room_ids' => [],
     ])->assertRedirect();
 
     Notification::assertSentTo(

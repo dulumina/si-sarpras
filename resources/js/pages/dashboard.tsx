@@ -43,7 +43,7 @@ type SarprasSummary = {
         byStatus: Bucket[];
         byCondition: Bucket[];
         byCategory: Bucket[];
-        byLocation: Bucket[];
+        byUnit: Bucket[];
     };
     loans?: {
         active: number;
@@ -289,8 +289,8 @@ export default function Dashboard({
                                     rows={sarpras.assets.byCategory}
                                 />
                                 <BucketTiles
-                                    title="Per Lokasi"
-                                    rows={sarpras.assets.byLocation}
+                                    title="Per Unit"
+                                    rows={sarpras.assets.byUnit}
                                 />
                             </div>
                         </Panel>
@@ -303,7 +303,7 @@ export default function Dashboard({
                             {sarpras.loans && (
                                 <Panel
                                     title="Peminjaman Aktif"
-                                    description={`${sarpras.loans.active} aktif · ${sarpras.loans.dueSoon} mendekati tenggat · ${sarpras.loans.overdue} terlambat`}
+                                    description={`${sarpras.loans.active} aktif Â· ${sarpras.loans.dueSoon} mendekati tenggat Â· ${sarpras.loans.overdue} terlambat`}
                                     bodyClassName="p-0 sm:p-0"
                                 >
                                     {sarpras.loans.items.length === 0 ? (
@@ -365,7 +365,7 @@ export default function Dashboard({
                                                                 {
                                                                     report.status
                                                                 }{' '}
-                                                                ·{' '}
+                                                                Â·{' '}
                                                                 {
                                                                     report.created_at
                                                                 }
@@ -419,7 +419,7 @@ export default function Dashboard({
                                                             </p>
                                                             <p className="text-xs text-muted-foreground">
                                                                 {schedule.title}{' '}
-                                                                ·{' '}
+                                                                Â·{' '}
                                                                 {
                                                                     schedule.next_due_at
                                                                 }
@@ -689,3 +689,4 @@ Dashboard.layout = () => ({
         },
     ],
 });
+

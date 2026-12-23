@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['procurement_id', 'name', 'category_id', 'location_id', 'quantity', 'unit_price', 'notes'])]
+#[Fillable(['procurement_id', 'name', 'category_id', 'unit_id', 'quantity', 'unit_price', 'notes'])]
 class ProcurementItem extends Model
 {
     /**
@@ -39,11 +39,11 @@ class ProcurementItem extends Model
     }
 
     /**
-     * Location the received asset will use.
+     * Unit the received asset will use.
      */
-    public function location(): BelongsTo
+    public function unit(): BelongsTo
     {
-        return $this->belongsTo(Location::class);
+        return $this->belongsTo(Unit::class);
     }
 
     /**

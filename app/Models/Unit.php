@@ -2,20 +2,20 @@
 
 namespace App\Models;
 
-use Database\Factories\LocationFactory;
+use Database\Factories\UnitFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['name', 'description', 'is_active'])]
-class Location extends Model
+class Unit extends Model
 {
-    /** @use HasFactory<LocationFactory> */
+    /** @use HasFactory<UnitFactory> */
     use HasFactory;
 
     /**
-     * Get the assets placed at this location.
+     * Get the assets owned by this unit.
      *
      * @return HasMany<Asset, $this>
      */

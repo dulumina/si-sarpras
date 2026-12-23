@@ -14,14 +14,14 @@ interface Option {
 
 interface Props {
     categories: { id: number; name: string }[];
-    locations: { id: number; name: string }[];
+    units: { id: number; name: string }[];
     conditions: Option[];
     statuses: Option[];
 }
 
 export default function AssetCreate({
     categories,
-    locations,
+    units,
     conditions,
     statuses,
 }: Props) {
@@ -30,7 +30,7 @@ export default function AssetCreate({
         inventory_code: '',
         name: '',
         category_id: null as number | null,
-        location_id: null as number | null,
+        unit_id: null as number | null,
         brand: '' as string | null,
         model: '' as string | null,
         serial_number: '' as string | null,
@@ -116,21 +116,21 @@ export default function AssetCreate({
                                 />
                             </Form.Item>
                             <Form.Item
-                                label="Lokasi"
-                                validateStatus={errors.location_id ? 'error' : ''}
-                                help={errors.location_id}
+                                label="Unit"
+                                validateStatus={errors.unit_id ? 'error' : ''}
+                                help={errors.unit_id}
                                 className="!mb-0"
                             >
                                 <Select
-                                    placeholder="Pilih lokasi"
+                                    placeholder="Pilih unit"
                                     allowClear
                                     showSearch
                                     optionFilterProp="label"
-                                    value={data.location_id ?? undefined}
+                                    value={data.unit_id ?? undefined}
                                     onChange={(value) =>
                                         setData('location_id', value ?? null)
                                     }
-                                    options={locations.map((l) => ({
+                                    options={units.map((l) => ({
                                         value: l.id,
                                         label: l.name,
                                     }))}
@@ -326,3 +326,4 @@ AssetCreate.layout = () => ({
         { title: 'Baru', href: '#' },
     ],
 });
+

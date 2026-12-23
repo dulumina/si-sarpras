@@ -10,9 +10,9 @@ use App\Http\Controllers\Controller;
 use App\Models\ApprovalFlow;
 use App\Models\Asset;
 use App\Models\Category;
-use App\Models\Location;
 use App\Models\Procurement;
 use App\Models\ProcurementItem;
+use App\Models\Unit;
 use App\Models\User;
 use App\Notifications\Sarpras\ProcurementApproved;
 use App\Notifications\Sarpras\ProcurementReceived;
@@ -82,8 +82,8 @@ class ProcurementController extends Controller
         return Inertia::render('sarpras/procurements/create', [
             'categories' => Category::orderBy('name')->get(['id', 'name'])
                 ->map(fn (Category $category) => ['value' => $category->id, 'label' => $category->name]),
-            'locations' => Location::orderBy('name')->get(['id', 'name'])
-                ->map(fn (Location $location) => ['value' => $location->id, 'label' => $location->name]),
+            'units' => Unit::orderBy('name')->get(['id', 'name'])
+                ->map(fn (Unit $unit) => ['value' => $unit->id, 'label' => $unit->name]),
         ]);
     }
 
@@ -98,7 +98,7 @@ class ProcurementController extends Controller
             'items' => ['required', 'array', 'min:1'],
             'items.*.name' => ['required', 'string', 'max:255'],
             'items.*.category_id' => ['nullable', 'integer', 'exists:categories,id'],
-            'items.*.location_id' => ['nullable', 'integer', 'exists:locations,id'],
+            'items.*.unit_id' => ['nullable', 'integer', 'exists:units,id'],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:1000'],
             'items.*.unit_price' => ['nullable', 'numeric', 'min:0'],
             'items.*.notes' => ['nullable', 'string', 'max:500'],
@@ -145,7 +145,7 @@ class ProcurementController extends Controller
         $procurement->load([
             'user:id,name',
             'items.category:id,name',
-            'items.location:id,name',
+            'items.unit:id,name',
             'approvals.user:id,name',
         ]);
 
@@ -189,7 +189,7 @@ class ProcurementController extends Controller
                 'id' => $item->id,
                 'name' => $item->name,
                 'category' => $item->category?->name,
-                'location' => $item->location?->name,
+                'unit' => $item->unit?->name,
                 'quantity' => $item->quantity,
                 'unit_price' => (float) $item->unit_price,
                 'estimated_total' => $item->estimatedTotal(),
@@ -238,7 +238,7 @@ class ProcurementController extends Controller
                         ),
                         'name' => $item->name,
                         'category_id' => $item->category_id,
-                        'location_id' => $item->location_id,
+                        'unit_id' => $item->unit_id,
                         'acquisition_date' => now()->toDateString(),
                         'acquisition_cost' => $item->unit_price,
                         'condition' => AssetCondition::Baik,

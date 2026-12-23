@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
     'inventory_code',
     'name',
     'category_id',
-    'location_id',
+    'unit_id',
     'brand',
     'model',
     'serial_number',
@@ -46,13 +46,13 @@ class Asset extends Model
     }
 
     /**
-     * Get the location of the asset.
+     * Get the unit that owns the asset.
      *
-     * @return BelongsTo<Location, $this>
+     * @return BelongsTo<Unit, $this>
      */
-    public function location(): BelongsTo
+    public function unit(): BelongsTo
     {
-        return $this->belongsTo(Location::class);
+        return $this->belongsTo(Unit::class);
     }
 
     /**

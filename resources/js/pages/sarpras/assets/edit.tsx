@@ -18,7 +18,7 @@ interface Props {
         inventory_code: string;
         name: string;
         category_id: number | null;
-        location_id: number | null;
+        unit_id: number | null;
         brand: string | null;
         model: string | null;
         serial_number: string | null;
@@ -30,7 +30,7 @@ interface Props {
         notes: string | null;
     };
     categories: { id: number; name: string }[];
-    locations: { id: number; name: string }[];
+    units: { id: number; name: string }[];
     conditions: Option[];
     statuses: Option[];
 }
@@ -38,7 +38,7 @@ interface Props {
 export default function AssetEdit({
     asset,
     categories,
-    locations,
+    units,
     conditions,
     statuses,
 }: Props) {
@@ -47,7 +47,7 @@ export default function AssetEdit({
         inventory_code: asset.inventory_code,
         name: asset.name,
         category_id: asset.category_id,
-        location_id: asset.location_id,
+        unit_id: asset.unit_id,
         brand: asset.brand,
         model: asset.model,
         serial_number: asset.serial_number,
@@ -136,21 +136,21 @@ export default function AssetEdit({
                                 />
                             </Form.Item>
                             <Form.Item
-                                label="Lokasi"
-                                validateStatus={errors.location_id ? 'error' : ''}
-                                help={errors.location_id}
+                                label="Unit"
+                                validateStatus={errors.unit_id ? 'error' : ''}
+                                help={errors.unit_id}
                                 className="!mb-0"
                             >
                                 <Select
-                                    placeholder="Pilih lokasi"
+                                    placeholder="Pilih unit"
                                     allowClear
                                     showSearch
                                     optionFilterProp="label"
-                                    value={data.location_id ?? undefined}
+                                    value={data.unit_id ?? undefined}
                                     onChange={(value) =>
                                         setData('location_id', value ?? null)
                                     }
-                                    options={locations.map((l) => ({
+                                    options={units.map((l) => ({
                                         value: l.id,
                                         label: l.name,
                                     }))}
@@ -346,3 +346,4 @@ AssetEdit.layout = (page: Props) => ({
         { title: page.asset.name, href: '#' },
     ],
 });
+

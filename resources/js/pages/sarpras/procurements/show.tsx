@@ -41,7 +41,7 @@ interface Item {
     id: number;
     name: string;
     category: string | null;
-    location: string | null;
+    unit: string | null;
     quantity: number;
     unit_price: number;
     estimated_total: number;
@@ -128,9 +128,9 @@ export default function ProcurementShow({
             render: (text) => text ?? '-',
         },
         {
-            title: 'Lokasi',
-            dataIndex: 'location',
-            key: 'location',
+            title: 'Unit',
+            dataIndex: 'unit',
+            key: 'unit',
             width: 140,
             render: (text) => text ?? '-',
         },
@@ -172,7 +172,7 @@ export default function ProcurementShow({
                 <div className="text-xs opacity-60">Peran: {step.role}</div>
                 {step.approval && (
                     <div className="mt-1 text-sm">
-                        {step.approval.user} · {step.approval.decision} ·{' '}
+                        {step.approval.user} Â· {step.approval.decision} Â·{' '}
                         {step.approval.created_at}
                         {step.approval.note && (
                             <div className="opacity-70">
@@ -338,3 +338,4 @@ ProcurementShow.layout = (page: Props) => ({
         { title: `#${page.procurement.id}`, href: show(page.procurement.id).url },
     ],
 });
+

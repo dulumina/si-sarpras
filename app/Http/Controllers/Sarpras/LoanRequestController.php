@@ -11,7 +11,6 @@ use App\Models\ApprovalFlow;
 use App\Models\Asset;
 use App\Models\LoanApproval;
 use App\Models\LoanRequest;
-use App\Models\Room;
 use App\Models\User;
 use App\Notifications\Sarpras\LoanApproved;
 use App\Notifications\Sarpras\LoanCancelled;
@@ -94,17 +93,7 @@ class LoanRequestController extends Controller
                 ->get(['id', 'inventory_code', 'name'])
                 ->map(fn (Asset $asset) => [
                     'value' => $asset->id,
-                    'label' => "{$asset->inventory_code} · {$asset->name}",
-                ]),
-            'rooms' => Room::query()
-                ->where('is_active', true)
-                ->orderBy('name')
-                ->get(['id', 'name', 'capacity'])
-                ->map(fn (Room $room) => [
-                    'value' => $room->id,
-                    'label' => $room->capacity
-                        ? "{$room->name} ({$room->capacity} orang)"
-                        : $room->name,
+                    'label' => $asset->inventory_code ? "{$asset->inventory_code} - {$asset->name}" : $asset->name,
                 ]),
         ]);
     }
@@ -118,24 +107,15 @@ class LoanRequestController extends Controller
             'purpose' => ['required', 'string', 'max:1000'],
             'borrowed_at' => ['required', 'date'],
             'due_at' => ['required', 'date', 'after:borrowed_at'],
-            'asset_ids' => ['nullable', 'array'],
+            'asset_ids' => ['required', 'array', 'min:1'],
             'asset_ids.*' => ['integer', 'exists:assets,id'],
-            'room_ids' => ['nullable', 'array'],
-            'room_ids.*' => ['integer', 'exists:rooms,id'],
         ]);
 
-        $assetIds = $validated['asset_ids'] ?? [];
-        $roomIds = $validated['room_ids'] ?? [];
-
-        if (empty($assetIds) && empty($roomIds)) {
-            return back()->withErrors(['asset_ids' => 'Pilih minimal satu aset atau ruangan.']);
-        }
-
+        $assetIds = $validated['asset_ids'];
         $assets = Asset::query()->whereIn('id', $assetIds)->get();
-        $rooms = Room::query()->whereIn('id', $roomIds)->get();
 
-        if ($assets->count() !== count($assetIds) || $rooms->count() !== count($roomIds)) {
-            return back()->withErrors(['asset_ids' => 'Ada aset atau ruangan yang tidak dikenal.']);
+        if ($assets->count() !== count($assetIds)) {
+            return back()->withErrors(['asset_ids' => 'Ada aset yang tidak dikenal.']);
         }
 
         $unavailable = $assets->filter(
@@ -158,17 +138,8 @@ class LoanRequestController extends Controller
                 ->exists()
         );
 
-        $busyRooms = $rooms->filter(
-            fn (Room $room) => LoanRequest::query()
-                ->overlapping($start, $end)
-                ->whereHas('items', fn ($query) => $query->where('room_id', $room->id))
-                ->exists()
-        );
-
-        if ($busyAssets->isNotEmpty() || $busyRooms->isNotEmpty()) {
-            $names = $busyAssets->pluck('name')
-                ->merge($busyRooms->pluck('name'))
-                ->implode(', ');
+        if ($busyAssets->isNotEmpty()) {
+            $names = $busyAssets->pluck('name')->implode(', ');
 
             return back()->withErrors(['asset_ids' => "Jadwal bentrok dengan peminjaman lain: {$names}."]);
         }
@@ -182,7 +153,7 @@ class LoanRequestController extends Controller
             return back()->withErrors(['asset_ids' => 'Alur persetujuan peminjaman belum dikonfigurasi.']);
         }
 
-        $loan = DB::transaction(function () use ($request, $validated, $assets, $rooms, $steps) {
+        $loan = DB::transaction(function () use ($request, $validated, $assets, $steps) {
             $loan = LoanRequest::create([
                 'user_id' => $request->user()->id,
                 'purpose' => $validated['purpose'],
@@ -195,10 +166,6 @@ class LoanRequestController extends Controller
 
             foreach ($assets as $asset) {
                 $loan->items()->create(['asset_id' => $asset->id]);
-            }
-
-            foreach ($rooms as $room) {
-                $loan->items()->create(['room_id' => $room->id]);
             }
 
             return $loan;
@@ -216,7 +183,7 @@ class LoanRequestController extends Controller
      */
     public function show(Request $request, LoanRequest $loanRequest): Response
     {
-        $loanRequest->load(['user:id,name', 'items.asset', 'items.room', 'approvals.user:id,name']);
+        $loanRequest->load(['user:id,name', 'items.asset', 'approvals.user:id,name']);
 
         $user = $request->user();
 
@@ -255,10 +222,10 @@ class LoanRequestController extends Controller
             ],
             'items' => $loanRequest->items->map(fn ($item) => [
                 'id' => $item->id,
-                'type' => $item->asset_id ? 'asset' : 'room',
+                'type' => 'asset',
                 'label' => $item->asset
-                    ? "{$item->asset->inventory_code} · {$item->asset->name}"
-                    : $item->room->name,
+                    ? (($item->asset->inventory_code ? $item->asset->inventory_code.' - ' : '').$item->asset->name)
+                    : '-',
                 'condition_out' => $item->condition_out?->label(),
                 'condition_in' => $item->condition_in?->label(),
             ]),
@@ -294,6 +261,11 @@ class LoanRequestController extends Controller
     {
         abort_unless($loanRequest->status === LoanStatus::Approved, 409, 'Hanya pengajuan disetujui yang dapat diserahterimakan.');
 
+        $validated = $request->validate([
+            'conditions' => ['nullable', 'array'],
+            'conditions.*' => [Rule::enum(AssetCondition::class)],
+        ]);
+
         $loanRequest->loadMissing('items.asset');
 
         $unavailable = $loanRequest->items
@@ -306,10 +278,16 @@ class LoanRequestController extends Controller
             ]);
         }
 
-        DB::transaction(function () use ($loanRequest) {
-            $loanRequest->items->loadMissing('asset')->each(function ($item) {
+        DB::transaction(function () use ($loanRequest, $validated) {
+            $loanRequest->items->loadMissing('asset')->each(function ($item) use ($validated) {
+                $conditionOut = $validated['conditions'][$item->id] ?? null;
+                $item->update(['condition_out' => $conditionOut]);
+
                 if ($item->asset) {
-                    $item->asset->update(['status' => AssetStatus::Dipinjam]);
+                    $item->asset->update([
+                        'status' => AssetStatus::Dipinjam,
+                        'condition' => $conditionOut ?? $item->asset->condition,
+                    ]);
                 }
             });
 

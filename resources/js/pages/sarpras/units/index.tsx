@@ -2,7 +2,6 @@ import {
     DeleteOutlined,
     EditOutlined,
     MoreOutlined,
-    PlusOutlined,
 } from '@ant-design/icons';
 import { Head, Link, router } from '@inertiajs/react';
 import { Button, Dropdown, Modal, Tag } from 'antd';
@@ -13,62 +12,53 @@ import {
     destroy,
     edit,
     index,
-} from '@/actions/App/Http/Controllers/Sarpras/RoomController';
+} from '@/actions/App/Http/Controllers/Sarpras/UnitController';
 import DataTable from '@/components/data-table';
 import PageHeader from '@/components/page-header';
 import Panel from '@/components/panel';
 
-interface Room {
+interface Unit {
     id: number;
     name: string;
     description: string | null;
-    capacity: number | null;
-    location: string | null;
     is_active: boolean;
-    loan_count: number;
+    assets_count: number;
+    created_at: string;
 }
 
 interface Props {
-    rooms: Room[];
+    units: Unit[];
     total: number;
     page: number;
     perPage: number;
     search: string;
 }
 
-export default function RoomIndex({
-    rooms,
+export default function UnitIndex({
+    units,
     total,
     page,
     perPage,
     search,
 }: Props) {
-    const columns: ColumnsType<Room> = [
+    const columns: ColumnsType<Unit> = [
         {
-            title: 'Nama Ruangan',
+            title: 'Nama Unit',
             dataIndex: 'name',
             key: 'name',
             render: (text) => <span className="font-bold">{text}</span>,
         },
         {
-            title: 'Kapasitas',
-            dataIndex: 'capacity',
-            key: 'capacity',
-            width: 110,
-            render: (capacity) =>
-                capacity ? `${capacity} orang` : '-',
+            title: 'Deskripsi',
+            dataIndex: 'description',
+            key: 'description',
+            ellipsis: true,
         },
         {
-            title: 'Lokasi',
-            dataIndex: 'location',
-            key: 'location',
-            render: (text) => text ?? <Tag>Tanpa lokasi</Tag>,
-        },
-        {
-            title: 'Dipakai',
-            dataIndex: 'loan_count',
-            key: 'loan_count',
-            width: 90,
+            title: 'Jumlah Aset',
+            dataIndex: 'assets_count',
+            key: 'assets_count',
+            width: 120,
         },
         {
             title: 'Status',
@@ -81,6 +71,12 @@ export default function RoomIndex({
                 ) : (
                     <Tag color="default">Nonaktif</Tag>
                 ),
+        },
+        {
+            title: 'Dibuat',
+            dataIndex: 'created_at',
+            key: 'created_at',
+            width: 160,
         },
         {
             title: 'Aksi',
@@ -102,8 +98,8 @@ export default function RoomIndex({
                         danger: true,
                         onClick: () =>
                             Modal.confirm({
-                                title: 'Hapus ruangan',
-                                content: `Yakin ingin menghapus "${record.name}"? Ruangan yang pernah dipinjam akan dinonaktifkan.`,
+                                title: 'Hapus unit',
+                                content: `Yakin ingin menghapus "${record.name}"? Unit yang masih dipakai aset akan dinonaktifkan.`,
                                 okText: 'Ya',
                                 cancelText: 'Batal',
                                 okType: 'danger',
@@ -140,49 +136,41 @@ export default function RoomIndex({
 
     return (
         <div className="mx-auto w-full max-w-7xl space-y-6">
-            <Head title="Ruangan" />
+            <Head title="Unit" />
             <PageHeader
-                eyebrow="Sarana Prasarana"
-                title="Ruangan"
-                description="Kelola ruangan yang dapat dipinjam beserta lokasinya."
+                eyebrow="Sarana Prasarana / Master Data"
+                title="Unit"
+                description="Kelola unit pemilik aset (prodi, laboratorium, bagian, dan unit lain)."
                 actions={
                     <Link href={create().url}>
-                        <Button
-                            type="primary"
-                            icon={<PlusOutlined />}
-                            size="large"
-                        >
-                            Ruangan Baru
-                        </Button>
+                        <Button type="primary">Tambah Unit</Button>
                     </Link>
                 }
             />
-            <Panel bodyClassName="p-4 sm:p-6">
-                <DataTable
-                    columns={columns}
-                    data={rooms}
+
+            <Panel>
+                <DataTable<Unit>
                     rowKey="id"
+                    columns={columns}
+                    data={units}
                     total={total}
                     page={page}
                     perPage={perPage}
                     search={search}
-                    onPageChange={(p) => navigate({ page: p, perPage, search })}
-                    onPerPageChange={(pp) =>
-                        navigate({ page: 1, perPage: pp, search })
+                    searchPlaceholder="Cari nama unit..."
+                    onSearch={(v) => navigate({ search: v, page: 1 })}
+                    onPageChange={(p, ps) =>
+                        navigate({ search, page: p, perPage: ps })
                     }
-                    onSearchChange={(s) =>
-                        navigate({ page: 1, perPage, search: s })
-                    }
-                    searchPlaceholder="Cari ruangan..."
                 />
             </Panel>
         </div>
     );
 }
 
-RoomIndex.layout = () => ({
+UnitIndex.layout = () => ({
     breadcrumbs: [
         { title: 'Sarana Prasarana', href: '#' },
-        { title: 'Ruangan', href: index().url },
+        { title: 'Unit', href: index().url },
     ],
 });

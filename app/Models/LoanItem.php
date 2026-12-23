@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['loan_request_id', 'asset_id', 'room_id', 'condition_out', 'condition_in'])]
+#[Fillable(['loan_request_id', 'asset_id', 'condition_out', 'condition_in'])]
 class LoanItem extends Model
 {
     protected function casts(): array
@@ -27,18 +27,10 @@ class LoanItem extends Model
     }
 
     /**
-     * Borrowed asset, when this item is an asset.
+     * Borrowed asset.
      */
     public function asset(): BelongsTo
     {
         return $this->belongsTo(Asset::class);
-    }
-
-    /**
-     * Borrowed room, when this item is a room.
-     */
-    public function room(): BelongsTo
-    {
-        return $this->belongsTo(Room::class);
     }
 }

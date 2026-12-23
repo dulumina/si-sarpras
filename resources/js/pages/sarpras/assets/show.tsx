@@ -1,4 +1,4 @@
-import { DeleteOutlined, EditOutlined, UploadOutlined } from '@ant-design/icons';
+﻿import { DeleteOutlined, EditOutlined, UploadOutlined } from '@ant-design/icons';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { Button, Descriptions, Image, Tag, Timeline } from 'antd';
 import {
@@ -50,7 +50,7 @@ interface Props {
         inventory_code: string | null;
         name: string;
         category: string | null;
-        location: string | null;
+        unit: string | null;
         brand: string | null;
         model: string | null;
         serial_number: string | null;
@@ -80,7 +80,7 @@ const STATUS_COLORS: Record<string, string> = {
     Aktif: 'green',
     Dipinjam: 'blue',
     'Dalam Perbaikan': 'orange',
-    Dihapus: 'default',
+    Diarsipkan: 'default',
 };
 
 const ACTION_TITLES: Record<string, string> = {
@@ -125,7 +125,7 @@ function historyTimelineItem(history: AssetHistoryItem) {
                     </ul>
                 )}
                 <p className="mt-1 text-xs text-muted-foreground">
-                    {history.user} · {history.created_at}
+                    {history.user} Ã‚Â· {history.created_at}
                 </p>
             </div>
         ),
@@ -182,8 +182,8 @@ export default function AssetShow({ asset, images, histories, maintenance }: Pro
                     <Descriptions.Item label="Kategori">
                         {asset.category ?? '-'}
                     </Descriptions.Item>
-                    <Descriptions.Item label="Lokasi">
-                        {asset.location ?? '-'}
+                    <Descriptions.Item label="Unit">
+                        {asset.unit ?? '-'}
                     </Descriptions.Item>
                     <Descriptions.Item label="Kondisi Fisik">
                         <Tag color={CONDITION_COLORS[asset.condition] ?? 'default'}>
@@ -338,13 +338,13 @@ export default function AssetShow({ asset, images, histories, maintenance }: Pro
                                             {report.status}
                                         </Tag>
                                         <span className="text-muted-foreground">
-                                            {report.urgency} · dilaporkan{' '}
+                                            {report.urgency} Ã‚Â· dilaporkan{' '}
                                             {report.created_at}
                                             {report.assignee
-                                                ? ` · petugas ${report.assignee}`
+                                                ? ` Ã‚Â· petugas ${report.assignee}`
                                                 : ''}
                                             {report.completed_at
-                                                ? ` · selesai ${report.completed_at}`
+                                                ? ` Ã‚Â· selesai ${report.completed_at}`
                                                 : ''}
                                         </span>
                                     </li>
@@ -382,7 +382,7 @@ export default function AssetShow({ asset, images, histories, maintenance }: Pro
                                             ] ?? schedule.due_state}
                                         </Tag>
                                         <span className="text-muted-foreground">
-                                            {schedule.frequency} · berikutnya{' '}
+                                            {schedule.frequency} Ã‚Â· berikutnya{' '}
                                             {schedule.next_due_at}
                                         </span>
                                     </li>
@@ -426,3 +426,5 @@ AssetShow.layout = (page: Props) => ({
         { title: page.asset.inventory_code, href: show(page.asset.id).url },
     ],
 });
+
+

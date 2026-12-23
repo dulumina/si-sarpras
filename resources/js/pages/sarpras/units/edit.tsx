@@ -3,52 +3,52 @@ import { App, Button, Form, Input } from 'antd';
 import {
     index,
     update,
-} from '@/actions/App/Http/Controllers/Sarpras/LocationController';
+} from '@/actions/App/Http/Controllers/Sarpras/UnitController';
 import PageHeader from '@/components/page-header';
 import Panel from '@/components/panel';
 
 interface Props {
-    location: {
+    unit: {
         id: number;
         name: string;
         description: string | null;
     };
 }
 
-export default function LocationEdit({ location }: Props) {
+export default function UnitEdit({ unit }: Props) {
     const { message } = App.useApp();
     const { data, setData, put, processing, errors } = useForm({
-        name: location.name,
-        description: location.description,
+        name: unit.name,
+        description: unit.description,
     });
 
     const onFinish = () => {
-        put(update(location.id).url, {
-            onSuccess: () => message.success('Lokasi berhasil diperbarui'),
+        put(update(unit.id).url, {
+            onSuccess: () => message.success('Unit berhasil diperbarui'),
         });
     };
 
     return (
         <div className="mx-auto w-full max-w-5xl space-y-6">
-            <Head title={`Edit ${location.name}`} />
+            <Head title={`Edit ${unit.name}`} />
             <PageHeader
-                eyebrow="Sarana Prasarana / Lokasi"
-                title="Edit Lokasi"
-                description="Perbarui nama atau deskripsi lokasi."
+                eyebrow="Sarana Prasarana / Unit"
+                title="Edit Unit"
+                description="Perbarui nama atau deskripsi unit."
             />
 
             <Form layout="vertical" onFinish={onFinish}>
-                <Panel title="Detail lokasi">
+                <Panel title="Detail unit">
                     <div className="space-y-6">
                         <Form.Item
-                            label="Nama Lokasi"
+                            label="Nama Unit"
                             required
                             validateStatus={errors.name ? 'error' : ''}
                             help={errors.name}
                             className="!mb-0"
                         >
                             <Input
-                                placeholder="mis. Gedung A Lt. 2 R. 201"
+                                placeholder="mis. RG PRODI S1, LAB. KIMIA"
                                 value={data.name}
                                 onChange={(e) =>
                                     setData('name', e.target.value)
@@ -63,7 +63,7 @@ export default function LocationEdit({ location }: Props) {
                             className="!mb-0"
                         >
                             <Input.TextArea
-                                placeholder="Deskripsi singkat lokasi (opsional)"
+                                placeholder="Deskripsi singkat unit (opsional)"
                                 value={data.description ?? ''}
                                 onChange={(e) =>
                                     setData('description', e.target.value)
@@ -92,10 +92,10 @@ export default function LocationEdit({ location }: Props) {
     );
 }
 
-LocationEdit.layout = (page: Props) => ({
+UnitEdit.layout = (page: Props) => ({
     breadcrumbs: [
         { title: 'Sarana Prasarana', href: '#' },
-        { title: 'Lokasi', href: index().url },
-        { title: page.location.name, href: '#' },
+        { title: 'Unit', href: index().url },
+        { title: page.unit.name, href: '#' },
     ],
 });

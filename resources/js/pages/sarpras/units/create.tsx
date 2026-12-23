@@ -3,11 +3,11 @@ import { App, Button, Form, Input } from 'antd';
 import {
     index,
     store,
-} from '@/actions/App/Http/Controllers/Sarpras/LocationController';
+} from '@/actions/App/Http/Controllers/Sarpras/UnitController';
 import PageHeader from '@/components/page-header';
 import Panel from '@/components/panel';
 
-export default function LocationCreate() {
+export default function UnitCreate() {
     const { message } = App.useApp();
     const { data, setData, post, processing, errors } = useForm({
         name: '',
@@ -16,31 +16,31 @@ export default function LocationCreate() {
 
     const onFinish = () => {
         post(store().url, {
-            onSuccess: () => message.success('Lokasi berhasil dibuat'),
+            onSuccess: () => message.success('Unit berhasil dibuat'),
         });
     };
 
     return (
         <div className="mx-auto w-full max-w-5xl space-y-6">
-            <Head title="Lokasi Baru" />
+            <Head title="Unit Baru" />
             <PageHeader
-                eyebrow="Sarana Prasarana / Lokasi"
-                title="Lokasi Baru"
-                description="Catat gedung, ruangan, atau area penempatan aset."
+                eyebrow="Sarana Prasarana / Unit"
+                title="Unit Baru"
+                description="Buat unit baru untuk pengelompokan kepemilikan aset."
             />
 
             <Form layout="vertical" onFinish={onFinish}>
-                <Panel title="Detail lokasi">
+                <Panel title="Detail unit">
                     <div className="space-y-6">
                         <Form.Item
-                            label="Nama Lokasi"
+                            label="Nama Unit"
                             required
                             validateStatus={errors.name ? 'error' : ''}
                             help={errors.name}
                             className="!mb-0"
                         >
                             <Input
-                                placeholder="mis. Gedung A Lt. 2 R. 201"
+                                placeholder="mis. RG PRODI S1, LAB. KIMIA"
                                 value={data.name}
                                 onChange={(e) =>
                                     setData('name', e.target.value)
@@ -55,7 +55,7 @@ export default function LocationCreate() {
                             className="!mb-0"
                         >
                             <Input.TextArea
-                                placeholder="Deskripsi singkat lokasi (opsional)"
+                                placeholder="Deskripsi singkat unit (opsional)"
                                 value={data.description ?? ''}
                                 onChange={(e) =>
                                     setData('description', e.target.value)
@@ -76,7 +76,7 @@ export default function LocationCreate() {
                         loading={processing}
                         size="large"
                     >
-                        Simpan Lokasi
+                        Simpan Unit
                     </Button>
                 </div>
             </Form>
@@ -84,10 +84,10 @@ export default function LocationCreate() {
     );
 }
 
-LocationCreate.layout = () => ({
+UnitCreate.layout = () => ({
     breadcrumbs: [
         { title: 'Sarana Prasarana', href: '#' },
-        { title: 'Lokasi', href: index().url },
+        { title: 'Unit', href: index().url },
         { title: 'Baru', href: '#' },
     ],
 });

@@ -101,15 +101,15 @@ class DashboardController extends Controller
                         'count' => (int) $asset->aggregate,
                     ])
                     ->all(),
-                'byLocation' => Asset::query()
-                    ->select('location_id')->selectRaw('count(*) as aggregate')
-                    ->groupBy('location_id')
+                'byUnit' => Asset::query()
+                    ->select('unit_id')->selectRaw('count(*) as aggregate')
+                    ->groupBy('unit_id')
                     ->orderByDesc('aggregate')
                     ->limit(5)
-                    ->with('location:id,name')
+                    ->with('unit:id,name')
                     ->get()
                     ->map(fn (Asset $asset) => [
-                        'label' => $asset->location?->name ?? 'Tanpa lokasi',
+                        'label' => $asset->unit?->name ?? 'Tanpa unit',
                         'count' => (int) $asset->aggregate,
                     ])
                     ->all(),
@@ -129,7 +129,7 @@ class DashboardController extends Controller
                 'overdue' => (clone $activeLoans)->where('due_at', '<', now())->count(),
                 'items' => $activeLoans->limit(5)->get()->map(fn (LoanRequest $loan) => [
                     'id' => $loan->id,
-                    'borrower' => $loan->user?->name ?? '—',
+                    'borrower' => $loan->user?->name ?? 'â€”',
                     'due_at' => $loan->due_at->format('d/m/Y H:i'),
                     'overdue_days' => $loan->due_at->isPast()
                         ? (int) floor((now()->getTimestamp() - $loan->due_at->getTimestamp()) / 86400)
@@ -150,7 +150,7 @@ class DashboardController extends Controller
                     ->map(fn (MaintenanceReport $report) => [
                         'id' => $report->id,
                         'asset' => $report->asset
-                            ? "{$report->asset->inventory_code} — {$report->asset->name}"
+                            ? "{$report->asset->inventory_code} â€” {$report->asset->name}"
                             : 'Tanpa aset',
                         'urgency' => ['value' => $report->urgency->value, 'label' => $report->urgency->label()],
                         'status' => $report->status->label(),
@@ -173,7 +173,7 @@ class DashboardController extends Controller
                 'items' => $dueSchedules->limit(5)->get()->map(fn (MaintenanceSchedule $schedule) => [
                     'id' => $schedule->id,
                     'asset' => $schedule->asset
-                        ? "{$schedule->asset->inventory_code} — {$schedule->asset->name}"
+                        ? "{$schedule->asset->inventory_code} â€” {$schedule->asset->name}"
                         : 'Tanpa aset',
                     'title' => $schedule->title,
                     'next_due_at' => $schedule->next_due_at->format('d/m/Y'),

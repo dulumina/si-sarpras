@@ -15,19 +15,17 @@ interface Option {
 
 interface Props {
     assets: Option[];
-    rooms: Option[];
 }
 
 const DATETIME_FORMAT = 'YYYY-MM-DD HH:mm';
 
-export default function LoanCreate({ assets, rooms }: Props) {
+export default function LoanCreate({ assets }: Props) {
     const { message } = App.useApp();
     const { data, setData, post, processing, errors } = useForm({
         purpose: '',
         borrowed_at: '',
         due_at: '',
         asset_ids: [] as number[],
-        room_ids: [] as number[],
     });
 
     const onFinish = () => {
@@ -42,7 +40,7 @@ export default function LoanCreate({ assets, rooms }: Props) {
             <PageHeader
                 eyebrow="Sarana Prasarana / Peminjaman"
                 title="Ajukan Peminjaman"
-                description="Ajukan peminjaman satu atau beberapa aset dan ruangan sekaligus."
+                description="Ajukan peminjaman satu atau beberapa aset (termasuk ruangan/gedung yang terdaftar sebagai aset)."
             />
 
             <Form layout="vertical" onFinish={onFinish}>
@@ -122,48 +120,29 @@ export default function LoanCreate({ assets, rooms }: Props) {
                 </Panel>
 
                 <Panel
-                    title="Aset dan Ruangan"
-                    description="Pilih minimal satu aset atau ruangan. Jadwal yang bertabrakan akan ditolak."
+                    title="Aset yang Dipinjam"
+                    description="Pilih minimal satu aset. Jadwal yang bertabrakan akan ditolak."
                     className="mt-6"
                 >
-                    <div className="space-y-6">
-                        <Form.Item
-                            label="Aset"
-                            validateStatus={errors.asset_ids ? 'error' : ''}
-                            help={errors.asset_ids}
-                            className="!mb-0"
-                        >
-                            <Select
-                                mode="multiple"
-                                placeholder="Cari dan pilih aset yang tersedia"
-                                showSearch
-                                optionFilterProp="label"
-                                value={data.asset_ids}
-                                onChange={(value) =>
-                                    setData('asset_ids', value)
-                                }
-                                options={assets}
-                            />
-                        </Form.Item>
-                        <Form.Item
-                            label="Ruangan"
-                            validateStatus={errors.room_ids ? 'error' : ''}
-                            help={errors.room_ids}
-                            className="!mb-0"
-                        >
-                            <Select
-                                mode="multiple"
-                                placeholder="Cari dan pilih ruangan"
-                                showSearch
-                                optionFilterProp="label"
-                                value={data.room_ids}
-                                onChange={(value) =>
-                                    setData('room_ids', value)
-                                }
-                                options={rooms}
-                            />
-                        </Form.Item>
-                    </div>
+                    <Form.Item
+                        label="Aset"
+                        required
+                        validateStatus={errors.asset_ids ? 'error' : ''}
+                        help={errors.asset_ids}
+                        className="!mb-0"
+                    >
+                        <Select
+                            mode="multiple"
+                            placeholder="Cari dan pilih aset yang tersedia"
+                            showSearch
+                            optionFilterProp="label"
+                            value={data.asset_ids}
+                            onChange={(value) =>
+                                setData('asset_ids', value)
+                            }
+                            options={assets}
+                        />
+                    </Form.Item>
                 </Panel>
 
                 <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

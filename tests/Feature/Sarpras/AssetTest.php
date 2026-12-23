@@ -3,9 +3,9 @@
 use App\Enums\AssetCondition;
 use App\Models\Asset;
 use App\Models\Category;
-use App\Models\Location;
 use App\Models\MaintenanceReport;
 use App\Models\MaintenanceSchedule;
+use App\Models\Unit;
 use App\Models\User;
 
 test('guests are redirected to login when visiting assets', function () {
@@ -56,16 +56,16 @@ test('assets index can be searched by inventory code', function () {
     );
 });
 
-test('asset can be created with category and location', function () {
+test('asset can be created with category and unit', function () {
     $user = sarprasUser(['asset.create']);
     $category = Category::factory()->create();
-    $location = Location::factory()->create();
+    $unit = Unit::factory()->create();
 
     $this->actingAs($user)->post(route('assets.store'), [
         'inventory_code' => 'INV-00001',
         'name' => 'Proyektor Epson EB-X06',
         'category_id' => $category->id,
-        'location_id' => $location->id,
+        'unit_id' => $unit->id,
         'brand' => 'Epson',
         'model' => 'EB-X06',
         'serial_number' => 'SN-ABC123',
@@ -81,7 +81,7 @@ test('asset can be created with category and location', function () {
         'inventory_code' => 'INV-00001',
         'name' => 'Proyektor Epson EB-X06',
         'category_id' => $category->id,
-        'location_id' => $location->id,
+        'unit_id' => $unit->id,
         'deleted_at' => null,
     ]);
 });

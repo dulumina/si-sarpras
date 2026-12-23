@@ -9,13 +9,12 @@ import { Avatar, Dropdown, Layout, Menu, Tooltip } from 'antd';
 import type { MenuProps } from 'antd';
 import {
     Boxes,
+    Building2,
     CalendarCheck,
     ClipboardList,
-    DoorOpen,
     FileBarChart,
     FileSpreadsheet,
     LayoutGrid,
-    MapPin,
     ScrollText,
     ShieldCheck,
     ShoppingCart,
@@ -35,7 +34,6 @@ import { index as auditLogIndex } from '@/actions/App/Http/Controllers/Sarpras/A
 import { index as categoryIndex } from '@/actions/App/Http/Controllers/Sarpras/CategoryController';
 import { index as disposalIndex } from '@/actions/App/Http/Controllers/Sarpras/DisposalController';
 import { index as loanIndex } from '@/actions/App/Http/Controllers/Sarpras/LoanRequestController';
-import { index as locationIndex } from '@/actions/App/Http/Controllers/Sarpras/LocationController';
 import { index as maintenanceReportIndex } from '@/actions/App/Http/Controllers/Sarpras/MaintenanceReportController';
 import { index as maintenanceScheduleIndex } from '@/actions/App/Http/Controllers/Sarpras/MaintenanceScheduleController';
 import { index as procurementIndex } from '@/actions/App/Http/Controllers/Sarpras/ProcurementController';
@@ -45,7 +43,7 @@ import {
     loans as reportLoansIndex,
     maintenance as reportMaintenanceIndex,
 } from '@/actions/App/Http/Controllers/Sarpras/ReportController';
-import { index as roomIndex } from '@/actions/App/Http/Controllers/Sarpras/RoomController';
+import { index as unitIndex } from '@/actions/App/Http/Controllers/Sarpras/UnitController';
 import AppLogoIcon from '@/components/app-logo-icon';
 import { useAppearance } from '@/hooks/use-appearance';
 import { useCurrentUrl } from '@/hooks/use-current-url';
@@ -80,11 +78,8 @@ export function AppSidebar({
     const canViewCategories = (user?.permissions ?? []).includes(
         'category.view',
     );
-    const canViewLocations = (user?.permissions ?? []).includes(
-        'location.view',
-    );
+    const canViewUnits = (user?.permissions ?? []).includes('unit.view');
     const canViewLoans = (user?.permissions ?? []).includes('loan.view');
-    const canViewRooms = (user?.permissions ?? []).includes('room.view');
     const canViewMaintenanceReports = (user?.permissions ?? []).includes(
         'maintenance-report.view',
     );
@@ -118,10 +113,6 @@ export function AppSidebar({
             return 'categories';
         }
 
-        if (isCurrentOrParentUrl(locationIndex().url)) {
-            return 'locations';
-        }
-
         if (isCurrentOrParentUrl(loanIndex().url)) {
             return 'loans';
         }
@@ -140,10 +131,6 @@ export function AppSidebar({
 
         if (isCurrentOrParentUrl(disposalIndex().url)) {
             return 'disposals';
-        }
-
-        if (isCurrentOrParentUrl(roomIndex().url)) {
-            return 'rooms';
         }
 
         if (isCurrentOrParentUrl(approvalFlowEdit().url)) {
@@ -296,7 +283,7 @@ export function AppSidebar({
                 },
             ].filter(Boolean) as MenuProps['items'],
         },
-        (canViewCategories || canViewLocations || canViewRooms) && {
+        (canViewCategories || canViewUnits) && {
             key: 'master-data-group',
             type: 'group',
             label: (
@@ -314,21 +301,12 @@ export function AppSidebar({
                         </Link>
                     ),
                 },
-                canViewLocations && {
-                    key: 'locations',
-                    icon: <MapPin size={16} />,
+                canViewUnits && {
+                    key: 'units',
+                    icon: <Building2 size={16} />,
                     label: (
-                        <Link href={locationIndex().url} prefetch>
-                            Lokasi
-                        </Link>
-                    ),
-                },
-                canViewRooms && {
-                    key: 'rooms',
-                    icon: <DoorOpen size={16} />,
-                    label: (
-                        <Link href={roomIndex().url} prefetch>
-                            Ruangan
+                        <Link href={unitIndex().url} prefetch>
+                            Unit
                         </Link>
                     ),
                 },
@@ -647,7 +625,7 @@ export function AppSidebar({
                     </Dropdown>
                 </div>
 
-                {/* Collapse Toggle (when expanded — show at bottom) */}
+                {/* Collapse Toggle (when expanded â€” show at bottom) */}
                 {collapsed && (
                     <Tooltip title="Expand Sidebar" placement="right">
                         <button
@@ -666,3 +644,4 @@ export function AppSidebar({
         </Sider>
     );
 }
+

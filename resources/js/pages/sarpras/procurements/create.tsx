@@ -16,7 +16,7 @@ interface Option {
 interface Item {
     name: string;
     category_id: number | null;
-    location_id: number | null;
+    unit_id: number | null;
     quantity: number;
     unit_price: number | null;
     notes: string;
@@ -24,19 +24,19 @@ interface Item {
 
 interface Props {
     categories: Option[];
-    locations: Option[];
+    units: Option[];
 }
 
 const emptyItem = (): Item => ({
     name: '',
     category_id: null,
-    location_id: null,
+    unit_id: null,
     quantity: 1,
     unit_price: null,
     notes: '',
 });
 
-export default function ProcurementCreate({ categories, locations }: Props) {
+export default function ProcurementCreate({ categories, units }: Props) {
     const { message } = App.useApp();
     const { data, setData, post, processing, errors } = useForm<{
         title: string;
@@ -216,27 +216,27 @@ export default function ProcurementCreate({ categories, locations }: Props) {
                                         />
                                     </Form.Item>
                                     <Form.Item
-                                        label="Lokasi Aset"
+                                        label="Unit Aset"
                                         validateStatus={
-                                            itemError(index, 'location_id')
+                                            itemError(index, 'unit_id')
                                                 ? 'error'
                                                 : ''
                                         }
-                                        help={itemError(index, 'location_id')}
+                                        help={itemError(index, 'unit_id')}
                                         className="!mb-0"
                                     >
                                         <Select
                                             allowClear
                                             placeholder="Pilih lokasi"
-                                            value={item.location_id ?? undefined}
+                                            value={item.unit_id ?? undefined}
                                             onChange={(value) =>
                                                 updateItem(
                                                     index,
-                                                    'location_id',
+                                                    'unit_id',
                                                     value ?? null,
                                                 )
                                             }
-                                            options={locations}
+                                            options={units}
                                         />
                                     </Form.Item>
                                 </div>
@@ -334,3 +334,4 @@ ProcurementCreate.layout = () => ({
         { title: 'Baru', href: '#' },
     ],
 });
+

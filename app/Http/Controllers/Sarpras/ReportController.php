@@ -13,9 +13,9 @@ use App\Models\Asset;
 use App\Models\Category;
 use App\Models\Disposal;
 use App\Models\LoanRequest;
-use App\Models\Location;
 use App\Models\MaintenanceReport;
 use App\Models\Procurement;
+use App\Models\Unit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -236,19 +236,19 @@ class ReportController extends Controller
     {
         $filters = $request->validate([
             'category_id' => ['nullable', 'integer'],
-            'location_id' => ['nullable', 'integer'],
+            'unit_id' => ['nullable', 'integer'],
             'status' => ['nullable', Rule::enum(AssetStatus::class)],
             'condition' => ['nullable', Rule::enum(AssetCondition::class)],
         ]);
 
         $categoryId = isset($filters['category_id']) ? (int) $filters['category_id'] : null;
-        $locationId = isset($filters['location_id']) ? (int) $filters['location_id'] : null;
+        $unitId = isset($filters['unit_id']) ? (int) $filters['unit_id'] : null;
 
         $rows = Asset::query()
-            ->with(['category:id,name', 'location:id,name'])
+            ->with(['category:id,name', 'unit:id,name'])
             ->withCount('images')
             ->when($categoryId, fn ($query, $category) => $query->where('category_id', $category))
-            ->when($locationId, fn ($query, $location) => $query->where('location_id', $location))
+            ->when($unitId, fn ($query, $unit) => $query->where('unit_id', $unit))
             ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
             ->when($filters['condition'] ?? null, fn ($query, $condition) => $query->where('condition', $condition))
             ->orderBy('name')
@@ -258,7 +258,7 @@ class ReportController extends Controller
                 'inventory_code' => $asset->inventory_code,
                 'name' => $asset->name,
                 'category' => $asset->category?->name ?? 'Tanpa kategori',
-                'location' => $asset->location?->name ?? 'Tanpa lokasi',
+                'unit' => $asset->unit?->name ?? 'Tanpa unit',
                 'condition' => ['value' => $asset->condition->value, 'label' => $asset->condition->label()],
                 'status' => ['value' => $asset->status->value, 'label' => $asset->status->label()],
                 'image_count' => $asset->images_count,
@@ -266,9 +266,9 @@ class ReportController extends Controller
 
         if ($request->string('export')->toString() === 'csv') {
             return $this->csv('laporan-aset.csv', [
-                'Kode Inventaris', 'Nama', 'Kategori', 'Lokasi', 'Kondisi', 'Status', 'Jumlah Foto',
+                'Kode Inventaris', 'Nama', 'Kategori', 'Unit', 'Kondisi', 'Status', 'Jumlah Foto',
             ], $rows->map(fn (array $row) => [
-                $row['inventory_code'] ?? '-', $row['name'], $row['category'], $row['location'],
+                $row['inventory_code'] ?? '-', $row['name'], $row['category'], $row['unit'],
                 $row['condition']['label'], $row['status']['label'], $row['image_count'],
             ]));
         }
@@ -276,12 +276,12 @@ class ReportController extends Controller
         return Inertia::render('sarpras/reports/assets', [
             'rows' => $rows,
             'categories' => Category::query()->orderBy('name')->get(['id', 'name']),
-            'locations' => Location::query()->orderBy('name')->get(['id', 'name']),
+            'units' => Unit::query()->orderBy('name')->get(['id', 'name']),
             'statuses' => AssetStatus::options(),
             'conditions' => AssetCondition::options(),
             'filters' => [
                 'category_id' => $categoryId ?? '',
-                'location_id' => $locationId ?? '',
+                'unit_id' => $unitId ?? '',
                 'status' => $filters['status'] ?? '',
                 'condition' => $filters['condition'] ?? '',
             ],

@@ -7,10 +7,9 @@ use App\Enums\MaintenanceStatus;
 use App\Enums\MaintenanceUrgency;
 use App\Models\Asset;
 use App\Models\Category;
-use App\Models\Location;
 use App\Models\MaintenanceReport;
 use App\Models\MaintenanceSchedule;
-use App\Models\Room;
+use App\Models\Unit;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
@@ -35,44 +34,65 @@ class DemoDataSeeder extends Seeder
             $categories[$name] = Category::firstOrCreate(['name' => $name], ['description' => $description]);
         }
 
-        $locations = [];
-        foreach (['Gedung A - Lantai 1', 'Gedung A - Lantai 2', 'Gedung B - Lantai 1', 'Gudang Sarpras'] as $name) {
-            $locations[$name] = Location::firstOrCreate(['name' => $name]);
+        $unitNames = [
+            'RG Ketua STIFA',
+            'LPM',
+            'RG ARSIP LPM',
+            'RG WK 1',
+            'RG WK 2',
+            'RG WK 3',
+            'RG BAUK',
+            'RG PRODI S1',
+            'RG PRODI D3',
+            'RG PUSAT KARIR',
+            'RG BENDAHARA',
+            'RG BAAK',
+            'RG BAPSI',
+            'RG LP2M',
+            'LAB. KIMIA',
+            'LAB. FARMAKOGNOSI & FITOKIMIA',
+            'LAB. PENELITIAN',
+            'LAB. INSTRUMEN',
+            'LAB. MIKROBIOLOGI',
+            'LAB. FARMASETIKA & TEKNOLOGI FARMASI',
+            'LAB. STERIL',
+            'LAB. FARMAKOLOGI',
+            'LAB. BIOFARMASETIKA',
+            'RG SATPAM',
+            'KOPERASI',
+            'PERPUSTAKAAN',
+            'STAFF KETUA STIFA',
+            'RG PRODI APOTEKER',
+        ];
+
+        $units = [];
+        foreach ($unitNames as $name) {
+            $units[$name] = Unit::firstOrCreate(['name' => $name]);
         }
 
+        // [kode, nama, kategori, unit, merek, tahun, nilai perolehan, kondisi, status]
         foreach ([
-            ['Ruang Kelas A101', 'Gedung A - Lantai 1', 40],
-            ['Ruang Kelas A201', 'Gedung A - Lantai 2', 40],
-            ['Aula Serbaguna', 'Gedung B - Lantai 1', 200],
-            ['Ruang Rapat Direksi', 'Gedung B - Lantai 1', 12],
-        ] as [$name, $locationName, $capacity]) {
-            Room::firstOrCreate(
-                ['name' => $name],
-                ['capacity' => $capacity, 'location_id' => $locations[$locationName]->id],
-            );
-        }
-
-        // [kode, nama, kategori, lokasi, merek, tahun, nilai perolehan, kondisi, status]
-        foreach ([
-            ['INV-00001', 'Proyektor Epson EB-X06', 'Elektronik', 'Gedung A - Lantai 1', 'Epson', 2023, 6500000, 'baik', 'aktif'],
-            ['INV-00002', 'Proyektor Epson EB-X49', 'Elektronik', 'Gedung A - Lantai 2', 'Epson', 2024, 7500000, 'baik', 'aktif'],
-            ['INV-00003', 'TV Samsung 50 Inch', 'Elektronik', 'Gedung B - Lantai 1', 'Samsung', 2022, 5500000, 'baik', 'aktif'],
-            ['INV-00004', 'Laptop Lenovo ThinkPad T14', 'Elektronik', 'Gedung A - Lantai 1', 'Lenovo', 2024, 15000000, 'baik', 'aktif'],
-            ['INV-00005', 'Printer HP LaserJet Pro', 'Elektronik', 'Gedung A - Lantai 2', 'HP', 2021, 3200000, 'kurang-baik', 'aktif'],
-            ['INV-00006', 'Speaker Aktif Portable', 'Elektronik', 'Gudang Sarpras', 'Yamaha', 2020, 2800000, 'rusak', 'dalam-perbaikan'],
-            ['INV-00007', 'Meja Kerja Staf', 'Furniture', 'Gedung A - Lantai 1', null, 2022, 1200000, 'baik', 'aktif'],
-            ['INV-00008', 'Kursi Ergonomis', 'Furniture', 'Gedung A - Lantai 1', null, 2022, 800000, 'baik', 'aktif'],
-            ['INV-00009', 'Lemari Arsip Besi', 'Furniture', 'Gedung A - Lantai 2', null, 2019, 1500000, 'kurang-baik', 'aktif'],
-            ['INV-00010', 'Papan Tulis Whiteboard', 'Furniture', 'Gedung B - Lantai 1', null, 2018, 500000, 'rusak', 'aktif'],
-            ['INV-00011', 'Motor Operasional Honda BeAT', 'Kendaraan', 'Gudang Sarpras', 'Honda', 2021, 18000000, 'baik', 'aktif'],
-            ['INV-00012', 'Mobil Operasional Toyota Avanza', 'Kendaraan', 'Gudang Sarpras', 'Toyota', 2019, 210000000, 'kurang-baik', 'aktif'],
-        ] as [$code, $name, $categoryName, $locationName, $brand, $year, $cost, $condition, $status]) {
+            ['INV-00001', 'Proyektor Epson EB-X06', 'Elektronik', 'RG PRODI S1', 'Epson', 2023, 6500000, 'baik', 'aktif'],
+            ['INV-00002', 'Proyektor Epson EB-X49', 'Elektronik', 'RG PRODI D3', 'Epson', 2024, 7500000, 'baik', 'aktif'],
+            ['INV-00003', 'TV Samsung 50 Inch', 'Elektronik', 'RG BAUK', 'Samsung', 2022, 5500000, 'baik', 'aktif'],
+            ['INV-00004', 'Laptop Lenovo ThinkPad T14', 'Elektronik', 'RG BAAK', 'Lenovo', 2024, 15000000, 'baik', 'aktif'],
+            ['INV-00005', 'Printer HP LaserJet Pro', 'Elektronik', 'RG BENDAHARA', 'HP', 2021, 3200000, 'kurang-baik', 'aktif'],
+            ['INV-00006', 'Speaker Aktif Portable', 'Elektronik', 'RG BAUK', 'Yamaha', 2020, 2800000, 'rusak', 'dalam-perbaikan'],
+            ['INV-00007', 'Meja Kerja Staf', 'Furniture', 'RG BAAK', null, 2022, 1200000, 'baik', 'aktif'],
+            ['INV-00008', 'Kursi Ergonomis', 'Furniture', 'RG BAAK', null, 2022, 800000, 'baik', 'aktif'],
+            ['INV-00009', 'Lemari Arsip Besi', 'Furniture', 'RG ARSIP LPM', null, 2019, 1500000, 'kurang-baik', 'aktif'],
+            ['INV-00010', 'Papan Tulis Whiteboard', 'Furniture', 'RG PRODI S1', null, 2018, 500000, 'rusak', 'aktif'],
+            ['INV-00011', 'Motor Operasional Honda BeAT', 'Kendaraan', 'RG SATPAM', 'Honda', 2021, 18000000, 'baik', 'aktif'],
+            ['INV-00012', 'Mobil Operasional Toyota Avanza', 'Kendaraan', 'RG SATPAM', 'Toyota', 2019, 210000000, 'kurang-baik', 'aktif'],
+            ['INV-00013', 'Ruang Kelas A101', null, 'RG PRODI S1', null, null, null, 'baik', 'aktif'],
+            ['INV-00014', 'Aula Serbaguna', null, 'RG BAUK', null, null, null, 'baik', 'aktif'],
+        ] as [$code, $name, $categoryName, $unitName, $brand, $year, $cost, $condition, $status]) {
             Asset::firstOrCreate(
                 ['inventory_code' => $code],
                 [
                     'name' => $name,
-                    'category_id' => $categories[$categoryName]->id,
-                    'location_id' => $locations[$locationName]->id,
+                    'category_id' => $categoryName ? $categories[$categoryName]->id : null,
+                    'unit_id' => $units[$unitName]->id,
                     'brand' => $brand,
                     'acquisition_year' => $year,
                     'acquisition_cost' => $cost,

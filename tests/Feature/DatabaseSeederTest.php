@@ -2,8 +2,7 @@
 
 use App\Models\Asset;
 use App\Models\Category;
-use App\Models\Location;
-use App\Models\Room;
+use App\Models\Unit;
 use App\Models\User;
 
 test('database seeder populates master data and role users idempotently', function () {
@@ -11,9 +10,8 @@ test('database seeder populates master data and role users idempotently', functi
     $this->seed(DatabaseSeeder::class);
 
     expect(Category::count())->toBe(3)
-        ->and(Location::count())->toBe(4)
-        ->and(Room::count())->toBe(4)
-        ->and(Asset::count())->toBe(12);
+        ->and(Unit::count())->toBe(28)
+        ->and(Asset::count())->toBe(14);
 
     $superadmin = User::where('email', 'superadmin@localhost')->firstOrFail();
 
@@ -25,7 +23,8 @@ test('database seeder populates master data and role users idempotently', functi
         expect($user->hasRole($role))->toBeTrue();
     }
 
-    expect(Asset::where('inventory_code', 'INV-00001')->firstOrFail()->category->name)->toBe('Elektronik');
+    expect(Asset::where('inventory_code', 'INV-00001')->firstOrFail()->category->name)->toBe('Elektronik')
+        ->and(Asset::where('inventory_code', 'INV-00001')->firstOrFail()->unit->name)->toBe('RG PRODI S1');
 });
 
 test('seeded superadmin can log in and reach the admin area', function () {

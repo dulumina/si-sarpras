@@ -43,7 +43,7 @@ interface Step {
 
 interface Item {
     id: number;
-    type: 'asset' | 'room';
+    type: 'asset';
     label: string;
     condition_out: string | null;
     condition_in: string | null;
@@ -105,6 +105,7 @@ export default function LoanShow({
     });
 
     const [decisionOpen, setDecisionOpen] = useState<'approve' | 'reject' | null>(null);
+    const [handoverOpen, setHandoverOpen] = useState(false);
     const [returnOpen, setReturnOpen] = useState(false);
 
     const assetItems = items.filter((item) => item.type === 'asset');
@@ -118,6 +119,15 @@ export default function LoanShow({
         post(url, {
             onSuccess: () => {
                 setDecisionOpen(null);
+                reset('note', 'conditions');
+            },
+        });
+    };
+
+    const submitHandover = () => {
+        post(handover(loan.id).url, {
+            onSuccess: () => {
+                setHandoverOpen(false);
                 reset('note', 'conditions');
             },
         });
@@ -176,7 +186,7 @@ export default function LoanShow({
                 <div className="text-xs opacity-60">Peran: {step.role}</div>
                 {step.approval && (
                     <div className="mt-1 text-sm">
-                        {step.approval.user} · {step.approval.decision} ·{' '}
+                        {step.approval.user} Â· {step.approval.decision} Â·{' '}
                         {step.approval.created_at}
                         {step.approval.note && (
                             <div className="opacity-70">
@@ -232,17 +242,10 @@ export default function LoanShow({
                                 type="primary"
                                 icon={<DownloadOutlined />}
                                 size="large"
-                                onClick={() =>
-                                    Modal.confirm({
-                                        title: 'Serah terima aset',
-                                        content:
-                                            'Tandai semua aset dalam pengajuan ini sebagai diserahkan dan sedang dipinjam?',
-                                        okText: 'Ya',
-                                        cancelText: 'Batal',
-                                        onOk: () =>
-                                            post(handover(loan.id).url),
-                                    })
-                                }
+                                onClick={() => {
+                                    reset('note', 'conditions');
+                                    setHandoverOpen(true);
+                                }}
                             >
                                 Serah Terima
                             </Button>
@@ -363,6 +366,42 @@ export default function LoanShow({
             </Modal>
 
             <Modal
+                title="Catat serah terima"
+                open={handoverOpen}
+                okText="Simpan Serah Terima"
+                cancelText="Batal"
+                confirmLoading={processing}
+                onOk={submitHandover}
+                onCancel={() => setHandoverOpen(false)}
+            >
+                <p className="mb-4 text-sm opacity-70">
+                    Catat kondisi setiap aset saat diserahkan ke peminjam.
+                </p>
+                <div className="space-y-4">
+                    {assetItems.map((item) => (
+                        <div
+                            key={item.id}
+                            className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between"
+                        >
+                            <span className="text-sm">{item.label}</span>
+                            <Select
+                                placeholder="Kondisi saat keluar"
+                                className="w-full sm:w-52"
+                                value={data.conditions[item.id]}
+                                onChange={(value) =>
+                                    setData('conditions', {
+                                        ...data.conditions,
+                                        [item.id]: value,
+                                    })
+                                }
+                                options={conditions}
+                            />
+                        </div>
+                    ))}
+                </div>
+            </Modal>
+
+            <Modal
                 title="Catat pengembalian"
                 open={returnOpen}
                 okText="Simpan Pengembalian"
@@ -409,3 +448,4 @@ LoanShow.layout = (page: Props) => ({
         { title: `#${page.loan.id}`, href: show(page.loan.id).url },
     ],
 });
+

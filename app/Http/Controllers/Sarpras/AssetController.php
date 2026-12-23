@@ -7,9 +7,9 @@ use App\Enums\AssetStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Asset;
 use App\Models\Category;
-use App\Models\Location;
 use App\Models\MaintenanceReport;
 use App\Models\MaintenanceSchedule;
+use App\Models\Unit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -28,11 +28,11 @@ class AssetController extends Controller
         $search = $request->get('search', '');
         $perPage = (int) $request->get('perPage', 10);
         $categoryId = $request->get('category');
-        $locationId = $request->get('location');
+        $unitId = $request->get('unit');
         $condition = $request->get('condition');
         $status = $request->get('status');
 
-        $assets = Asset::with(['category:id,name', 'location:id,name'])
+        $assets = Asset::with(['category:id,name', 'unit:id,name'])
             ->when($search, function ($q) use ($search) {
                 $q->where(function ($q) use ($search) {
                     $q->where('name', 'like', "%{$search}%")
@@ -42,7 +42,7 @@ class AssetController extends Controller
                 });
             })
             ->when($categoryId, fn ($q) => $q->where('category_id', $categoryId))
-            ->when($locationId, fn ($q) => $q->where('location_id', $locationId))
+            ->when($unitId, fn ($q) => $q->where('unit_id', $unitId))
             ->when($condition, fn ($q) => $q->where('condition', $condition))
             ->when($status, fn ($q) => $q->where('status', $status))
             ->latest()
@@ -52,7 +52,7 @@ class AssetController extends Controller
                 'inventory_code' => $asset->inventory_code,
                 'name' => $asset->name,
                 'category' => $asset->category?->name,
-                'location' => $asset->location?->name,
+                'unit' => $asset->unit?->name,
                 'brand' => $asset->brand,
                 'condition' => $asset->condition->label(),
                 'status' => $asset->status->label(),
@@ -67,12 +67,12 @@ class AssetController extends Controller
             'search' => $search,
             'filters' => [
                 'category' => $categoryId,
-                'location' => $locationId,
+                'unit' => $unitId,
                 'condition' => $condition,
                 'status' => $status,
             ],
             'categories' => Category::orderBy('name')->get(['id', 'name']),
-            'locations' => Location::orderBy('name')->get(['id', 'name']),
+            'units' => Unit::orderBy('name')->get(['id', 'name']),
             'conditions' => AssetCondition::options(),
             'statuses' => AssetStatus::options(),
         ]);
@@ -103,10 +103,10 @@ class AssetController extends Controller
      */
     public function show(Asset $asset): Response
     {
-        $asset->load(['category:id,name,description', 'location:id,name,description']);
+        $asset->load(['category:id,name,description', 'unit:id,name,description']);
 
         $categories = Category::pluck('name', 'id');
-        $locations = Location::pluck('name', 'id');
+        $units = Unit::pluck('name', 'id');
 
         $histories = $asset->histories()
             ->with('user:id,name')
@@ -115,7 +115,7 @@ class AssetController extends Controller
                 'id' => $history->id,
                 'action' => $history->action,
                 'user' => $history->user?->name ?? 'Sistem',
-                'changes' => $this->describeChanges($history->changes, $categories, $locations),
+                'changes' => $this->describeChanges($history->changes, $categories, $units),
                 'created_at' => $history->created_at->format('Y-m-d H:i:s'),
             ]);
 
@@ -155,7 +155,7 @@ class AssetController extends Controller
                 'inventory_code' => $asset->inventory_code,
                 'name' => $asset->name,
                 'category' => $asset->category?->name,
-                'location' => $asset->location?->name,
+                'unit' => $asset->unit?->name,
                 'brand' => $asset->brand,
                 'model' => $asset->model,
                 'serial_number' => $asset->serial_number,
@@ -187,7 +187,7 @@ class AssetController extends Controller
                 'inventory_code' => $asset->inventory_code,
                 'name' => $asset->name,
                 'category_id' => $asset->category_id,
-                'location_id' => $asset->location_id,
+                'unit_id' => $asset->unit_id,
                 'brand' => $asset->brand,
                 'model' => $asset->model,
                 'serial_number' => $asset->serial_number,
@@ -284,7 +284,7 @@ class AssetController extends Controller
             'inventory_code' => 'required|string|max:255|'.$uniqueInventoryCode,
             'name' => 'required|string|max:255',
             'category_id' => 'nullable|integer|exists:categories,id',
-            'location_id' => 'nullable|integer|exists:locations,id',
+            'unit_id' => 'nullable|integer|exists:units,id',
             'brand' => 'nullable|string|max:255',
             'model' => 'nullable|string|max:255',
             'serial_number' => 'nullable|string|max:255',
@@ -306,7 +306,7 @@ class AssetController extends Controller
     {
         return [
             'categories' => Category::orderBy('name')->get(['id', 'name']),
-            'locations' => Location::orderBy('name')->get(['id', 'name']),
+            'units' => Unit::orderBy('name')->get(['id', 'name']),
             'conditions' => AssetCondition::options(),
             'statuses' => AssetStatus::options(),
         ];
@@ -317,16 +317,16 @@ class AssetController extends Controller
      *
      * @param  array<string, array{old: mixed, new: mixed}>  $changes
      * @param  Collection<int, string>  $categories
-     * @param  Collection<int, string>  $locations
+     * @param  Collection<int, string>  $units
      * @return array<string, string>
      */
-    private function describeChanges(array $changes, $categories, $locations): array
+    private function describeChanges(array $changes, $categories, $units): array
     {
         $labels = [
             'inventory_code' => 'Kode Inventaris',
             'name' => 'Nama',
             'category_id' => 'Kategori',
-            'location_id' => 'Lokasi',
+            'unit_id' => 'Unit',
             'brand' => 'Merek',
             'model' => 'Model',
             'serial_number' => 'Nomor Seri',
@@ -346,9 +346,9 @@ class AssetController extends Controller
             if ($field === 'category_id') {
                 $old = $categories[$old] ?? $old;
                 $new = $categories[$new] ?? $new;
-            } elseif ($field === 'location_id') {
-                $old = $locations[$old] ?? $old;
-                $new = $locations[$new] ?? $new;
+            } elseif ($field === 'unit_id') {
+                $old = $units[$old] ?? $old;
+                $new = $units[$new] ?? $new;
             } elseif ($field === 'condition') {
                 $old = AssetCondition::tryFrom((string) $old)?->label() ?? $old;
                 $new = AssetCondition::tryFrom((string) $new)?->label() ?? $new;
@@ -360,8 +360,8 @@ class AssetController extends Controller
             $lines[$field] = sprintf(
                 '%s: %s → %s',
                 $labels[$field] ?? $field,
-                $old ?? '—',
-                $new ?? '—',
+                $old ?? '-',
+                $new ?? '-',
             );
         }
 

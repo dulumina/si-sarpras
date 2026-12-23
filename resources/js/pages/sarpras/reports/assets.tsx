@@ -1,4 +1,4 @@
-import { DownloadOutlined } from '@ant-design/icons';
+﻿import { DownloadOutlined } from '@ant-design/icons';
 import { Head, router } from '@inertiajs/react';
 import { Button, Select, Table, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
@@ -17,7 +17,7 @@ interface Row {
     inventory_code: string | null;
     name: string;
     category: string;
-    location: string;
+    unit: string;
     condition: Option;
     status: Option;
     image_count: number;
@@ -25,7 +25,7 @@ interface Row {
 
 interface Filters {
     category_id: number | '';
-    location_id: number | '';
+    unit_id: number | '';
     status: string;
     condition: string;
 }
@@ -40,7 +40,7 @@ interface Summary {
 interface Props {
     rows: Row[];
     categories: { id: number; name: string }[];
-    locations: { id: number; name: string }[];
+    units: { id: number; name: string }[];
     statuses: Option[];
     conditions: Option[];
     filters: Filters;
@@ -54,6 +54,7 @@ const STATUS_COLORS: Record<string, string> = {
     dipinjam: 'blue',
     'dalam-perbaikan': 'orange',
     dihapus: 'red',
+    diarsipkan: 'red',
 };
 
 const CONDITION_COLORS: Record<string, string> = {
@@ -65,7 +66,7 @@ const CONDITION_COLORS: Record<string, string> = {
 export default function AssetReport({
     rows,
     categories,
-    locations,
+    units,
     statuses,
     conditions,
     filters: initialFilters,
@@ -108,9 +109,9 @@ export default function AssetReport({
             ellipsis: true,
         },
         {
-            title: 'Lokasi',
-            dataIndex: 'location',
-            key: 'location',
+            title: 'Unit',
+            dataIndex: 'unit',
+            key: 'unit',
             width: 170,
             ellipsis: true,
         },
@@ -166,9 +167,8 @@ export default function AssetReport({
                         <p className="truncate font-medium text-foreground">
                             {item.name}
                         </p>
-                        <p className="truncate text-xs text-muted-foreground">
-                            {item.inventory_code ?? 'Tanpa kode'} ·{' '}
-                            {item.category} · {item.location}
+                                                <p className="truncate text-xs text-muted-foreground">
+                            {item.inventory_code ?? 'Tanpa kode'} - {item.category} - {item.unit}
                         </p>
                     </li>
                 ))}
@@ -223,22 +223,22 @@ export default function AssetReport({
                     </label>
                     <label className="text-sm">
                         <span className="mb-1 block text-muted-foreground">
-                            Lokasi
+                            Unit
                         </span>
                         <Select
-                            placeholder="Semua lokasi"
+                            placeholder="Semua unit"
                             allowClear
                             className="w-full sm:w-44"
-                            value={filters.location_id || undefined}
+                            value={filters.unit_id || undefined}
                             onChange={(value) =>
                                 setFilters((f) => ({
                                     ...f,
-                                    location_id: value ?? '',
+                                    unit_id: value ?? '',
                                 }))
                             }
-                            options={locations.map((location) => ({
-                                value: location.id,
-                                label: location.name,
+                            options={units.map((unit) => ({
+                                value: unit.id,
+                                label: unit.name,
                             }))}
                         />
                     </label>
@@ -335,3 +335,6 @@ AssetReport.layout = () => ({
         { title: 'Laporan Aset', href: assetsReport().url },
     ],
 });
+
+
+

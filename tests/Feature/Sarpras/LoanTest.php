@@ -6,7 +6,6 @@ use App\Enums\LoanStatus;
 use App\Models\ApprovalFlow;
 use App\Models\Asset;
 use App\Models\LoanRequest;
-use App\Models\Room;
 use App\Models\User;
 
 function loanFlow(array $steps): ApprovalFlow
@@ -40,25 +39,23 @@ test('non-approvers only see their own loan requests', function () {
     );
 });
 
-test('loan can be submitted with multiple assets and rooms', function () {
+test('loan can be submitted with multiple assets', function () {
     $user = sarprasUser(['loan.create']);
     loanFlow([['role' => 'admin', 'title' => 'Verifikasi Admin']]);
     $assets = Asset::factory()->count(2)->create();
-    $room = Room::factory()->create();
 
     $response = $this->actingAs($user)->post(route('loans.store'), [
         'purpose' => 'Rapat koordinasi',
         'borrowed_at' => '2026-12-01 08:00',
         'due_at' => '2026-12-03 08:00',
         'asset_ids' => $assets->pluck('id')->all(),
-        'room_ids' => [$room->id],
     ]);
 
     $loan = LoanRequest::where('purpose', 'Rapat koordinasi')->first();
 
     $response->assertRedirect(route('loans.show', $loan));
     expect($loan->status)->toBe(LoanStatus::Pending);
-    expect($loan->items()->count())->toBe(3);
+    expect($loan->items()->count())->toBe(2);
     expect($loan->approval_steps)->toBe([['role' => 'admin', 'title' => 'Verifikasi Admin']]);
 });
 
@@ -71,7 +68,6 @@ test('loan submission requires at least one item', function () {
         'borrowed_at' => '2026-12-01 08:00',
         'due_at' => '2026-12-03 08:00',
         'asset_ids' => [],
-        'room_ids' => [],
     ]);
 
     $response->assertSessionHasErrors('asset_ids');
@@ -88,7 +84,6 @@ test('loan submission rejects unavailable assets', function () {
         'borrowed_at' => '2026-12-01 08:00',
         'due_at' => '2026-12-03 08:00',
         'asset_ids' => [$asset->id],
-        'room_ids' => [],
     ]);
 
     $response->assertSessionHasErrors('asset_ids');
@@ -110,7 +105,6 @@ test('loan submission rejects overlapping schedule', function () {
         'borrowed_at' => '2026-12-02 10:00',
         'due_at' => '2026-12-04 10:00',
         'asset_ids' => [$asset->id],
-        'room_ids' => [],
     ]);
 
     $response->assertSessionHasErrors('asset_ids');
@@ -129,7 +123,6 @@ test('loan submission requires configured approval flow', function () {
         'borrowed_at' => '2026-12-01 08:00',
         'due_at' => '2026-12-03 08:00',
         'asset_ids' => [$asset->id],
-        'room_ids' => [],
     ]);
 
     $response->assertSessionHasErrors('asset_ids');
@@ -200,14 +193,15 @@ test('handover marks assets as borrowed', function () {
         'approval_steps' => [['role' => 'admin', 'title' => 'Verifikasi Admin']],
     ]);
     $asset = Asset::factory()->create();
-    $loan->items()->create(['asset_id' => $asset->id]);
+    $item = $loan->items()->create(['asset_id' => $asset->id]);
 
     $this->actingAs(sarprasUser(['loan.approve']))
-        ->post(route('loans.handover', $loan));
+        ->post(route('loans.handover', $loan), ['conditions' => [$item->id => 'baik']]);
 
     expect($asset->fresh()->status)->toBe(AssetStatus::Dipinjam);
     expect($loan->fresh()->status)->toBe(LoanStatus::Active);
     expect($loan->fresh()->handed_at)->not->toBeNull();
+    expect($item->fresh()->condition_out)->toBe(AssetCondition::Baik);
 });
 
 test('return records condition and reactivates assets', function () {
@@ -282,18 +276,16 @@ test('show page hides approve action from wrong role', function () {
     );
 });
 
-test('loan create page lists available assets and rooms', function () {
+test('loan create page lists available assets', function () {
     $user = sarprasUser(['loan.create']);
     Asset::factory()->create();
     Asset::factory()->create(['status' => AssetStatus::Dipinjam]);
-    Room::factory()->count(2)->create();
 
     $response = $this->actingAs($user)->get(route('loans.create'));
 
     $response->assertOk()->assertInertia(fn ($assert) => $assert
         ->component('sarpras/loans/create')
         ->has('assets', 1)
-        ->has('rooms', 2)
     );
 });
 

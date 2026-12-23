@@ -23,7 +23,7 @@ class AssetFactory extends Factory
             'inventory_code' => fake()->unique()->numerify('INV-#####'),
             'name' => fake()->words(2, true),
             'category_id' => null,
-            'location_id' => null,
+            'unit_id' => null,
             'brand' => fake()->optional()->company(),
             'model' => fake()->optional()->bothify('Model-####'),
             'serial_number' => fake()->optional()->bothify('SN-?????-#####'),

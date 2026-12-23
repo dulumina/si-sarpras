@@ -1,4 +1,4 @@
-import {
+﻿import {
     AppstoreOutlined,
     DeleteOutlined,
     EditOutlined,
@@ -29,7 +29,7 @@ interface Asset {
     inventory_code: string;
     name: string;
     category: string | null;
-    location: string | null;
+    unit: string | null;
     brand: string | null;
     condition: string;
     status: string;
@@ -49,12 +49,12 @@ interface Props {
     search: string;
     filters: {
         category: string | null;
-        location: string | null;
+        unit: string | null;
         condition: string | null;
         status: string | null;
     };
     categories: { id: number; name: string }[];
-    locations: { id: number; name: string }[];
+    units: { id: number; name: string }[];
     conditions: Option[];
     statuses: Option[];
 }
@@ -69,7 +69,7 @@ const STATUS_COLORS: Record<string, string> = {
     Aktif: 'green',
     Dipinjam: 'blue',
     'Dalam Perbaikan': 'orange',
-    Dihapus: 'default',
+    Diarsipkan: 'default',
 };
 
 /**
@@ -99,7 +99,7 @@ export default function AssetIndex({
     search,
     filters,
     categories,
-    locations,
+    units,
     conditions,
     statuses,
 }: Props) {
@@ -224,9 +224,9 @@ export default function AssetIndex({
             render: (text) => text ?? <Tag>Tanpa kategori</Tag>,
         },
         {
-            title: 'Lokasi',
-            dataIndex: 'location',
-            key: 'location',
+            title: 'Unit',
+            dataIndex: 'unit',
+            key: 'unit',
             render: (text) => text ?? <Tag>Tanpa lokasi</Tag>,
         },
         {
@@ -371,7 +371,7 @@ export default function AssetIndex({
                             />
                             {!cameraActive && !cameraError && (
                                 <p className="absolute inset-0 flex items-center justify-center text-sm text-white">
-                                    Menyiapkan kamera…
+                                    Menyiapkan kameraÃ¢â‚¬Â¦
                                 </p>
                             )}
                         </div>
@@ -414,7 +414,7 @@ export default function AssetIndex({
                                 perPage,
                                 search,
                                 category: value,
-                                location: filters.location,
+                                unit: filters.unit,
                                 condition: filters.condition,
                                 status: filters.status,
                             })
@@ -425,7 +425,7 @@ export default function AssetIndex({
                         }))}
                     />
                     <Select
-                        placeholder="Lokasi"
+                        placeholder="Unit"
                         allowClear
                         className="w-full"
                         value={filters.location ?? undefined}
@@ -435,12 +435,12 @@ export default function AssetIndex({
                                 perPage,
                                 search,
                                 category: filters.category,
-                                location: value,
+                                unit: value,
                                 condition: filters.condition,
                                 status: filters.status,
                             })
                         }
-                        options={locations.map((l) => ({
+                        options={units.map((l) => ({
                             value: l.id,
                             label: l.name,
                         }))}
@@ -456,7 +456,7 @@ export default function AssetIndex({
                                 perPage,
                                 search,
                                 category: filters.category,
-                                location: filters.location,
+                                unit: filters.unit,
                                 condition: value,
                                 status: filters.status,
                             })
@@ -474,7 +474,7 @@ export default function AssetIndex({
                                 perPage,
                                 search,
                                 category: filters.category,
-                                location: filters.location,
+                                unit: filters.unit,
                                 condition: filters.condition,
                                 status: value,
                             })
@@ -527,3 +527,7 @@ AssetIndex.layout = () => ({
         { title: 'Aset', href: index().url },
     ],
 });
+
+
+
+

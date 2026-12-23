@@ -2,23 +2,24 @@
 
 namespace Database\Factories;
 
-use App\Models\Room;
+use App\Models\Unit;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends Factory<Room>
+ * @extends Factory<Unit>
  */
-class RoomFactory extends Factory
+class UnitFactory extends Factory
 {
     /**
      * Define the model's default state.
+     *
+     * @return array<string, mixed>
      */
     public function definition(): array
     {
         return [
-            'name' => fake()->words(2, true),
-            'description' => fake()->sentence(),
-            'capacity' => fake()->numberBetween(4, 50),
+            'name' => fake()->unique()->company(),
+            'description' => fake()->optional()->sentence(),
             'is_active' => true,
         ];
     }

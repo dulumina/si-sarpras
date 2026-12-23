@@ -11,12 +11,11 @@ use App\Http\Controllers\Sarpras\AuditLogController;
 use App\Http\Controllers\Sarpras\CategoryController;
 use App\Http\Controllers\Sarpras\DisposalController;
 use App\Http\Controllers\Sarpras\LoanRequestController;
-use App\Http\Controllers\Sarpras\LocationController;
 use App\Http\Controllers\Sarpras\MaintenanceReportController;
 use App\Http\Controllers\Sarpras\MaintenanceScheduleController;
 use App\Http\Controllers\Sarpras\ProcurementController;
 use App\Http\Controllers\Sarpras\ReportController;
-use App\Http\Controllers\Sarpras\RoomController;
+use App\Http\Controllers\Sarpras\UnitController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/login')->name('home');
@@ -41,14 +40,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('categories/{category}', 'destroy')->name('categories.destroy')->middleware('can:category.delete');
     });
 
-    // Sarpras: asset locations
-    Route::controller(LocationController::class)->group(function () {
-        Route::get('locations', 'index')->name('locations.index')->middleware('can:location.view');
-        Route::get('locations/create', 'create')->name('locations.create')->middleware('can:location.create');
-        Route::post('locations', 'store')->name('locations.store')->middleware('can:location.create');
-        Route::get('locations/{location}/edit', 'edit')->name('locations.edit')->middleware('can:location.edit');
-        Route::put('locations/{location}', 'update')->name('locations.update')->middleware('can:location.edit');
-        Route::delete('locations/{location}', 'destroy')->name('locations.destroy')->middleware('can:location.delete');
+    // Sarpras: units
+    Route::controller(UnitController::class)->group(function () {
+        Route::get('units', 'index')->name('units.index')->middleware('can:unit.view');
+        Route::get('units/create', 'create')->name('units.create')->middleware('can:unit.create');
+        Route::post('units', 'store')->name('units.store')->middleware('can:unit.create');
+        Route::get('units/{unit}/edit', 'edit')->name('units.edit')->middleware('can:unit.edit');
+        Route::put('units/{unit}', 'update')->name('units.update')->middleware('can:unit.edit');
+        Route::delete('units/{unit}', 'destroy')->name('units.destroy')->middleware('can:unit.delete');
     });
 
     // Sarpras: assets
@@ -63,16 +62,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('assets/{asset}', 'destroy')->name('assets.destroy')->middleware('can:asset.delete');
         Route::post('assets/{asset}/images', 'storeImage')->name('assets.images.store')->middleware('can:asset.edit');
         Route::delete('assets/{asset}/images/{imageId}', 'destroyImage')->name('assets.images.destroy')->middleware('can:asset.edit');
-    });
-
-    // Sarpras: rooms
-    Route::controller(RoomController::class)->group(function () {
-        Route::get('rooms', 'index')->name('rooms.index')->middleware('can:room.view');
-        Route::get('rooms/create', 'create')->name('rooms.create')->middleware('can:room.create');
-        Route::post('rooms', 'store')->name('rooms.store')->middleware('can:room.create');
-        Route::get('rooms/{room}/edit', 'edit')->name('rooms.edit')->middleware('can:room.edit');
-        Route::put('rooms/{room}', 'update')->name('rooms.update')->middleware('can:room.edit');
-        Route::delete('rooms/{room}', 'destroy')->name('rooms.destroy')->middleware('can:room.delete');
     });
 
     // Sarpras: loan requests
