@@ -23,9 +23,9 @@
 - [x] P1.6 Seeder/data awal Unit: 28 nama unit dari sheet `Unit` (`doc/Aset dan unit STIFA.xlsx`) dimasukkan ke DB nyata; 4 unit lama bekas lokasi (`Gedung A/B/Gudang Sarpras`) sudah dipetakan ke unit baru lalu dihapus (aset dummy direassign: 1->RG BAAK, 2->RG BAPSI, 3->RG Ketua STIFA, 4->RG BAUK). Demo seeder disesuaikan.
 
 ## P2 - Inventarisasi / Riwayat Kerusakan (belakangan, setelah D3)
-- [ ] P2.1 Terapkan opsi D3 terpilih.
-- [ ] P2.2 Riwayat kerusakan filter rentang waktu (bulan/triwulan/semester) + per Unit.
-- [ ] P2.3 Rekap laporan periode: jumlah aset rusak per unit/periode + ekspor PDF/Excel.
+- [x] P2.1 Terapkan opsi D3 terpilih. _(Opsi 1: perkuat laporan kerusakan, tanpa modul inventarisasi penuh)_
+- [x] P2.2 Riwayat kerusakan filter rentang waktu (bulan/triwulan/semester) + per Unit. _(filter periode + Unit + status)_
+- [x] P2.3 Rekap laporan periode: jumlah aset rusak per unit/periode + ekspor PDF/Excel. _(aset rusak unik + rekap per Unit/Kategori; ekspor ikut filter)_
 
 ## P3 - Bug fix (paralel, kecil)
 - [~] P3.1 (R1/R8) Foto/lampiran tidak tampil: cek storage:link, APP_URL, disk public; fallback "Buka berkas". _(symlink `public/storage` sudah ada; fallback tautan "Buka berkas" ditambah di foto aset & lampiran laporan maintenance; butuh kasus/URL gagal nyata untuk akar masalah)_

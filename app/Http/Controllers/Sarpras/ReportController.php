@@ -90,24 +90,29 @@ class ReportController extends Controller
     {
         [$from, $to] = $this->period($request);
         $status = $request->string('status')->toString();
+        $unitId = $request->integer('unit_id') ?: null;
 
         $rows = MaintenanceReport::query()
             ->with([
-                'asset:id,inventory_code,name,category_id',
+                'asset:id,inventory_code,name,category_id,unit_id',
                 'asset.category:id,name',
+                'asset.unit:id,name',
                 'reporter:id,name',
                 'assignee:id,name',
             ])
             ->whereBetween('created_at', [$from, $to->copy()->endOfDay()])
             ->when($status, fn ($query) => $query->where('status', $status))
+            ->when($unitId, fn ($query) => $query->whereHas('asset', fn ($asset) => $asset->where('unit_id', $unitId)))
             ->orderBy('created_at')
             ->get()
             ->map(fn (MaintenanceReport $report) => [
                 'id' => $report->id,
+                'asset_id' => $report->asset?->id,
                 'asset' => $report->asset
-                    ? "{$report->asset->inventory_code} · {$report->asset->name}"
-                    : '—',
+                    ? "{$report->asset->inventory_code} - {$report->asset->name}"
+                    : '-',
                 'category' => $report->asset?->category?->name ?? 'Tanpa kategori',
+                'unit' => $report->asset?->unit?->name ?? 'Tanpa unit',
                 'reporter' => $report->reporter?->name,
                 'assignee' => $report->assignee?->name,
                 'urgency' => ['value' => $report->urgency->value, 'label' => $report->urgency->label()],
@@ -121,10 +126,10 @@ class ReportController extends Controller
         $export = $request->string('export')->toString();
         if (in_array($export, ['csv', 'xlsx', 'pdf'], true)) {
             return $this->export($export, 'rekap-kerusakan', 'Laporan Rekap Kerusakan & Biaya Perbaikan', [
-                'No', 'Aset', 'Kategori', 'Pelapor', 'Petugas', 'Urgensi', 'Status',
+                'No', 'Aset', 'Unit', 'Kategori', 'Pelapor', 'Petugas', 'Urgensi', 'Status',
                 'Tanggal Lapor', 'Tanggal Selesai', 'Biaya (Rp)', 'Suku Cadang',
             ], $rows->values()->map(fn (array $row, int $i) => [
-                $i + 1, $row['asset'], $row['category'], $row['reporter'] ?? '-', $row['assignee'] ?? '-',
+                $i + 1, $row['asset'], $row['unit'], $row['category'], $row['reporter'] ?? '-', $row['assignee'] ?? '-',
                 $row['urgency']['label'], $row['status']['label'], $row['created_at'],
                 $row['completed_at'] ?? '-', $row['cost'], $row['spare_parts'] ?? '-',
             ]));
@@ -135,9 +140,12 @@ class ReportController extends Controller
             'from' => $from->toDateString(),
             'to' => $to->toDateString(),
             'status' => $status,
+            'unit_id' => $unitId ? (int) $unitId : '',
             'statuses' => MaintenanceStatus::options(),
+            'units' => Unit::query()->orderBy('name')->get(['id', 'name']),
             'summary' => [
                 'total' => $rows->count(),
+                'asset_total' => $rows->pluck('asset_id')->filter()->unique()->count(),
                 'completed' => $rows->where('status.value', MaintenanceStatus::Completed->value)->count(),
                 'open' => $rows->whereIn('status.value', [
                     MaintenanceStatus::Pending->value,
@@ -148,6 +156,13 @@ class ReportController extends Controller
             'category_recap' => $rows->groupBy('category')->map(fn (Collection $group) => [
                 'category' => $group->first()['category'],
                 'total' => $group->count(),
+                'asset_total' => $group->pluck('asset_id')->filter()->unique()->count(),
+                'cost' => $group->sum('cost'),
+            ])->values(),
+            'unit_recap' => $rows->groupBy('unit')->map(fn (Collection $group) => [
+                'unit' => $group->first()['unit'],
+                'total' => $group->count(),
+                'asset_total' => $group->pluck('asset_id')->filter()->unique()->count(),
                 'cost' => $group->sum('cost'),
             ])->values(),
         ]);

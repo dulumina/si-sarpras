@@ -16,6 +16,7 @@ interface Row {
     id: number;
     asset: string;
     category: string;
+    unit: string;
     reporter: string | null;
     assignee: string | null;
     urgency: Option;
@@ -28,6 +29,7 @@ interface Row {
 
 interface Summary {
     total: number;
+    asset_total: number;
     completed: number;
     open: number;
     total_cost: number;
@@ -36,6 +38,14 @@ interface Summary {
 interface CategoryRecap {
     category: string;
     total: number;
+    asset_total: number;
+    cost: number;
+}
+
+interface UnitRecap {
+    unit: string;
+    total: number;
+    asset_total: number;
     cost: number;
 }
 
@@ -44,9 +54,12 @@ interface Props {
     from: string;
     to: string;
     status: string;
+    unit_id: number | '';
     statuses: Option[];
+    units: { id: number; name: string }[];
     summary: Summary;
     category_recap: CategoryRecap[];
+    unit_recap: UnitRecap[];
 }
 
 const STATUS_COLORS: Record<string, string> = {
@@ -74,11 +87,14 @@ export default function MaintenanceReport({
     from,
     to,
     status,
+    unit_id,
     statuses,
+    units,
     summary,
     category_recap,
+    unit_recap,
 }: Props) {
-    const [filters, setFilters] = useState({ from, to, status });
+    const [filters, setFilters] = useState({ from, to, status, unit_id });
 
     const navigate = (overrides: Partial<typeof filters> = {}) => {
         const next = { ...filters, ...overrides };
@@ -89,6 +105,7 @@ export default function MaintenanceReport({
                 from: next.from,
                 to: next.to,
                 status: next.status,
+                unit_id: next.unit_id,
             },
             { preserveState: true, preserveScroll: true },
         );
@@ -96,7 +113,7 @@ export default function MaintenanceReport({
 
     const exportUrl = (format: 'csv' | 'xlsx' | 'pdf') =>
         maintenanceReport({
-            query: { from, to, status, export: format },
+            query: { from, to, status, unit_id, export: format },
         }).url;
 
     const columns: ColumnsType<Row> = [
@@ -104,6 +121,13 @@ export default function MaintenanceReport({
             title: 'Aset',
             dataIndex: 'asset',
             key: 'asset',
+            ellipsis: true,
+        },
+        {
+            title: 'Unit',
+            dataIndex: 'unit',
+            key: 'unit',
+            width: 150,
             ellipsis: true,
         },
         {
@@ -186,10 +210,47 @@ export default function MaintenanceReport({
             key: 'category',
         },
         {
+            title: 'Aset Rusak (Unik)',
+            dataIndex: 'asset_total',
+            key: 'asset_total',
+            width: 150,
+            align: 'right',
+        },
+        {
             title: 'Jumlah Laporan',
             dataIndex: 'total',
             key: 'total',
-            width: 160,
+            width: 150,
+            align: 'right',
+        },
+        {
+            title: 'Total Biaya',
+            dataIndex: 'cost',
+            key: 'cost',
+            width: 180,
+            align: 'right',
+            render: (value: number) => rupiah(value),
+        },
+    ];
+
+    const unitRecapColumns: ColumnsType<UnitRecap> = [
+        {
+            title: 'Unit',
+            dataIndex: 'unit',
+            key: 'unit',
+        },
+        {
+            title: 'Aset Rusak (Unik)',
+            dataIndex: 'asset_total',
+            key: 'asset_total',
+            width: 150,
+            align: 'right',
+        },
+        {
+            title: 'Jumlah Laporan',
+            dataIndex: 'total',
+            key: 'total',
+            width: 150,
             align: 'right',
         },
         {
@@ -203,8 +264,8 @@ export default function MaintenanceReport({
     ];
 
     const stats = [
+        { label: 'Aset Rusak (Unik)', value: summary.asset_total },
         { label: 'Total Laporan', value: summary.total },
-        { label: 'Selesai', value: summary.completed },
         { label: 'Belum Selesai', value: summary.open },
         { label: 'Total Biaya', value: rupiah(summary.total_cost) },
     ];
@@ -266,6 +327,18 @@ export default function MaintenanceReport({
                         />
                     </label>
                     <Select
+                        placeholder="Unit"
+                        allowClear
+                        className="w-full sm:w-52"
+                        value={filters.unit_id || undefined}
+                        onChange={(value) =>
+                            setFilters((f) => ({ ...f, unit_id: (value as number) ?? '' }))
+                        }
+                        options={units.map((u) => ({ value: u.id, label: u.name }))}
+                        showSearch
+                        optionFilterProp="label"
+                    />
+                    <Select
                         placeholder="Status"
                         allowClear
                         className="w-full sm:w-48"
@@ -307,8 +380,22 @@ export default function MaintenanceReport({
             </Panel>
 
             <Panel
+                title="Rekap per Unit"
+                description="Jumlah aset rusak (unik), jumlah laporan, dan total biaya perbaikan per unit."
+                bodyClassName="p-4 sm:p-6"
+            >
+                <Table
+                    columns={unitRecapColumns}
+                    dataSource={unit_recap}
+                    rowKey="unit"
+                    size="middle"
+                    pagination={false}
+                />
+            </Panel>
+
+            <Panel
                 title="Rekap per Kategori"
-                description="Jumlah laporan dan total biaya perbaikan per kategori aset."
+                description="Jumlah aset rusak (unik), jumlah laporan, dan total biaya perbaikan per kategori aset."
                 bodyClassName="p-4 sm:p-6"
             >
                 <Table

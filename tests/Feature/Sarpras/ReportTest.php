@@ -146,13 +146,17 @@ test('maintenance report totals repair costs and recaps per category', function 
         ->component('sarpras/reports/maintenance')
         ->has('rows', 3)
         ->where('summary.total', 3)
+        ->where('summary.asset_total', 1)
         ->where('summary.completed', 2)
         ->where('summary.open', 1)
         ->where('summary.total_cost', fn ($cost) => (float) $cost === 150000.0)
         ->has('category_recap', 1)
         ->where('category_recap.0.category', 'Elektronik')
         ->where('category_recap.0.total', 3)
+        ->where('category_recap.0.asset_total', 1)
         ->where('category_recap.0.cost', fn ($cost) => (float) $cost === 150000.0)
+        ->has('unit_recap', 1)
+        ->where('unit_recap.0.asset_total', 1)
     );
 });
 
