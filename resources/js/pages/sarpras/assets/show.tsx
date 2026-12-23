@@ -1,5 +1,6 @@
 ﻿import { DeleteOutlined, EditOutlined, UploadOutlined } from '@ant-design/icons';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { useRef } from 'react';
 import { Button, Descriptions, Image, Tag, Timeline } from 'antd';
 import {
     destroyImage,
@@ -135,6 +136,7 @@ function historyTimelineItem(history: AssetHistoryItem) {
 export default function AssetShow({ asset, images, histories, maintenance }: Props) {
     const { auth } = usePage().props;
     const canEdit = (auth.user.permissions as string[]).includes('asset.edit');
+    const fileRef = useRef<HTMLInputElement>(null);
 
     const { setData, post, processing } = useForm<{ image: File | null }>({
         image: null,
@@ -285,7 +287,7 @@ export default function AssetShow({ asset, images, histories, maintenance }: Pro
                 {canEdit ? (
                     <>
                         <input
-                            id="asset-photo-input"
+                            ref={fileRef}
                             type="file"
                             accept="image/jpeg,image/png,image/webp"
                             className="hidden"
@@ -298,14 +300,13 @@ export default function AssetShow({ asset, images, histories, maintenance }: Pro
                                 }
                             }}
                         />
-                        <label htmlFor="asset-photo-input">
-                            <Button
-                                icon={<UploadOutlined />}
-                                loading={processing}
-                            >
-                                Unggah Foto
-                            </Button>
-                        </label>
+                        <Button
+                            icon={<UploadOutlined />}
+                            loading={processing}
+                            onClick={() => fileRef.current?.click()}
+                        >
+                            Unggah Foto
+                        </Button>
                     </>
                 ) : (
                     <p className="text-xs text-muted-foreground">
