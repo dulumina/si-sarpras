@@ -28,11 +28,11 @@
 - [ ] P2.3 Rekap laporan periode: jumlah aset rusak per unit/periode + ekspor PDF/Excel.
 
 ## P3 - Bug fix (paralel, kecil)
-- [ ] P3.1 (R1/R8) Foto/lampiran tidak tampil: cek storage:link, APP_URL, disk public; fallback "Buka berkas". _(symlink `public/storage` sudah ada; butuh kasus/URL gagal nyata)_
+- [~] P3.1 (R1/R8) Foto/lampiran tidak tampil: cek storage:link, APP_URL, disk public; fallback "Buka berkas". _(symlink `public/storage` sudah ada; fallback tautan "Buka berkas" ditambah di foto aset & lampiran laporan maintenance; butuh kasus/URL gagal nyata untuk akar masalah)_
 - [x] P3.2 (R11) Peminjaman: isi `condition_out` saat serah terima (form input + simpan di handover) dan label jelas "Kondisi Keluar/Masuk". _(modal serah terima + simpan `condition_out`)_
 - [~] P3.3 (R12) Waktu peminjaman tidak sesuai: reproduksi kasus nyata, perbaiki timezone/parse/display, tambah test waktu. _(mitigasi: default timezone `Asia/Jakarta`; belum diverifikasi kasus nyata)_
 - [x] P3.4 (R9/R10) Aset status "Dihapus" membingungkan: perjelas "Arsipkan" vs "Penghapusan Aset (status Dihapus)", atur visibilitas/filter default. _(label enum jadi Diarsipkan, teks disposal dirapikan; nilai enum/DB tetap `dihapus`)_
-- [ ] P3.5 (R4) Upload foto aset: pastikan UX/permission jelas (saat ini tergantung `asset.edit`).
+- [x] P3.5 (R4) Upload foto aset: pastikan UX/permission jelas (saat ini tergantung `asset.edit`). _(tombol upload hanya tampil untuk izin edit; user tanpa izin mendapat pesan jelas)_
 
 ## P4 - Ekspor & notifikasi
 - [ ] P4.1 (R5/R15) Ekspor laporan PDF + Excel (.xlsx) untuk 4 laporan + filter periode.
