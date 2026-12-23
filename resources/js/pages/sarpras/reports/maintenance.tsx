@@ -1,6 +1,6 @@
 import { DownloadOutlined } from '@ant-design/icons';
 import { Head, router } from '@inertiajs/react';
-import { Button, Input, Select, Table, Tag } from 'antd';
+import { Button, Input, Select, Space, Table, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useState } from 'react';
 import { maintenance as maintenanceReport } from '@/actions/App/Http/Controllers/Sarpras/ReportController';
@@ -94,9 +94,10 @@ export default function MaintenanceReport({
         );
     };
 
-    const exportUrl = maintenanceReport({
-        query: { from, to, status, export: 'csv' },
-    }).url;
+    const exportUrl = (format: 'csv' | 'xlsx' | 'pdf') =>
+        maintenanceReport({
+            query: { from, to, status, export: format },
+        }).url;
 
     const columns: ColumnsType<Row> = [
         {
@@ -216,16 +217,17 @@ export default function MaintenanceReport({
                 title="Rekap Kerusakan & Biaya Perbaikan"
                 description="Rekap laporan kerusakan berdasarkan tanggal lapor beserta biaya perbaikannya."
                 actions={
-                    <Button
-                        type="primary"
-                        icon={<DownloadOutlined />}
-                        size="large"
-                        onClick={() => {
-                            window.location.href = exportUrl;
-                        }}
-                    >
-                        Ekspor CSV
-                    </Button>
+                    <Space wrap>
+                        <Button icon={<DownloadOutlined />} size="large" onClick={() => window.open(exportUrl('csv'), '_blank')}>
+                            CSV
+                        </Button>
+                        <Button icon={<DownloadOutlined />} size="large" onClick={() => window.open(exportUrl('xlsx'), '_blank')}>
+                            Excel
+                        </Button>
+                        <Button type="primary" icon={<DownloadOutlined />} size="large" onClick={() => window.open(exportUrl('pdf'), '_blank')}>
+                            PDF
+                        </Button>
+                    </Space>
                 }
             />
 

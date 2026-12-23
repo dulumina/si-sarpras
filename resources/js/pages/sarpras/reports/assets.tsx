@@ -1,6 +1,6 @@
 ﻿import { DownloadOutlined } from '@ant-design/icons';
 import { Head, router } from '@inertiajs/react';
-import { Button, Select, Table, Tag } from 'antd';
+import { Button, Select, Space, Table, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useState } from 'react';
 import { assets as assetsReport } from '@/actions/App/Http/Controllers/Sarpras/ReportController';
@@ -86,6 +86,9 @@ export default function AssetReport({
             preserveScroll: true,
         });
     };
+
+    const exportUrl = (format: 'csv' | 'xlsx' | 'pdf') =>
+        assetsReport({ query: { ...query, export: format } }).url;
 
     const columns: ColumnsType<Row> = [
         {
@@ -183,18 +186,17 @@ export default function AssetReport({
                 title="Laporan Aset"
                 description="Daftar aset per kategori/lokasi, rekap kondisi, dan aset dengan data belum lengkap."
                 actions={
-                    <Button
-                        type="primary"
-                        icon={<DownloadOutlined />}
-                        size="large"
-                        onClick={() => {
-                            window.location.href = assetsReport({
-                                query: { ...query, export: 'csv' },
-                            }).url;
-                        }}
-                    >
-                        Ekspor CSV
-                    </Button>
+                    <Space wrap>
+                        <Button icon={<DownloadOutlined />} size="large" onClick={() => window.open(exportUrl('csv'), '_blank')}>
+                            CSV
+                        </Button>
+                        <Button icon={<DownloadOutlined />} size="large" onClick={() => window.open(exportUrl('xlsx'), '_blank')}>
+                            Excel
+                        </Button>
+                        <Button type="primary" icon={<DownloadOutlined />} size="large" onClick={() => window.open(exportUrl('pdf'), '_blank')}>
+                            PDF
+                        </Button>
+                    </Space>
                 }
             />
 

@@ -1,6 +1,6 @@
 import { DownloadOutlined } from '@ant-design/icons';
 import { Head, router } from '@inertiajs/react';
-import { Button, Checkbox, Input, Select, Table, Tag } from 'antd';
+import { Button, Checkbox, Input, Select, Space, Table, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useState } from 'react';
 import { loans as loansReport } from '@/actions/App/Http/Controllers/Sarpras/ReportController';
@@ -76,15 +76,16 @@ export default function LoanReport({
         );
     };
 
-    const exportUrl = loansReport({
-        query: {
-            from,
-            to,
-            status,
-            late: late ? 1 : 0,
-            export: 'csv',
-        },
-    }).url;
+    const exportUrl = (format: 'csv' | 'xlsx' | 'pdf') =>
+        loansReport({
+            query: {
+                from,
+                to,
+                status,
+                late: late ? 1 : 0,
+                export: format,
+            },
+        }).url;
 
     const columns: ColumnsType<Row> = [
         {
@@ -161,16 +162,17 @@ export default function LoanReport({
                 title="Riwayat Peminjaman & Keterlambatan"
                 description="Rekap peminjaman berdasarkan tanggal pinjam, lengkap dengan hari keterlambatan."
                 actions={
-                    <Button
-                        type="primary"
-                        icon={<DownloadOutlined />}
-                        size="large"
-                        onClick={() => {
-                            window.location.href = exportUrl;
-                        }}
-                    >
-                        Ekspor CSV
-                    </Button>
+                    <Space wrap>
+                        <Button icon={<DownloadOutlined />} size="large" onClick={() => window.open(exportUrl('csv'), '_blank')}>
+                            CSV
+                        </Button>
+                        <Button icon={<DownloadOutlined />} size="large" onClick={() => window.open(exportUrl('xlsx'), '_blank')}>
+                            Excel
+                        </Button>
+                        <Button type="primary" icon={<DownloadOutlined />} size="large" onClick={() => window.open(exportUrl('pdf'), '_blank')}>
+                            PDF
+                        </Button>
+                    </Space>
                 }
             />
 

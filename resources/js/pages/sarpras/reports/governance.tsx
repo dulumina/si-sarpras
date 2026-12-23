@@ -1,6 +1,6 @@
 import { DownloadOutlined } from '@ant-design/icons';
 import { Head, router } from '@inertiajs/react';
-import { Button, Input, Table, Tag } from 'antd';
+import { Button, Input, Space, Table, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useState } from 'react';
 import { governance } from '@/actions/App/Http/Controllers/Sarpras/ReportController';
@@ -82,8 +82,8 @@ export default function GovernanceReport({
         );
     };
 
-    const exportUrl = (type: 'procurement' | 'disposal') =>
-        governance({ query: { from, to, export: type } }).url;
+    const exportUrl = (type: 'procurement' | 'disposal', format: 'csv' | 'xlsx' | 'pdf') =>
+        governance({ query: { from, to, export: type, format } }).url;
 
     const procurementColumns: ColumnsType<ProcurementRow> = [
         {
@@ -207,28 +207,18 @@ export default function GovernanceReport({
                 title="Laporan Pengadaan & Penghapusan"
                 description="Rekap usulan pengadaan dan penghapusan aset berdasarkan tanggal usul."
                 actions={
-                    <>
-                        <Button
-                            type="primary"
-                            icon={<DownloadOutlined />}
-                            size="large"
-                            onClick={() => {
-                                window.location.href = exportUrl('procurement');
-                            }}
-                        >
-                            Ekspor Pengadaan
-                        </Button>
-                        <Button
-                            type="primary"
-                            icon={<DownloadOutlined />}
-                            size="large"
-                            onClick={() => {
-                                window.location.href = exportUrl('disposal');
-                            }}
-                        >
-                            Ekspor Penghapusan
-                        </Button>
-                    </>
+                    <Space wrap>
+                        <Space.Compact>
+                            <Button icon={<DownloadOutlined />} size="large" onClick={() => window.open(exportUrl('procurement', 'csv'), '_blank')}>Pengadaan CSV</Button>
+                            <Button size="large" onClick={() => window.open(exportUrl('procurement', 'xlsx'), '_blank')}>Excel</Button>
+                            <Button type="primary" size="large" onClick={() => window.open(exportUrl('procurement', 'pdf'), '_blank')}>PDF</Button>
+                        </Space.Compact>
+                        <Space.Compact>
+                            <Button icon={<DownloadOutlined />} size="large" onClick={() => window.open(exportUrl('disposal', 'csv'), '_blank')}>Penghapusan CSV</Button>
+                            <Button size="large" onClick={() => window.open(exportUrl('disposal', 'xlsx'), '_blank')}>Excel</Button>
+                            <Button type="primary" size="large" onClick={() => window.open(exportUrl('disposal', 'pdf'), '_blank')}>PDF</Button>
+                        </Space.Compact>
+                    </Space>
                 }
             />
 

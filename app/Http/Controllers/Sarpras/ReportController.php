@@ -56,8 +56,9 @@ class ReportController extends Controller
             ->filter(fn (array $row) => ! $late || $row['overdue_days'] > 0)
             ->values();
 
-        if ($request->string('export')->toString() === 'csv') {
-            return $this->csv('riwayat-peminjaman.csv', [
+        $export = $request->string('export')->toString();
+        if (in_array($export, ['csv', 'xlsx', 'pdf'], true)) {
+            return $this->export($export, 'riwayat-peminjaman', 'Laporan Riwayat Peminjaman', [
                 'Peminjam', 'Keperluan', 'Jumlah Item', 'Tanggal Pinjam', 'Batas Kembali',
                 'Tanggal Kembali', 'Status', 'Hari Terlambat',
             ], $rows->map(fn (array $row) => [
@@ -117,8 +118,9 @@ class ReportController extends Controller
                 'spare_parts' => $report->spare_parts,
             ]);
 
-        if ($request->string('export')->toString() === 'csv') {
-            return $this->csv('rekap-kerusakan.csv', [
+        $export = $request->string('export')->toString();
+        if (in_array($export, ['csv', 'xlsx', 'pdf'], true)) {
+            return $this->export($export, 'rekap-kerusakan', 'Laporan Rekap Kerusakan & Biaya Perbaikan', [
                 'Aset', 'Kategori', 'Pelapor', 'Petugas', 'Urgensi', 'Status',
                 'Tanggal Lapor', 'Tanggal Selesai', 'Biaya', 'Suku Cadang',
             ], $rows->map(fn (array $row) => [
@@ -193,9 +195,15 @@ class ReportController extends Controller
             ]);
 
         $export = $request->string('export')->toString();
+        $format = $request->string('format', 'csv')->toString();
+        if (! in_array($format, ['csv', 'xlsx', 'pdf'], true)) {
+            $format = 'csv';
+        }
 
-        if ($export === 'procurement') {
-            return $this->csv('laporan-pengadaan.csv', [
+        if (str_starts_with($export, 'procurement')) {
+            $fmt = $export === 'procurement' ? $format : str_replace('procurement-', '', $export);
+
+            return $this->export($fmt, 'laporan-pengadaan', 'Laporan Pengadaan', [
                 'Usulan', 'Pengusul', 'Jumlah Item', 'Estimasi Biaya', 'Status',
                 'Tanggal Usul', 'Tanggal Terima',
             ], $procurements->map(fn (array $row) => [
@@ -204,8 +212,10 @@ class ReportController extends Controller
             ]));
         }
 
-        if ($export === 'disposal') {
-            return $this->csv('laporan-penghapusan.csv', [
+        if (str_starts_with($export, 'disposal')) {
+            $fmt = $export === 'disposal' ? $format : str_replace('disposal-', '', $export);
+
+            return $this->export($fmt, 'laporan-penghapusan', 'Laporan Penghapusan Aset', [
                 'Aset', 'Pengusul', 'Alasan', 'Status', 'Tanggal Usul', 'Metode', 'Tanggal Realisasi',
             ], $disposals->map(fn (array $row) => [
                 $row['asset'], $row['proposer'] ?? '-', $row['reason'], $row['status']['label'],
@@ -264,8 +274,9 @@ class ReportController extends Controller
                 'image_count' => $asset->images_count,
             ]);
 
-        if ($request->string('export')->toString() === 'csv') {
-            return $this->csv('laporan-aset.csv', [
+        $export = $request->string('export')->toString();
+        if (in_array($export, ['csv', 'xlsx', 'pdf'], true)) {
+            return $this->export($export, 'laporan-aset', 'Laporan Aset', [
                 'Kode Inventaris', 'Nama', 'Kategori', 'Unit', 'Kondisi', 'Status', 'Jumlah Foto',
             ], $rows->map(fn (array $row) => [
                 $row['inventory_code'] ?? '-', $row['name'], $row['category'], $row['unit'],
@@ -363,5 +374,124 @@ class ReportController extends Controller
 
             fclose($handle);
         }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /**
+     * Stream the given rows as a simple XLSX download.
+     *
+     * @param  array<int, string>  $headings
+     * @param  Collection<int, array<int, mixed>>  $rows
+     */
+    private function xlsx(string $filename, array $headings, Collection $rows): StreamedResponse
+    {
+        return response()->streamDownload(function () use ($headings, $rows) {
+            $all = collect([$headings])->concat($rows->values());
+            $xmlRows = '';
+            $rowNum = 1;
+            foreach ($all as $row) {
+                $xmlRows .= '<row r="'.$rowNum.'">';
+                $colNum = 0;
+                foreach ($row as $value) {
+                    $ref = $this->xlsxColumn($colNum).$rowNum;
+                    $escaped = htmlspecialchars((string) ($value ?? ''), ENT_XML1 | ENT_COMPAT, 'UTF-8');
+                    $xmlRows .= '<c r="'.$ref.'" t="inlineStr"><is><t xml:space="preserve">'.$escaped.'</t></is></c>';
+                    $colNum++;
+                }
+                $xmlRows .= '</row>';
+                $rowNum++;
+            }
+
+            $sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                .'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+                .'<sheetData>'.$xmlRows.'</sheetData></worksheet>';
+            $workbook = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                .'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+                .'<sheets><sheet name="Laporan" sheetId="1" r:id="rId1"/></sheets></workbook>';
+            $workbookRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                .'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                .'<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+                .'</Relationships>';
+            $contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                .'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+                .'<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+                .'<Default Extension="xml" ContentType="application/xml"/>'
+                .'<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+                .'<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+                .'</Types>';
+            $rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                .'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                .'<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+                .'</Relationships>';
+
+            $tmp = tempnam(sys_get_temp_dir(), 'xlsx');
+            $zip = new \ZipArchive;
+            $zip->open($tmp, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
+            $zip->addFromString('[Content_Types].xml', $contentTypes);
+            $zip->addFromString('_rels/.rels', $rels);
+            $zip->addFromString('xl/workbook.xml', $workbook);
+            $zip->addFromString('xl/_rels/workbook.xml.rels', $workbookRels);
+            $zip->addFromString('xl/worksheets/sheet1.xml', $sheet);
+            $zip->close();
+            readfile($tmp);
+            @unlink($tmp);
+        }, $filename, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
+    }
+
+    private function xlsxColumn(int $index): string
+    {
+        $name = '';
+        while ($index >= 0) {
+            $name = chr(65 + ($index % 26)).$name;
+            $index = intdiv($index, 26) - 1;
+        }
+
+        return $name;
+    }
+
+    /**
+     * Return a print-friendly HTML page (Save as PDF via browser).
+     *
+     * @param  array<int, string>  $headings
+     * @param  Collection<int, array<int, mixed>>  $rows
+     */
+    private function printable(string $title, array $headings, Collection $rows): \Illuminate\Http\Response
+    {
+        $esc = fn ($v) => htmlspecialchars((string) ($v ?? ''), ENT_QUOTES, 'UTF-8');
+        $head = '';
+        foreach ($headings as $h) {
+            $head .= '<th>'.$esc($h).'</th>';
+        }
+        $body = '';
+        foreach ($rows as $row) {
+            $body .= '<tr>';
+            foreach ($row as $value) {
+                $body .= '<td>'.$esc($value).'</td>';
+            }
+            $body .= '</tr>';
+        }
+
+        $html = '<!doctype html><html lang="id"><head><meta charset="utf-8"><title>'.$esc($title).'</title>'
+            .'<style>body{font-family:Arial,sans-serif;font-size:12px;margin:24px}h1{font-size:18px;margin:0 0 12px}'
+            .'table{width:100%;border-collapse:collapse}th,td{border:1px solid #999;padding:6px 8px;text-align:left;vertical-align:top}'
+            .'th{background:#f2f2f2}@media print{body{margin:0}}</style></head><body>'
+            .'<h1>'.$esc($title).'</h1><table><thead><tr>'.$head.'</tr></thead><tbody>'.$body.'</tbody></table>'
+            .'<script>window.onload=function(){window.print()}</script></body></html>';
+
+        return response($html, 200, ['Content-Type' => 'text/html; charset=UTF-8']);
+    }
+
+    /**
+     * Export rows in the requested format.
+     *
+     * @param  array<int, string>  $headings
+     * @param  Collection<int, array<int, mixed>>  $rows
+     */
+    private function export(string $format, string $basename, string $title, array $headings, Collection $rows): StreamedResponse|\Illuminate\Http\Response
+    {
+        return match ($format) {
+            'xlsx' => $this->xlsx($basename.'.xlsx', $headings, $rows),
+            'pdf' => $this->printable($title, $headings, $rows),
+            default => $this->csv($basename.'.csv', $headings, $rows),
+        };
     }
 }
