@@ -1,0 +1,57 @@
+# TODO Revisi SI-Sarpras
+
+> Salinan repo. Update terakhir: 2026-12-23. `[x]` selesai, `[~]` sebagian/mitigasi, `[ ]` belum.
+
+## Keputusan terkunci
+- [x] Q1 (Master Data): `Kategori` + `Unit`. Menu Lokasi dilebur ke Unit. Gedung yang bisa dipinjam masuk sebagai Aset.
+- [x] Q2 (Ruangan): Menu Ruangan dihapus/dilebur ke Unit/Aset. Ruangan yang bisa dipinjam dicatat sebagai Aset; peminjaman ruangan ikut alur peminjaman aset.
+
+## Keputusan diparkir (pilih sebelum eksekusi bagian ini)
+- [ ] D3 Inventarisasi Aset / Laporan Kerusakan:
+  - Opsi 1: perkuat "Laporan Kerusakan" (filter periode/unit + rekap semester, fokus riwayat kerusakan). (paling ringan)
+  - Opsi 2: ubah nama jadi "Inventarisasi Aset" tapi isi tetap riwayat kerusakan.
+  - Opsi 3: modul Inventarisasi Aset penuh (sesi cek semua aset per periode).
+- [ ] D4 Role/scope: role `mahasiswa` (R13), role/scope `kaprodi` per unit (R7/R14), pegawai input aset sendiri (R3/R4), alur persetujuan barang milik prodi.
+- [ ] D5 Bug/export detail: R6 notifikasi email (channel/config), R12 reproduksi waktu peminjaman, R15 format export (PDF + .xlsx/CSV).
+
+## P1 - Utama: Lebur Lokasi/Ruangan -> Unit + Aset
+- [x] P1.1 Skema Unit: migrasi `units` (name, code opsional, is_active). Relasi `assets.unit_id`. Migrasi FK lama (`assets.location_id`, `rooms.location_id`) aman. _(migrasi `2026_12_23_113202_create_units_table`)_
+- [x] P1.2 Migrasi data Lokasi/Ruangan: pindahkan `locations` existing ke `units`; jangan orphan FK. Backup DB sebelum migrate. _(migrasi `2026_12_23_113235...`; DB nyata sempat partial lalu diperbaiki manual)_
+- [x] P1.3 Ruangan pinjam -> Aset: ruangan yang bisa dipinjam jadi record Aset (kategori Gedung/Ruangan). Migrasikan `loan_items.room_id` ke `asset_id` agar riwayat peminjaman tetap utuh.
+- [x] P1.4 CRUD Unit: permission `unit.view/create/edit/delete` (seeder idempotent), controller/request, halaman Inertia (pola Kategori), route + sidebar Master Data (`Kategori`, `Unit`).
+- [x] P1.5 Hapus/rapikan menu lama: lepas Lokasi/Ruangan dari sidebar/route/UI; update form aset (pilih Unit), filter/list/detail aset, peminjaman, laporan, dashboard. Redirect/bersihkan referensi `location/room`.
+- [x] P1.6 Seeder/data awal Unit: 28 nama unit dari sheet `Unit` (`doc/Aset dan unit STIFA.xlsx`) dimasukkan ke DB nyata; 4 unit lama bekas lokasi (`Gedung A/B/Gudang Sarpras`) sudah dipetakan ke unit baru lalu dihapus (aset dummy direassign: 1->RG BAAK, 2->RG BAPSI, 3->RG Ketua STIFA, 4->RG BAUK). Demo seeder disesuaikan.
+
+## P2 - Inventarisasi / Riwayat Kerusakan (belakangan, setelah D3)
+- [ ] P2.1 Terapkan opsi D3 terpilih.
+- [ ] P2.2 Riwayat kerusakan filter rentang waktu (bulan/triwulan/semester) + per Unit.
+- [ ] P2.3 Rekap laporan periode: jumlah aset rusak per unit/periode + ekspor PDF/Excel.
+
+## P3 - Bug fix (paralel, kecil)
+- [ ] P3.1 (R1/R8) Foto/lampiran tidak tampil: cek storage:link, APP_URL, disk public; fallback "Buka berkas". _(symlink `public/storage` sudah ada; butuh kasus/URL gagal nyata)_
+- [x] P3.2 (R11) Peminjaman: isi `condition_out` saat serah terima (form input + simpan di handover) dan label jelas "Kondisi Keluar/Masuk". _(modal serah terima + simpan `condition_out`)_
+- [~] P3.3 (R12) Waktu peminjaman tidak sesuai: reproduksi kasus nyata, perbaiki timezone/parse/display, tambah test waktu. _(mitigasi: default timezone `Asia/Jakarta`; belum diverifikasi kasus nyata)_
+- [x] P3.4 (R9/R10) Aset status "Dihapus" membingungkan: perjelas "Arsipkan" vs "Penghapusan Aset (status Dihapus)", atur visibilitas/filter default. _(label enum jadi Diarsipkan, teks disposal dirapikan; nilai enum/DB tetap `dihapus`)_
+- [ ] P3.5 (R4) Upload foto aset: pastikan UX/permission jelas (saat ini tergantung `asset.edit`).
+
+## P4 - Ekspor & notifikasi
+- [ ] P4.1 (R5/R15) Ekspor laporan PDF + Excel (.xlsx) untuk 4 laporan + filter periode.
+- [ ] P4.2 (R6) Notifikasi email opsional (config), channel database tetap ada.
+
+## P5 - Unit/approval lanjutan (setelah D4)
+- [ ] P5.1 (R13) Role `mahasiswa` + matriks permission + demo seeder/test.
+- [ ] P5.2 (R7/R14/R16) Role/scope `kaprodi` terikat unit; persetujuan peminjaman barang milik prodi ke kaprodi unit terkait. _(role `kaprodi` + field `users.unit_id` sudah ditambahkan; scope/approval belum)_
+- [ ] P5.3 (R3) Kebijakan pegawai input aset sendiri (scope unit sendiri/semua) + permission.
+
+## P6 - Import & backlog
+- [ ] P6.1 (R2) Template import aset berbasis model sistem. Acuan: nama, ruangan/unit, tanggal perolehan, harga, jumlah. `inventory_code` auto, `jumlah>1`, validasi kategori/unit. Sheet `Aset 2025` hanya referensi.
+- [ ] P6.2 (Backlog) Evaluasi kategori aset usulan `Tanah, Bangunan, Peralatan, Perabot`.
+
+## P7 - Penutup
+- [ ] P7.1 Update `PANDUAN_PENGGUNAAN.md` + screenshot terdampak.
+- [~] P7.2 Test terdampak/regression, `vendor/bin/pint --dirty --format agent`, `npm run build`. _(sudah untuk perubahan yang dikerjakan; belum full regression semua modul)_
+
+## Catatan
+- Sumber: `doc/REVISI SISTEM SARPTAS.docx`, `doc/Aset dan unit STIFA.xlsx`.
+- Sheet `Unit` (28 nama) = kandidat data awal Unit. Sheet `Aset 2025` = acuan template import saja, jangan di-seed.
+- P1 menyentuh FK/data existing: butuh backup DB sebelum migrate di lingkungan nyata.
