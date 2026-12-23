@@ -329,7 +329,7 @@ export default function DisposalShow({
                 onCancel={() => setCompleteOpen(false)}
             >
                 <p className="mb-4 text-sm opacity-70">
-                    Aset akan berstatus dihapus setelah realisasi dicatat.
+                    Aset akan dikeluarkan dari inventaris aktif setelah realisasi dicatat.
                 </p>
                 <div className="space-y-4">
                     <label className="block text-sm">

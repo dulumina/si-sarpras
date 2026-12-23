@@ -230,7 +230,7 @@ class DisposalController extends Controller
 
         $disposal->loadMissing('asset');
 
-        abort_if($disposal->asset?->status === AssetStatus::Dipinjam, 409, 'Aset masih dipinjam dan belum dapat dihapus.');
+        abort_if($disposal->asset?->status === AssetStatus::Dipinjam, 409, 'Aset masih dipinjam dan belum dapat dihapus dari inventaris.');
 
         $validated = $request->validate([
             'method' => ['required', Rule::enum(DisposalMethod::class)],
@@ -255,7 +255,7 @@ class DisposalController extends Controller
         $this->notify($disposal->user, new DisposalCompleted($disposal), $request->user());
 
         return redirect()->route('disposals.show', $disposal)
-            ->with('success', 'Penghapusan tercatat. Aset kini berstatus dihapus.');
+            ->with('success', 'Penghapusan tercatat. Aset dikeluarkan dari inventaris aktif.');
     }
 
     /**

@@ -18,7 +18,7 @@ enum AssetStatus: string
             self::Aktif => 'Aktif',
             self::Dipinjam => 'Dipinjam',
             self::DalamPerbaikan => 'Dalam Perbaikan',
-            self::Dihapus => 'Dihapus',
+            self::Dihapus => 'Diarsipkan',
         };
     }
 
