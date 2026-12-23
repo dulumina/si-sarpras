@@ -59,10 +59,10 @@ class ReportController extends Controller
         $export = $request->string('export')->toString();
         if (in_array($export, ['csv', 'xlsx', 'pdf'], true)) {
             return $this->export($export, 'riwayat-peminjaman', 'Laporan Riwayat Peminjaman', [
-                'Peminjam', 'Keperluan', 'Jumlah Item', 'Tanggal Pinjam', 'Batas Kembali',
-                'Tanggal Kembali', 'Status', 'Hari Terlambat',
-            ], $rows->map(fn (array $row) => [
-                $row['borrower'], $row['purpose'], $row['item_count'], $row['borrowed_at'],
+                'No', 'Nama Peminjam', 'Keperluan', 'Jumlah Item', 'Tanggal Pinjam', 'Batas Pengembalian',
+                'Tanggal Dikembalikan', 'Status', 'Keterlambatan (Hari)',
+            ], $rows->values()->map(fn (array $row, int $i) => [
+                $i + 1, $row['borrower'] ?? '-', $row['purpose'], $row['item_count'], $row['borrowed_at'],
                 $row['due_at'], $row['returned_at'] ?? '-', $row['status']['label'], $row['overdue_days'],
             ]));
         }
@@ -121,10 +121,10 @@ class ReportController extends Controller
         $export = $request->string('export')->toString();
         if (in_array($export, ['csv', 'xlsx', 'pdf'], true)) {
             return $this->export($export, 'rekap-kerusakan', 'Laporan Rekap Kerusakan & Biaya Perbaikan', [
-                'Aset', 'Kategori', 'Pelapor', 'Petugas', 'Urgensi', 'Status',
-                'Tanggal Lapor', 'Tanggal Selesai', 'Biaya', 'Suku Cadang',
-            ], $rows->map(fn (array $row) => [
-                $row['asset'], $row['category'], $row['reporter'] ?? '-', $row['assignee'] ?? '-',
+                'No', 'Aset', 'Kategori', 'Pelapor', 'Petugas', 'Urgensi', 'Status',
+                'Tanggal Lapor', 'Tanggal Selesai', 'Biaya (Rp)', 'Suku Cadang',
+            ], $rows->values()->map(fn (array $row, int $i) => [
+                $i + 1, $row['asset'], $row['category'], $row['reporter'] ?? '-', $row['assignee'] ?? '-',
                 $row['urgency']['label'], $row['status']['label'], $row['created_at'],
                 $row['completed_at'] ?? '-', $row['cost'], $row['spare_parts'] ?? '-',
             ]));
@@ -204,10 +204,10 @@ class ReportController extends Controller
             $fmt = $export === 'procurement' ? $format : str_replace('procurement-', '', $export);
 
             return $this->export($fmt, 'laporan-pengadaan', 'Laporan Pengadaan', [
-                'Usulan', 'Pengusul', 'Jumlah Item', 'Estimasi Biaya', 'Status',
+                'No', 'Judul Usulan', 'Pengusul', 'Jumlah Item', 'Estimasi Biaya (Rp)', 'Status',
                 'Tanggal Usul', 'Tanggal Terima',
-            ], $procurements->map(fn (array $row) => [
-                $row['title'], $row['proposer'] ?? '-', $row['item_count'], $row['estimated_total'],
+            ], $procurements->values()->map(fn (array $row, int $i) => [
+                $i + 1, $row['title'], $row['proposer'] ?? '-', $row['item_count'], $row['estimated_total'],
                 $row['status']['label'], $row['created_at'], $row['received_at'] ?? '-',
             ]));
         }
@@ -216,9 +216,9 @@ class ReportController extends Controller
             $fmt = $export === 'disposal' ? $format : str_replace('disposal-', '', $export);
 
             return $this->export($fmt, 'laporan-penghapusan', 'Laporan Penghapusan Aset', [
-                'Aset', 'Pengusul', 'Alasan', 'Status', 'Tanggal Usul', 'Metode', 'Tanggal Realisasi',
-            ], $disposals->map(fn (array $row) => [
-                $row['asset'], $row['proposer'] ?? '-', $row['reason'], $row['status']['label'],
+                'No', 'Aset', 'Pengusul', 'Alasan Penghapusan', 'Status', 'Tanggal Usul', 'Metode', 'Tanggal Realisasi',
+            ], $disposals->values()->map(fn (array $row, int $i) => [
+                $i + 1, $row['asset'], $row['proposer'] ?? '-', $row['reason'], $row['status']['label'],
                 $row['created_at'], $row['method'] ?? '-', $row['realized_at'] ?? '-',
             ]));
         }
@@ -277,9 +277,9 @@ class ReportController extends Controller
         $export = $request->string('export')->toString();
         if (in_array($export, ['csv', 'xlsx', 'pdf'], true)) {
             return $this->export($export, 'laporan-aset', 'Laporan Aset', [
-                'Kode Inventaris', 'Nama', 'Kategori', 'Unit', 'Kondisi', 'Status', 'Jumlah Foto',
-            ], $rows->map(fn (array $row) => [
-                $row['inventory_code'] ?? '-', $row['name'], $row['category'], $row['unit'],
+                'No', 'Kode Inventaris', 'Nama Aset', 'Kategori', 'Unit', 'Kondisi', 'Status', 'Jumlah Foto',
+            ], $rows->values()->map(fn (array $row, int $i) => [
+                $i + 1, $row['inventory_code'] ?? '-', $row['name'], $row['category'], $row['unit'],
                 $row['condition']['label'], $row['status']['label'], $row['image_count'],
             ]));
         }
