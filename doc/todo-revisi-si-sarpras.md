@@ -28,9 +28,9 @@
 - [x] P2.3 Rekap laporan periode: jumlah aset rusak per unit/periode + ekspor PDF/Excel. _(aset rusak unik + rekap per Unit/Kategori; ekspor ikut filter)_
 
 ## P3 - Bug fix (paralel, kecil)
-- [~] P3.1 (R1/R8) Foto/lampiran tidak tampil: cek storage:link, APP_URL, disk public; fallback "Buka berkas". _(symlink `public/storage` sudah ada; fallback tautan "Buka berkas" ditambah di foto aset & lampiran laporan maintenance; butuh kasus/URL gagal nyata untuk akar masalah)_
+- [x] P3.1 (R1/R8) Foto/lampiran. _(fallback "Buka berkas" ditambah; tombol unggah foto aset diperbaiki agar bisa diklik; unggah foto kerusakan & tampilan dikonfirmasi user)_
 - [x] P3.2 (R11) Peminjaman: isi `condition_out` saat serah terima (form input + simpan di handover) dan label jelas "Kondisi Keluar/Masuk". _(modal serah terima + simpan `condition_out`)_
-- [~] P3.3 (R12) Waktu peminjaman tidak sesuai: reproduksi kasus nyata, perbaiki timezone/parse/display, tambah test waktu. _(mitigasi: default timezone `Asia/Jakarta`; belum diverifikasi kasus nyata)_
+- [x] P3.3 (R12) Waktu peminjaman/persetujuan. _(timezone via `APP_TIMEZONE`; instalasi Palu pakai `Asia/Makassar`/WITA; dikonfirmasi user)_
 - [x] P3.4 (R9/R10) Aset status "Dihapus" membingungkan: perjelas "Arsipkan" vs "Penghapusan Aset (status Dihapus)", atur visibilitas/filter default. _(label enum jadi Diarsipkan, teks disposal dirapikan; nilai enum/DB tetap `dihapus`)_
 - [x] P3.5 (R4) Upload foto aset: pastikan UX/permission jelas (saat ini tergantung `asset.edit`). _(tombol upload hanya tampil untuk izin edit; user tanpa izin mendapat pesan jelas)_
 
@@ -38,14 +38,14 @@
 - [x] P4.1 (R5/R15) Ekspor laporan PDF + Excel (.xlsx) untuk 4 laporan + filter periode. _(CSV/XLSX unduhan + PDF via halaman cetak/print-to-PDF browser; tanpa dependency baru)_
 - [x] P4.2 (R6) Notifikasi email opsional (config), channel database tetap ada. _(`SARPRAS_NOTIFY_EMAIL` default false; `toMail()` generik di `SarprasNotification`)_
 
-## P5 - Unit/approval lanjutan (setelah D4)
-- [ ] P5.1 (R13) Role `mahasiswa` + matriks permission + demo seeder/test.
-- [ ] P5.2 (R7/R14/R16) Role/scope `kaprodi` terikat unit; persetujuan peminjaman barang milik prodi ke kaprodi unit terkait. _(role `kaprodi` + field `users.unit_id` sudah ditambahkan; scope/approval belum)_
-- [ ] P5.3 (R3) Kebijakan pegawai input aset sendiri (scope unit sendiri/semua) + permission.
+## P5 - Unit/approval lanjutan (setelah D4) — disimpan untuk teman (beri opsi sebelum proses)
+- [ ] P5.1 (R13) Role `mahasiswa`. **Opsi sebelum proses:** (A) mahasiswa = seperti pegawai (bisa ajukan pinjam + lihat aset), (B) mahasiswa hanya bisa ajukan pinjam & lihat riwayat sendiri, (C) mahasiswa + batasan tambahan (mis. wajib identitas/unit). Tambah role+permission+demo seeder+test sesuai opsi.
+- [ ] P5.2 (R7/R14/R16) Role/scope `kaprodi` terikat unit; persetujuan peminjaman barang milik prodi ke kaprodi unit terkait. _(role `kaprodi` + field `users.unit_id` sudah ditambahkan; scope/approval belum)_. **Opsi:** (A) kaprodi hanya approve aset unitnya, (B) kaprodi juga kelola aset unitnya.
+- [ ] P5.3 (R3) Kebijakan pegawai input aset sendiri (scope unit sendiri/semua) + permission. **Opsi:** (A) pegawai input aset untuk semua unit, (B) hanya unit sendiri.
 
 ## P6 - Import & backlog
 - [x] P6.1 (R2) Template import aset berbasis model sistem. _(template XLSX + impor CSV/XLSX; kolom sesuai model; kategori/unit dicocokkan nama; `kode_inventaris` jadi kunci update)_
-- [ ] P6.2 (Backlog) Evaluasi kategori aset usulan `Tanah, Bangunan, Peralatan, Perabot`.
+- [ ] P6.2 (Backlog) Evaluasi kategori aset usulan `Tanah, Bangunan, Peralatan, Perabot`. _(jangan diproses sekarang)_
 
 ## P7 - Penutup
 - [ ] P7.1 Update `PANDUAN_PENGGUNAAN.md` + screenshot terdampak.
