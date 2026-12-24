@@ -17,6 +17,7 @@ use App\Http\Controllers\Sarpras\MaintenanceScheduleController;
 use App\Http\Controllers\Sarpras\ProcurementController;
 use App\Http\Controllers\Sarpras\ReportController;
 use App\Http\Controllers\Sarpras\RoomController;
+use App\Http\Controllers\Sarpras\StudentController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/login')->name('home');
@@ -73,6 +74,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('rooms/{room}/edit', 'edit')->name('rooms.edit')->middleware('can:room.edit');
         Route::put('rooms/{room}', 'update')->name('rooms.update')->middleware('can:room.edit');
         Route::delete('rooms/{room}', 'destroy')->name('rooms.destroy')->middleware('can:room.delete');
+    });
+
+    // Sarpras: students
+    Route::controller(StudentController::class)->group(function () {
+        Route::get('students', 'index')->name('students.index')->middleware('can:student.view');
+        Route::get('students/create', 'create')->name('students.create')->middleware('can:student.create');
+        Route::post('students', 'store')->name('students.store')->middleware('can:student.create');
+        Route::get('students/import', 'importForm')->name('students.import.form')->middleware('can:student.create');
+        Route::post('students/import', 'importCsv')->name('students.import')->middleware('can:student.create');
+        Route::get('students/template', 'template')->name('students.template')->middleware('can:student.create');
+        Route::get('students/{student}/edit', 'edit')->name('students.edit')->middleware('can:student.edit');
+        Route::put('students/{student}', 'update')->name('students.update')->middleware('can:student.edit');
+        Route::delete('students/{student}', 'destroy')->name('students.destroy')->middleware('can:student.delete');
     });
 
     // Sarpras: loan requests

@@ -31,6 +31,7 @@ class RoleAndPermissionSeeder extends Seeder
             'asset.view', 'asset.create', 'asset.edit', 'asset.delete', 'asset.scan',
             'imag.create', 'imag.delete',
             'room.view', 'room.create', 'room.edit', 'room.delete',
+            'student.view', 'student.create', 'student.edit', 'student.delete',
             'loan.view', 'loan.create', 'loan.approve',
             'loan.handover', 'loan.reject', 'loan.return', 'loan.cancel',
             'notification.delete', 'notification.mark-read', 'notification.mark-all-read',
@@ -74,7 +75,7 @@ class RoleAndPermissionSeeder extends Seeder
         // Petugas sarpras (Wakil Ketua Bidang Sarpras): data sarpras, lihat usulan peminjaman, setujui/tolak pengadaan.
         $petugasSarprasRole = Role::firstOrCreate(['name' => 'petugas-sarpras']);
         $petugasSarprasRole->givePermissionTo([
-            'category.view', 'location.view', 'asset.view', 'room.view',
+            'category.view', 'location.view', 'asset.view', 'room.view', 'student.view',
             'loan.view',
             'maintenance-report.view', 'maintenance-schedule.view',
             'procurement.view', 'procurement.approve',
@@ -93,7 +94,7 @@ class RoleAndPermissionSeeder extends Seeder
         // Staf: ajukan peminjaman/pengembalian sarpras, pengadaan barang baru, perbaikan.
         $stafRole = Role::firstOrCreate(['name' => 'staf']);
         $stafRole->givePermissionTo([
-            'category.view', 'location.view', 'asset.view', 'room.view',
+            'category.view', 'location.view', 'asset.view', 'room.view', 'student.view',
             'loan.view', 'loan.create',
             'maintenance-report.view', 'maintenance-report.create', 'maintenance-report.cancel',
             'procurement.view', 'procurement.create', 'disposal.view',
@@ -102,7 +103,7 @@ class RoleAndPermissionSeeder extends Seeder
         // Dosen: akses pengajuan sarpras seperti staf.
         $dosenRole = Role::firstOrCreate(['name' => 'dosen']);
         $dosenRole->givePermissionTo([
-            'category.view', 'location.view', 'asset.view', 'room.view',
+            'category.view', 'location.view', 'asset.view', 'room.view', 'student.view',
             'loan.view', 'loan.create',
             'maintenance-report.view', 'maintenance-report.create', 'maintenance-report.cancel',
             'procurement.view', 'procurement.create', 'disposal.view',

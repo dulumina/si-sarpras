@@ -23,6 +23,7 @@ import {
     Trash2,
     UserCheck,
     Users,
+    GraduationCap,
     Waypoints,
     Wrench,
 } from 'lucide-react';
@@ -46,6 +47,7 @@ import {
     maintenance as reportMaintenanceIndex,
 } from '@/actions/App/Http/Controllers/Sarpras/ReportController';
 import { index as roomIndex } from '@/actions/App/Http/Controllers/Sarpras/RoomController';
+import { index as studentIndex } from '@/actions/App/Http/Controllers/Sarpras/StudentController';
 import AppLogoIcon from '@/components/app-logo-icon';
 import { useAppearance } from '@/hooks/use-appearance';
 import { useCurrentUrl } from '@/hooks/use-current-url';
@@ -85,6 +87,10 @@ export function AppSidebar({
     );
     const canViewLoans = (user?.permissions ?? []).includes('loan.view');
     const canViewRooms = (user?.permissions ?? []).includes('room.view');
+
+    const canViewStudents = (user?.permissions ?? []).includes(
+        'student.view',
+    );
     const canViewMaintenanceReports = (user?.permissions ?? []).includes(
         'maintenance-report.view',
     );
@@ -144,6 +150,10 @@ export function AppSidebar({
 
         if (isCurrentOrParentUrl(roomIndex().url)) {
             return 'rooms';
+        }
+
+        if (isCurrentOrParentUrl(studentIndex().url)) {
+            return 'students';
         }
 
         if (isCurrentOrParentUrl(approvalFlowEdit().url)) {
@@ -296,7 +306,7 @@ export function AppSidebar({
                 },
             ].filter(Boolean) as MenuProps['items'],
         },
-        (canViewCategories || canViewLocations || canViewRooms) && {
+        (canViewCategories || canViewLocations || canViewRooms || canViewStudents) && {
             key: 'master-data-group',
             type: 'group',
             label: (
@@ -329,6 +339,15 @@ export function AppSidebar({
                     label: (
                         <Link href={roomIndex().url} prefetch>
                             Ruangan
+                        </Link>
+                    ),
+                },
+                canViewStudents && {
+                    key: 'students',
+                    icon: <GraduationCap size={16} />,
+                    label: (
+                        <Link href={studentIndex().url} prefetch>
+                            Siswa
                         </Link>
                     ),
                 },
