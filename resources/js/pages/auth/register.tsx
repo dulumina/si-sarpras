@@ -23,19 +23,18 @@ export default function Register() {
                     <>
                         <div className="grid gap-6">
                             <div className="grid gap-2">
-                                <Label htmlFor="name">Name</Label>
+                                <Label htmlFor="student_number">NIS / NIM</Label>
                                 <Input
-                                    id="name"
+                                    id="student_number"
                                     type="text"
                                     required
                                     autoFocus
                                     tabIndex={1}
-                                    autoComplete="name"
-                                    name="name"
-                                    placeholder="Full name"
+                                    name="student_number"
+                                    placeholder="Masukkan NIS/NIM sesuai data siswa & mahasiswa"
                                 />
                                 <InputError
-                                    message={errors.name}
+                                    message={errors.student_number}
                                     className="mt-2"
                                 />
                             </div>
@@ -109,6 +108,6 @@ export default function Register() {
 }
 
 Register.layout = {
-    title: 'Create an account',
-    description: 'Enter your details below to create your account',
+    title: 'Daftar Siswa & Mahasiswa',
+    description: 'Daftar dengan NIS/NIM yang sudah tercatat. Akun aktif setelah diverifikasi admin untuk mengajukan peminjaman sarpras.',
 };

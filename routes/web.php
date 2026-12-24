@@ -171,6 +171,7 @@ Route::middleware(['auth', 'verified', 'role:super-admin|admin'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
+        Route::post('users/{user}/verify', [UserController::class, 'verify'])->name('users.verify');
         Route::resource('users', UserController::class);
         Route::resource('roles', RoleController::class);
         Route::get('permissions/scan', [PermissionController::class, 'scan'])->name('permissions.scan');

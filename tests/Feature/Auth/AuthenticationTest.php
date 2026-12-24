@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Student;
 use App\Models\User;
 use Illuminate\Support\Facades\RateLimiter;
 use Laravel\Fortify\Features;
@@ -20,6 +21,31 @@ test('users can authenticate using the login screen', function () {
 
     $this->assertAuthenticated();
     $response->assertRedirect(route('dashboard'));
+});
+
+test('students can authenticate using NIS/NIM', function () {
+    $student = Student::factory()->create(['student_number' => 'STD-00042']);
+    $user = User::factory()->create(['student_id' => $student->id]);
+
+    $response = $this->post(route('login.store'), [
+        'email' => 'std-00042',
+        'password' => 'password',
+    ]);
+
+    $this->assertAuthenticatedAs($user);
+    $response->assertRedirect(route('dashboard'));
+});
+
+test('inactive student account cannot authenticate using NIS/NIM', function () {
+    $student = Student::factory()->create(['student_number' => 'STD-00042']);
+    User::factory()->create(['student_id' => $student->id, 'is_active' => false]);
+
+    $this->post(route('login.store'), [
+        'email' => 'std-00042',
+        'password' => 'password',
+    ])->assertSessionHasErrors('email');
+
+    $this->assertGuest();
 });
 
 test('users with two factor enabled are redirected to two factor challenge', function () {
