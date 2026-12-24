@@ -287,6 +287,7 @@ test('asset report can be exported as csv', function () {
     $response->assertOk();
 
     expect($response->headers->get('content-type'))->toContain('text/csv')
-        ->and($response->streamedContent())->toContain('Kode Inventaris')
+        ->and($response->streamedContent())->toContain('Ruangan Unit')
+        ->toContain('Nama Barang')
         ->toContain('Laptop Laboratorium');
 });

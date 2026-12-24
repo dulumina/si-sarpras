@@ -291,12 +291,34 @@ class ReportController extends Controller
 
         $export = $request->string('export')->toString();
         if (in_array($export, ['csv', 'xlsx', 'pdf'], true)) {
-            return $this->export($export, 'laporan-aset', 'Laporan Aset', [
-                'No', 'Kode Inventaris', 'Nama Aset', 'Kategori', 'Unit', 'Kondisi', 'Status', 'Jumlah Foto',
-            ], $rows->values()->map(fn (array $row, int $i) => [
-                $i + 1, $row['inventory_code'] ?? '-', $row['name'], $row['category'], $row['unit'],
-                $row['condition']['label'], $row['status']['label'], $row['image_count'],
-            ]));
+            $grouped = $rows
+                ->groupBy(fn (array $r) => $r['unit'].'|'.$r['name'])
+                ->map(fn (Collection $g) => [
+                    'unit' => $g->first()['unit'],
+                    'name' => $g->first()['name'],
+                    'jumlah' => $g->count(),
+                    'baik' => $g->where('condition.value', AssetCondition::Baik->value)->count(),
+                    'kurang_baik' => $g->where('condition.value', AssetCondition::KurangBaik->value)->count(),
+                    'rusak' => $g->where('condition.value', AssetCondition::Rusak->value)->count(),
+                ])
+                ->sortBy([['unit', 'asc'], ['name', 'asc']])
+                ->values();
+
+            $title = 'LAPORAN SARPRAS';
+
+            if ($export === 'csv') {
+                return $this->csv('laporan-aset.csv', [
+                    'NO', 'Ruangan Unit', 'Nama Barang', 'Jumlah', 'Baik', 'Kurang Baik', 'Rusak',
+                ], $grouped->map(fn (array $r, int $i) => [
+                    $i + 1, $r['unit'], $r['name'], $r['jumlah'], $r['baik'], $r['kurang_baik'], $r['rusak'],
+                ]));
+            }
+
+            if ($export === 'xlsx') {
+                return $this->xlsxAssetReport('laporan-aset.xlsx', $title, $grouped);
+            }
+
+            return $this->printableAssetReport($title, $grouped);
         }
 
         return Inertia::render('sarpras/reports/assets', [
@@ -461,6 +483,104 @@ class ReportController extends Controller
         }
 
         return $name;
+    }
+
+    /**
+     * Export asset report as XLSX with the campus format.
+     *
+     * @param  Collection<int, array<string, mixed>>  $rows
+     */
+    private function xlsxAssetReport(string $filename, string $title, Collection $rows): StreamedResponse
+    {
+        return response()->streamDownload(function () use ($title, $rows) {
+            $esc = fn ($v) => htmlspecialchars((string) ($v ?? ''), ENT_XML1 | ENT_COMPAT, 'UTF-8');
+            $cell = function (int $col, int $rowNum, mixed $value) use ($esc): string {
+                $ref = $this->xlsxColumn($col).$rowNum;
+
+                return '<c r="'.$ref.'" t="inlineStr"><is><t xml:space="preserve">'.$esc($value).'</t></is></c>';
+            };
+
+            $xmlRows = '<row r="1">'.$cell(0, 1, $title).'</row>';
+            $xmlRows .= '<row r="2"></row>';
+            $xmlRows .= '<row r="3">'
+                .$cell(0, 3, 'NO').$cell(1, 3, 'Ruangan Unit').$cell(2, 3, 'Nama Barang').$cell(3, 3, 'Jumlah').$cell(4, 3, 'Kondisi')
+                .'</row>';
+            $xmlRows .= '<row r="4">'
+                .$cell(0, 4, '').$cell(1, 4, '').$cell(2, 4, '').$cell(3, 4, '').$cell(4, 4, 'Baik').$cell(5, 4, 'Kurang Baik').$cell(6, 4, 'Rusak')
+                .'</row>';
+
+            $rowNum = 5;
+            foreach ($rows->values() as $i => $row) {
+                $xmlRows .= '<row r="'.$rowNum.'">'
+                    .$cell(0, $rowNum, $i + 1)
+                    .$cell(1, $rowNum, $row['unit'])
+                    .$cell(2, $rowNum, $row['name'])
+                    .$cell(3, $rowNum, $row['jumlah'])
+                    .$cell(4, $rowNum, $row['baik'])
+                    .$cell(5, $rowNum, $row['kurang_baik'])
+                    .$cell(6, $rowNum, $row['rusak'])
+                    .'</row>';
+                $rowNum++;
+            }
+
+            $sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                .'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+                .'<sheetData>'.$xmlRows.'</sheetData>'
+                .'<mergeCells count="1"><mergeCell ref="E3:G3"/></mergeCells>'
+                .'</worksheet>';
+            $workbook = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Laporan Sarpras" sheetId="1" r:id="rId1"/></sheets></workbook>';
+            $workbookRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>';
+            $contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>';
+            $rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
+
+            $tmp = tempnam(sys_get_temp_dir(), 'xlsx');
+            $zip = new \ZipArchive;
+            $zip->open($tmp, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
+            $zip->addFromString('[Content_Types].xml', $contentTypes);
+            $zip->addFromString('_rels/.rels', $rels);
+            $zip->addFromString('xl/workbook.xml', $workbook);
+            $zip->addFromString('xl/_rels/workbook.xml.rels', $workbookRels);
+            $zip->addFromString('xl/worksheets/sheet1.xml', $sheet);
+            $zip->close();
+            readfile($tmp);
+            @unlink($tmp);
+        }, $filename, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
+    }
+
+    /**
+     * Print-friendly asset report matching the campus format.
+     *
+     * @param  Collection<int, array<string, mixed>>  $rows
+     */
+    private function printableAssetReport(string $title, Collection $rows): \Illuminate\Http\Response
+    {
+        $esc = fn ($v) => htmlspecialchars((string) ($v ?? ''), ENT_QUOTES, 'UTF-8');
+        $body = '';
+        foreach ($rows->values() as $i => $row) {
+            $body .= '<tr>'
+                .'<td>'.$esc($i + 1).'</td>'
+                .'<td>'.$esc($row['unit']).'</td>'
+                .'<td>'.$esc($row['name']).'</td>'
+                .'<td>'.$esc($row['jumlah']).'</td>'
+                .'<td>'.$esc($row['baik']).'</td>'
+                .'<td>'.$esc($row['kurang_baik']).'</td>'
+                .'<td>'.$esc($row['rusak']).'</td>'
+                .'</tr>';
+        }
+
+        $html = '<!doctype html><html lang="id"><head><meta charset="utf-8"><title>'.$esc($title).'</title>'
+            .'<style>body{font-family:Arial,sans-serif;font-size:12px;margin:24px}h1{font-size:18px;margin:0 0 12px;text-align:center}'
+            .'table{width:100%;border-collapse:collapse}th,td{border:1px solid #000;padding:6px 8px;text-align:left;vertical-align:top}'
+            .'th{background:#f2f2f2;text-align:center}td:first-child,td:nth-child(4),td:nth-child(5),td:nth-child(6),td:nth-child(7){text-align:center}'
+            .'@media print{body{margin:0}}</style></head><body>'
+            .'<h1>'.$esc($title).'</h1>'
+            .'<table><thead>'
+            .'<tr><th rowspan="2">NO</th><th rowspan="2">Ruangan Unit</th><th rowspan="2">Nama Barang</th><th rowspan="2">Jumlah</th><th colspan="3">Kondisi</th></tr>'
+            .'<tr><th>Baik</th><th>Kurang Baik</th><th>Rusak</th></tr>'
+            .'</thead><tbody>'.$body.'</tbody></table>'
+            .'<script>window.onload=function(){window.print()}</script></body></html>';
+
+        return response($html, 200, ['Content-Type' => 'text/html; charset=UTF-8']);
     }
 
     /**
