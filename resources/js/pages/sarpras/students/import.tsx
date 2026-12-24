@@ -33,11 +33,11 @@ export default function StudentImport() {
 
     return (
         <div className="mx-auto w-full max-w-4xl space-y-6">
-            <Head title="Import Siswa" />
+            <Head title="Import Siswa/Mahasiswa" />
             <PageHeader
-                eyebrow="Sarana Prasarana / Siswa"
-                title="Import Siswa (CSV)"
-                description="Unggah file CSV untuk menambah atau memperbarui data siswa berdasarkan NIS."
+                eyebrow="Sarana Prasarana / Siswa & Mahasiswa"
+                title="Import Data (CSV)"
+                description="Unggah file CSV untuk menambah atau memperbarui data siswa/mahasiswa berdasarkan NIS/NIM."
                 actions={
                     <Button icon={<DownloadOutlined />} href={template().url}>
                         Unduh Template
@@ -93,7 +93,7 @@ export default function StudentImport() {
 StudentImport.layout = () => ({
     breadcrumbs: [
         { title: 'Sarana Prasarana', href: '#' },
-        { title: 'Siswa', href: index().url },
+        { title: 'Siswa & Mahasiswa', href: index().url },
         { title: 'Import', href: '#' },
     ],
 });

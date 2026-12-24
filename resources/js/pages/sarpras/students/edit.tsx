@@ -32,7 +32,7 @@ export default function StudentEdit({ student }: Props) {
 
     const onFinish = () => {
         put(update(student.id).url, {
-            onSuccess: () => message.success('Siswa berhasil diperbarui'),
+            onSuccess: () => message.success('Data berhasil diperbarui'),
         });
     };
 
@@ -40,13 +40,13 @@ export default function StudentEdit({ student }: Props) {
         <div className="mx-auto w-full max-w-5xl space-y-6">
             <Head title={`Edit ${student.name}`} />
             <PageHeader
-                eyebrow="Sarana Prasarana / Siswa"
-                title="Edit Siswa"
-                description="Perbarui data siswa."
+                eyebrow="Sarana Prasarana / Siswa & Mahasiswa"
+                title="Edit Data"
+                description="Perbarui data siswa/mahasiswa."
             />
 
             <Form layout="vertical" onFinish={onFinish}>
-                <Panel title="Data siswa">
+                <Panel title="Data siswa/mahasiswa">
                     <div className="grid gap-6 sm:grid-cols-2">
                         <Form.Item label="NIS / Nomor Induk" required validateStatus={errors.student_number ? 'error' : ''} help={errors.student_number} className="!mb-0">
                             <Input value={data.student_number} onChange={(e) => setData('student_number', e.target.value)} size="large" />
@@ -81,7 +81,7 @@ export default function StudentEdit({ student }: Props) {
 StudentEdit.layout = (page: Props) => ({
     breadcrumbs: [
         { title: 'Sarana Prasarana', href: '#' },
-        { title: 'Siswa', href: index().url },
+        { title: 'Siswa & Mahasiswa', href: index().url },
         { title: page.student.name, href: '#' },
     ],
 });

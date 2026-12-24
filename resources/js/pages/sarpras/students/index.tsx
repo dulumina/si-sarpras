@@ -105,7 +105,7 @@ export default function StudentIndex({
                         danger: true,
                         onClick: () =>
                             Modal.confirm({
-                                title: 'Hapus siswa',
+                                title: 'Hapus data',
                                 content: `Yakin ingin menghapus "${record.name}"?`,
                                 okText: 'Ya',
                                 cancelText: 'Batal',
@@ -143,11 +143,11 @@ export default function StudentIndex({
 
     return (
         <div className="mx-auto w-full max-w-7xl space-y-6">
-            <Head title="Data Siswa" />
+            <Head title="Data Siswa & Mahasiswa" />
             <PageHeader
                 eyebrow="Sarana Prasarana"
-                title="Data Siswa"
-                description="Kelola data siswa dan import massal dari CSV."
+                title="Data Siswa & Mahasiswa"
+                description="Kelola data siswa/mahasiswa dan import massal dari CSV."
                 actions={
                     <Space>
                         <Link href={importForm().url}>
@@ -161,7 +161,7 @@ export default function StudentIndex({
                                 icon={<UserAddOutlined />}
                                 size="large"
                             >
-                                Siswa Baru
+                                Tambah Data
                             </Button>
                         </Link>
                     </Space>
@@ -193,6 +193,6 @@ export default function StudentIndex({
 StudentIndex.layout = () => ({
     breadcrumbs: [
         { title: 'Sarana Prasarana', href: '#' },
-        { title: 'Siswa', href: index().url },
+        { title: 'Siswa & Mahasiswa', href: index().url },
     ],
 });
