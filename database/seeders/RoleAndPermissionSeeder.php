@@ -73,7 +73,7 @@ class RoleAndPermissionSeeder extends Seeder
 
         $kaprodiRole = Role::firstOrCreate(['name' => 'kaprodi']);
         $kaprodiRole->givePermissionTo([
-            'category.view', 'unit.view', 'asset.view',
+            'category.view', 'unit.view', 'asset.view', 'asset.create', 'asset.edit',
             'loan.view', 'loan.approve',
             'maintenance-report.view', 'maintenance-schedule.view',
             'procurement.view', 'procurement.approve',
@@ -84,7 +84,7 @@ class RoleAndPermissionSeeder extends Seeder
         // Petugas sarpras (Wakil Ketua Bidang Sarpras): data sarpras, lihat usulan peminjaman, setujui/tolak pengadaan.
         $petugasSarprasRole = Role::firstOrCreate(['name' => 'petugas-sarpras']);
         $petugasSarprasRole->givePermissionTo([
-            'category.view', 'location.view', 'asset.view', 'room.view', 'student.view',
+            'category.view', 'unit.view', 'asset.view', 'student.view',
             'loan.view',
             'maintenance-report.view', 'maintenance-schedule.view',
             'procurement.view', 'procurement.approve',
@@ -94,7 +94,7 @@ class RoleAndPermissionSeeder extends Seeder
 
         $staffRole = Role::firstOrCreate(['name' => 'pegawai']);
         $staffRole->givePermissionTo([
-            'category.view', 'unit.view', 'asset.view',
+            'category.view', 'unit.view', 'asset.view', 'asset.create', 'asset.edit',
             'loan.view', 'loan.create',
             'maintenance-report.view', 'maintenance-report.create', 'maintenance-report.cancel',
             'procurement.view', 'procurement.create', 'disposal.view',
@@ -103,7 +103,7 @@ class RoleAndPermissionSeeder extends Seeder
         // Staf: ajukan peminjaman/pengembalian sarpras, pengadaan barang baru, perbaikan.
         $stafRole = Role::firstOrCreate(['name' => 'staf']);
         $stafRole->givePermissionTo([
-            'category.view', 'location.view', 'asset.view', 'room.view', 'student.view',
+            'category.view', 'unit.view', 'asset.view', 'student.view',
             'loan.view', 'loan.create',
             'maintenance-report.view', 'maintenance-report.create', 'maintenance-report.cancel',
             'procurement.view', 'procurement.create', 'disposal.view',
@@ -112,7 +112,7 @@ class RoleAndPermissionSeeder extends Seeder
         // Dosen: akses pengajuan sarpras seperti staf.
         $dosenRole = Role::firstOrCreate(['name' => 'dosen']);
         $dosenRole->givePermissionTo([
-            'category.view', 'location.view', 'asset.view', 'room.view', 'student.view',
+            'category.view', 'unit.view', 'asset.view', 'student.view',
             'loan.view', 'loan.create',
             'maintenance-report.view', 'maintenance-report.create', 'maintenance-report.cancel',
             'procurement.view', 'procurement.create', 'disposal.view',
@@ -121,7 +121,7 @@ class RoleAndPermissionSeeder extends Seeder
         // Mahasiswa/i: ajukan peminjaman/pengembalian sarpras.
         $mahasiswaRole = Role::firstOrCreate(['name' => 'mahasiswa']);
         $mahasiswaRole->givePermissionTo([
-            'asset.view', 'room.view',
+            'asset.view', 'unit.view',
             'loan.view', 'loan.create',
         ]);
 

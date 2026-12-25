@@ -44,6 +44,7 @@ class LoanRequestController extends Controller
         $search = $request->get('search', '');
         $perPage = (int) $request->get('perPage', 10);
         $status = $request->get('status', '');
+        $user = $request->user();
 
         $loans = LoanRequest::query()
             ->with('user:id,name')
@@ -54,8 +55,14 @@ class LoanRequestController extends Controller
             ->when($status, function ($query, $status) {
                 $query->where('status', $status);
             })
-            ->when(! $request->user()->can('loan.approve'), function ($query) use ($request) {
-                $query->where('user_id', $request->user()->id);
+            ->when($user->isUnitScoped() && $user->can('loan.approve'), function ($query) use ($user) {
+                $query->where(function ($query) use ($user) {
+                    $query->where('user_id', $user->id)
+                        ->orWhereHas('items.asset', fn ($q) => $q->where('unit_id', $user->unit_id));
+                });
+            })
+            ->when(! $user->can('loan.approve'), function ($query) use ($user) {
+                $query->where('user_id', $user->id);
             })
             ->orderByDesc('id')
             ->paginate($perPage)
@@ -187,6 +194,13 @@ class LoanRequestController extends Controller
 
         $user = $request->user();
 
+        abort_unless(
+            $loanRequest->user_id === $user->id
+                || ! ($user->can('loan.approve') && $user->isUnitScoped())
+                || $this->involvesUserUnit($loanRequest, $user),
+            404,
+        );
+
         $steps = collect($loanRequest->approval_steps)->map(function (array $step, int $index) use ($loanRequest) {
             $approval = $loanRequest->approvals->firstWhere('step_index', $index);
 
@@ -205,8 +219,9 @@ class LoanRequestController extends Controller
 
         $canApprove = $loanRequest->status === LoanStatus::Pending
             && $user->can('loan.approve')
+            && $this->involvesUserUnit($loanRequest, $user)
             && ($role = $loanRequest->currentStepRole()) !== null
-            && ($user->hasRole($role) || $user->hasRole('super-admin'));
+            && ($user->hasRole($role) || $user->hasRole(['super-admin', 'admin']));
 
         return Inertia::render('sarpras/loans/show', [
             'loan' => [
@@ -231,10 +246,15 @@ class LoanRequestController extends Controller
             ]),
             'conditions' => AssetCondition::options(),
             'can_approve' => $canApprove,
-            'can_handover' => $loanRequest->status === LoanStatus::Approved && $user->can('loan.approve'),
-            'can_return' => $loanRequest->status === LoanStatus::Active && $user->can('loan.approve'),
+            'can_handover' => $loanRequest->status === LoanStatus::Approved
+                && $user->can('loan.approve')
+                && $this->involvesUserUnit($loanRequest, $user),
+            'can_return' => $loanRequest->status === LoanStatus::Active
+                && $user->can('loan.approve')
+                && $this->involvesUserUnit($loanRequest, $user),
             'can_cancel' => $loanRequest->status === LoanStatus::Pending
-                && ($loanRequest->user_id === $user->id || $user->can('loan.approve')),
+                && ($loanRequest->user_id === $user->id
+                    || ($user->can('loan.approve') && $this->involvesUserUnit($loanRequest, $user))),
         ]);
     }
 
@@ -259,6 +279,7 @@ class LoanRequestController extends Controller
      */
     public function handover(Request $request, LoanRequest $loanRequest): RedirectResponse
     {
+        $this->authorizeLoanUnit($request, $loanRequest);
         abort_unless($loanRequest->status === LoanStatus::Approved, 409, 'Hanya pengajuan disetujui yang dapat diserahterimakan.');
 
         $validated = $request->validate([
@@ -308,6 +329,7 @@ class LoanRequestController extends Controller
      */
     public function returnLoan(Request $request, LoanRequest $loanRequest): RedirectResponse
     {
+        $this->authorizeLoanUnit($request, $loanRequest);
         abort_unless($loanRequest->status === LoanStatus::Active, 409, 'Hanya peminjaman aktif yang dapat dikembalikan.');
 
         $validated = $request->validate([
@@ -351,7 +373,10 @@ class LoanRequestController extends Controller
         abort_unless($loanRequest->status === LoanStatus::Pending, 409, 'Hanya pengajuan menunggu persetujuan yang dapat dibatalkan.');
 
         $user = $request->user();
-        abort_unless($loanRequest->user_id === $user->id || $user->can('loan.approve'), 403);
+        abort_unless(
+            $loanRequest->user_id === $user->id || ($user->can('loan.approve') && $this->involvesUserUnit($loanRequest, $user)),
+            403,
+        );
 
         $loanRequest->update(['status' => LoanStatus::Cancelled]);
 
@@ -371,6 +396,7 @@ class LoanRequestController extends Controller
      */
     private function decide(Request $request, LoanRequest $loanRequest, ApprovalDecision $decision): RedirectResponse
     {
+        $this->authorizeLoanUnit($request, $loanRequest);
         abort_unless($loanRequest->status === LoanStatus::Pending, 409, 'Pengajuan sudah diproses.');
 
         $validated = $request->validate([
@@ -380,7 +406,11 @@ class LoanRequestController extends Controller
         $role = $loanRequest->currentStepRole();
         $user = $request->user();
 
-        abort_unless($role !== null && ($user->hasRole($role) || $user->hasRole('super-admin')), 403, 'Anda tidak berwenang pada langkah persetujuan ini.');
+        abort_unless(
+            $role !== null && ($user->hasRole($role) || $user->hasRole(['super-admin', 'admin'])),
+            403,
+            'Anda tidak berwenang pada langkah persetujuan ini.',
+        );
 
         DB::transaction(function () use ($loanRequest, $decision, $validated, $user) {
             $loanRequest->approvals()->create([
@@ -434,8 +464,13 @@ class LoanRequestController extends Controller
             return;
         }
 
+        $unitIds = $role === 'kaprodi'
+            ? $loan->items()->with('asset:id,unit_id')->get()->pluck('asset.unit_id')->filter()->unique()->all()
+            : [];
+
         $approvers = User::query()
             ->whereHas('roles', fn ($query) => $query->where('name', $role))
+            ->when($role === 'kaprodi', fn ($query) => $query->whereIn('unit_id', $unitIds))
             ->get()
             ->filter(fn (User $user) => $user->can('loan.approve'))
             ->reject(fn (User $user) => $actor?->is($user));
@@ -443,6 +478,22 @@ class LoanRequestController extends Controller
         if ($approvers->isNotEmpty()) {
             $this->notifications->sendToMultiple($approvers, $notification);
         }
+    }
+
+    private function involvesUserUnit(LoanRequest $loanRequest, User $user): bool
+    {
+        if (! $user->isUnitScoped()) {
+            return true;
+        }
+
+        return $loanRequest->items()
+            ->whereHas('asset', fn ($query) => $query->where('unit_id', $user->unit_id))
+            ->exists();
+    }
+
+    private function authorizeLoanUnit(Request $request, LoanRequest $loanRequest): void
+    {
+        abort_unless($this->involvesUserUnit($loanRequest, $request->user()), 404);
     }
 
     /**

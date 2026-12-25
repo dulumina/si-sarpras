@@ -31,6 +31,7 @@ interface Props {
     };
     categories: { id: number; name: string }[];
     units: { id: number; name: string }[];
+    unit_locked?: boolean;
     conditions: Option[];
     statuses: Option[];
 }
@@ -39,6 +40,7 @@ export default function AssetEdit({
     asset,
     categories,
     units,
+    unit_locked = false,
     conditions,
     statuses,
 }: Props) {
@@ -147,8 +149,9 @@ export default function AssetEdit({
                                     showSearch
                                     optionFilterProp="label"
                                     value={data.unit_id ?? undefined}
+                                    disabled={unit_locked}
                                     onChange={(value) =>
-                                        setData('location_id', value ?? null)
+                                        setData('unit_id', value ?? null)
                                     }
                                     options={units.map((l) => ({
                                         value: l.id,

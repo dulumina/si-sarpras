@@ -3,9 +3,6 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
-use App\Models\AuditLog;
-use App\Models\Student;
-use App\Models\Unit;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -87,6 +84,15 @@ class User extends Authenticatable
     public function unit(): BelongsTo
     {
         return $this->belongsTo(Unit::class);
+    }
+
+    /**
+     * Whether this account is restricted to assets of its own unit.
+     */
+    public function isUnitScoped(): bool
+    {
+        return ! $this->hasRole(['super-admin', 'admin'])
+            && $this->hasRole(['kaprodi', 'pegawai']);
     }
 
     /**

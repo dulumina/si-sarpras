@@ -249,3 +249,92 @@ test('assets can be imported from csv template', function () {
         'status' => 'aktif',
     ]);
 });
+
+test('unit-scoped users only see assets of their own unit', function () {
+    $ownUnit = Unit::factory()->create();
+    $otherUnit = Unit::factory()->create();
+    $user = roleUser('pegawai', ['asset.view', 'asset.create', 'asset.edit']);
+    $user->update(['unit_id' => $ownUnit->id]);
+    $ownAsset = Asset::factory()->create(['unit_id' => $ownUnit->id]);
+    $otherAsset = Asset::factory()->create(['unit_id' => $otherUnit->id]);
+
+    $this->actingAs($user)->get(route('assets.index'))
+        ->assertOk()
+        ->assertInertia(fn ($assert) => $assert->has('assets', 1)->where('assets.0.id', $ownAsset->id));
+
+    $this->actingAs($user)->get(route('assets.edit', $ownAsset))
+        ->assertOk()
+        ->assertInertia(fn ($assert) => $assert->where('unit_locked', true)->where('locked_unit_id', $ownUnit->id));
+
+    $this->actingAs($user)->get(route('assets.show', $otherAsset))->assertNotFound();
+    $this->actingAs($user)->put(route('assets.update', $otherAsset), [
+        'inventory_code' => $otherAsset->inventory_code,
+        'name' => 'Diubah',
+        'condition' => 'baik',
+        'status' => 'aktif',
+    ])->assertNotFound();
+    expect($otherAsset->fresh()->name)->not->toBe('Diubah');
+});
+
+test('unit-scoped users can only create assets in their own unit', function () {
+    $ownUnit = Unit::factory()->create();
+    $otherUnit = Unit::factory()->create();
+    $user = roleUser('pegawai', ['asset.view', 'asset.create', 'asset.edit']);
+    $user->update(['unit_id' => $ownUnit->id]);
+
+    $this->actingAs($user)->post(route('assets.store'), [
+        'name' => 'Aset Unit Lain',
+        'unit_id' => $otherUnit->id,
+        'condition' => 'baik',
+        'status' => 'aktif',
+    ])->assertForbidden();
+    $this->assertDatabaseMissing('assets', ['name' => 'Aset Unit Lain']);
+
+    $this->actingAs($user)->post(route('assets.store'), [
+        'name' => 'Aset Sendiri',
+        'condition' => 'baik',
+        'status' => 'aktif',
+    ])->assertRedirect(route('assets.index'));
+    $this->assertDatabaseHas('assets', ['name' => 'Aset Sendiri', 'unit_id' => $ownUnit->id]);
+});
+
+test('unit-scoped users cannot import assets into another unit', function () {
+    $ownUnit = Unit::factory()->create(['name' => 'Unit Sendiri']);
+    Unit::factory()->create(['name' => 'Unit Lain']);
+    $user = roleUser('kaprodi', ['asset.view', 'asset.create', 'asset.edit']);
+    $user->update(['unit_id' => $ownUnit->id]);
+
+    $header = "kode_inventaris,nama_aset,kategori,unit,merek,model,nomor_seri,tahun_perolehan,tanggal_perolehan,nilai_perolehan,kondisi,status,catatan\n";
+
+    $otherFile = UploadedFile::fake()->createWithContent(
+        'lain.csv',
+        $header.'INV-202,Aset Unit Lain,,Unit Lain,,,,,,,baik,aktif,',
+    );
+    $this->actingAs($user)->post(route('assets.import'), ['file' => $otherFile])
+        ->assertSessionHas('error');
+    $this->assertDatabaseMissing('assets', ['inventory_code' => 'INV-202']);
+
+    $ownFile = UploadedFile::fake()->createWithContent(
+        'sendiri.csv',
+        $header.'INV-201,Aset Sendiri,,Unit Sendiri,,,,,,,baik,aktif,',
+    );
+    $this->actingAs($user)->post(route('assets.import'), ['file' => $ownFile])
+        ->assertSessionHas('success');
+    $this->assertDatabaseHas('assets', ['inventory_code' => 'INV-201', 'unit_id' => $ownUnit->id]);
+});
+
+test('admin with a unit remains unrestricted', function () {
+    $ownUnit = Unit::factory()->create();
+    $otherUnit = Unit::factory()->create();
+    $admin = roleUser('admin', ['asset.view', 'asset.create', 'asset.edit']);
+    $admin->update(['unit_id' => $ownUnit->id]);
+
+    $this->actingAs($admin)->post(route('assets.store'), [
+        'name' => 'Aset Semua Unit',
+        'unit_id' => $otherUnit->id,
+        'condition' => 'baik',
+        'status' => 'aktif',
+    ])->assertRedirect(route('assets.index'));
+
+    $this->assertDatabaseHas('assets', ['name' => 'Aset Semua Unit', 'unit_id' => $otherUnit->id]);
+});

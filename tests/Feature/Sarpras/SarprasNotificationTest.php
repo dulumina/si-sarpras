@@ -6,6 +6,7 @@ use App\Models\ApprovalFlow;
 use App\Models\Asset;
 use App\Models\LoanRequest;
 use App\Models\MaintenanceReport;
+use App\Models\Unit;
 use App\Notifications\Sarpras\LoanApproved;
 use App\Notifications\Sarpras\LoanCancelled;
 use App\Notifications\Sarpras\LoanHandedOver;
@@ -178,4 +179,31 @@ test('cancelling a loan notifies the current approver', function () {
     $this->actingAs($borrower)->post(route('loans.cancel', $loan));
 
     Notification::assertSentTo($approver, LoanCancelled::class);
+});
+
+test('kaprodi notifications are limited to the unit of the loaned assets', function () {
+    Notification::fake();
+
+    $steps = [['role' => 'kaprodi', 'title' => 'Persetujuan Kaprodi']];
+    notificationFlow($steps);
+
+    $ownUnit = Unit::factory()->create();
+    $otherUnit = Unit::factory()->create();
+    $ownKaprodi = roleUser('kaprodi', ['loan.approve']);
+    $ownKaprodi->update(['unit_id' => $ownUnit->id]);
+    $otherKaprodi = roleUser('kaprodi', ['loan.approve']);
+    $otherKaprodi->update(['unit_id' => $otherUnit->id]);
+
+    $borrower = sarprasUser(['loan.create']);
+    $asset = Asset::factory()->create(['unit_id' => $ownUnit->id]);
+
+    $this->actingAs($borrower)->post(route('loans.store'), [
+        'purpose' => 'Peminjaman prodi',
+        'borrowed_at' => '2026-12-01 08:00',
+        'due_at' => '2026-12-03 08:00',
+        'asset_ids' => [$asset->id],
+    ])->assertRedirect();
+
+    Notification::assertSentTo($ownKaprodi, LoanSubmitted::class);
+    Notification::assertNotSentTo($otherKaprodi, LoanSubmitted::class);
 });

@@ -39,17 +39,17 @@
 - [x] P4.2 (R6) Notifikasi email opsional (config), channel database tetap ada. _(`SARPRAS_NOTIFY_EMAIL` default false; `toMail()` generik di `SarprasNotification`)_
 
 ## P5 - Unit/approval lanjutan (setelah D4) — disimpan untuk teman (beri opsi sebelum proses)
-- [ ] P5.1 (R13) Role `mahasiswa`. **Opsi sebelum proses:** (A) mahasiswa = seperti pegawai (bisa ajukan pinjam + lihat aset), (B) mahasiswa hanya bisa ajukan pinjam & lihat riwayat sendiri, (C) mahasiswa + batasan tambahan (mis. wajib identitas/unit). Tambah role+permission+demo seeder+test sesuai opsi.
-- [ ] P5.2 (R7/R14/R16) Role/scope `kaprodi` terikat unit; persetujuan peminjaman barang milik prodi ke kaprodi unit terkait. _(role `kaprodi` + field `users.unit_id` sudah ditambahkan; scope/approval belum)_. **Opsi:** (A) kaprodi hanya approve aset unitnya, (B) kaprodi juga kelola aset unitnya.
-- [ ] P5.3 (R3) Kebijakan pegawai input aset sendiri (scope unit sendiri/semua) + permission. **Opsi:** (A) pegawai input aset untuk semua unit, (B) hanya unit sendiri.
+- [x] P5.1 (R13) Role `mahasiswa` + matriks permission (opsi A: lihat aset/unit, ajukan pinjam), register NIS/NIM + verifikasi admin, demo seeder & test. _(dari merge `main`; permission lama `location.view`/`room.view` disesuaikan ke `unit.view`; akun demo `mahasiswa@localhost` / `password`)_
+- [x] P5.2 (R7/R14/R16) Role/scope `kaprodi` terikat unit (opsi B: approve + kelola aset unitnya); daftar/detail/kelola aset & peminjaman dibatasi ke unit aset, notifikasi langkah `kaprodi` hanya ke kaprodi unit terkait; `super-admin`/`admin` tetap akses semua.
+- [x] P5.3 (R3) Pegawai hanya input/kelola aset unit sendiri (opsi B) + permission `asset.create`/`asset.edit`; form Unit dikunci ke unit pengguna, import aset unit lain ditolak.
 
 ## P6 - Import & backlog
 - [x] P6.1 (R2) Template import aset berbasis model sistem. _(template XLSX + impor CSV/XLSX; kolom sesuai model; kategori/unit dicocokkan nama; `kode_inventaris` jadi kunci update)_
-- [ ] P6.2 (Backlog) Evaluasi kategori aset usulan `Tanah, Bangunan, Peralatan, Perabot`. _(jangan diproses sekarang)_
+- [x] P6.2 (Backlog) Kategori aset `Tanah, Bangunan, Peralatan, Perabot` ditambahkan lewat data migration idempoten (berlaku juga di produksi).
 
 ## P7 - Penutup
 - [ ] P7.1 Update `PANDUAN_PENGGUNAAN.md` + screenshot terdampak.
-- [~] P7.2 Test terdampak/regression, `vendor/bin/pint --dirty --format agent`, `npm run build`. _(sudah untuk perubahan yang dikerjakan; belum full regression semua modul)_
+- [x] P7.2 Test terdampak/regression (240 passed), `vendor/bin/pint --dirty --format agent`, `npm run build`.
 
 ## Catatan
 - Sumber: `doc/REVISI SISTEM SARPTAS.docx`, `doc/Aset dan unit STIFA.xlsx`.

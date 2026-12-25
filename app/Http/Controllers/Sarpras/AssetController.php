@@ -10,6 +10,7 @@ use App\Models\Category;
 use App\Models\MaintenanceReport;
 use App\Models\MaintenanceSchedule;
 use App\Models\Unit;
+use App\Models\User;
 use App\Support\InventoryCode;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -35,7 +36,10 @@ class AssetController extends Controller
         $condition = $request->get('condition');
         $status = $request->get('status');
 
+        $user = $request->user();
+
         $assets = Asset::with(['category:id,name', 'unit:id,name'])
+            ->when($user->isUnitScoped(), fn ($q) => $q->where('unit_id', $user->unit_id))
             ->when($search, function ($q) use ($search) {
                 $q->where(function ($q) use ($search) {
                     $q->where('name', 'like', "%{$search}%")
@@ -75,7 +79,7 @@ class AssetController extends Controller
                 'status' => $status,
             ],
             'categories' => Category::orderBy('name')->get(['id', 'name']),
-            'units' => Unit::orderBy('name')->get(['id', 'name']),
+            'units' => $this->unitOptions(request()->user()),
             'conditions' => AssetCondition::options(),
             'statuses' => AssetStatus::options(),
         ]);
@@ -98,7 +102,12 @@ class AssetController extends Controller
             $request->merge(['inventory_code' => null]);
         }
 
+        $this->authorizeUnitInput($request);
         $validated = $request->validate($this->rules());
+
+        if ($request->user()->isUnitScoped()) {
+            $validated['unit_id'] = $request->user()->unit_id;
+        }
 
         if (blank($validated['inventory_code'] ?? null)) {
             $validated['inventory_code'] = InventoryCode::generate();
@@ -114,6 +123,7 @@ class AssetController extends Controller
      */
     public function show(Asset $asset): Response
     {
+        $this->authorizeAssetUnit($asset);
         $asset->load(['category:id,name,description', 'unit:id,name,description']);
 
         $categories = Category::pluck('name', 'id');
@@ -192,6 +202,8 @@ class AssetController extends Controller
      */
     public function edit(Asset $asset): Response
     {
+        $this->authorizeAssetUnit($asset);
+
         return Inertia::render('sarpras/assets/edit', [
             'asset' => [
                 'id' => $asset->id,
@@ -218,7 +230,13 @@ class AssetController extends Controller
      */
     public function update(Request $request, Asset $asset): RedirectResponse
     {
+        $this->authorizeAssetUnit($asset);
+        $this->authorizeUnitInput($request);
         $validated = $request->validate($this->rules($asset));
+
+        if ($request->user()->isUnitScoped()) {
+            $validated['unit_id'] = $asset->unit_id;
+        }
 
         $asset->update($validated);
 
@@ -230,6 +248,7 @@ class AssetController extends Controller
      */
     public function destroy(Asset $asset): RedirectResponse
     {
+        $this->authorizeAssetUnit($asset);
         $asset->delete();
 
         return redirect()->route('assets.index')->with('success', 'Aset berhasil diarsipkan.');
@@ -241,8 +260,9 @@ class AssetController extends Controller
     public function scan(string $code): RedirectResponse
     {
         $asset = Asset::where('inventory_code', $code)->first();
+        $user = request()->user();
 
-        if (! $asset) {
+        if (! $asset || ($user->isUnitScoped() && $asset->unit_id != $user->unit_id)) {
             Inertia::flash('toast', ['type' => 'error', 'message' => "Kode inventaris tidak dikenal: {$code}"]);
 
             return redirect()->route('assets.index');
@@ -321,8 +341,9 @@ class AssetController extends Controller
             }
         }
 
+        $user = $request->user();
         $categories = Category::query()->get(['id', 'name']);
-        $units = Unit::query()->get(['id', 'name']);
+        $units = $this->unitOptions($user);
         $errors = [];
         $payloads = [];
 
@@ -367,10 +388,15 @@ class AssetController extends Controller
             if (($data['unit'] ?? '') !== '') {
                 $unitId = $units->first(fn ($u) => strcasecmp($u->name, $data['unit']) === 0)?->id;
                 if (! $unitId) {
-                    $errors[] = "Baris {$line}: unit '{$data['unit']}' tidak ditemukan.";
+                    $errors[] = $user->isUnitScoped()
+                        ? "Baris {$line}: Anda hanya dapat mengimpor aset pada unit sendiri."
+                        : "Baris {$line}: unit '{$data['unit']}' tidak ditemukan.";
 
                     continue;
                 }
+            }
+            if ($user->isUnitScoped()) {
+                $unitId = $user->unit_id;
             }
             $payloads[] = [
                 'inventory_code' => $code,
@@ -492,6 +518,7 @@ class AssetController extends Controller
      */
     public function storeImage(Request $request, Asset $asset): RedirectResponse
     {
+        $this->authorizeAssetUnit($asset);
         $validated = $request->validate([
             'image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
@@ -508,6 +535,7 @@ class AssetController extends Controller
      */
     public function destroyImage(Asset $asset, int $imageId): RedirectResponse
     {
+        $this->authorizeAssetUnit($asset);
         $image = $asset->images()->whereKey($imageId)->firstOrFail();
 
         Storage::disk('public')->delete($image->path);
@@ -553,12 +581,45 @@ class AssetController extends Controller
      */
     private function formOptions(): array
     {
+        $user = request()->user();
+
         return [
             'categories' => Category::orderBy('name')->get(['id', 'name']),
-            'units' => Unit::orderBy('name')->get(['id', 'name']),
+            'units' => $this->unitOptions($user),
+            'unit_locked' => $user->isUnitScoped(),
+            'locked_unit_id' => $user->isUnitScoped() ? $user->unit_id : null,
             'conditions' => AssetCondition::options(),
             'statuses' => AssetStatus::options(),
         ];
+    }
+
+    /**
+     * @return \Illuminate\Database\Eloquent\Collection<int, Unit>
+     */
+    private function unitOptions(User $user): \Illuminate\Database\Eloquent\Collection
+    {
+        return Unit::query()
+            ->when($user->isUnitScoped(), fn ($q) => $q->whereKey($user->unit_id))
+            ->orderBy('name')
+            ->get(['id', 'name']);
+    }
+
+    private function authorizeAssetUnit(Asset $asset): void
+    {
+        $user = request()->user();
+
+        abort_unless(! $user->isUnitScoped() || $asset->unit_id == $user->unit_id, 404);
+    }
+
+    private function authorizeUnitInput(Request $request): void
+    {
+        $user = $request->user();
+
+        abort_unless(
+            ! $user->isUnitScoped() || blank($request->input('unit_id')) || $request->input('unit_id') == $user->unit_id,
+            403,
+            'Anda hanya dapat menginput aset pada unit sendiri.',
+        );
     }
 
     /**

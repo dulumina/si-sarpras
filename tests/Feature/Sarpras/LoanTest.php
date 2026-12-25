@@ -6,6 +6,7 @@ use App\Enums\LoanStatus;
 use App\Models\ApprovalFlow;
 use App\Models\Asset;
 use App\Models\LoanRequest;
+use App\Models\Unit;
 use App\Models\User;
 
 function loanFlow(array $steps): ApprovalFlow
@@ -304,4 +305,71 @@ test('handover is blocked while an asset is under repair', function () {
 
     expect($loan->fresh()->status)->toBe(LoanStatus::Approved);
     expect($asset->fresh()->status)->toBe(AssetStatus::DalamPerbaikan);
+});
+
+test('kaprodi only sees and approves loans involving assets from their unit', function () {
+    $steps = [['role' => 'kaprodi', 'title' => 'Persetujuan Kaprodi']];
+    loanFlow($steps);
+
+    $ownUnit = Unit::factory()->create();
+    $otherUnit = Unit::factory()->create();
+    $kaprodi = roleUser('kaprodi', ['loan.view', 'loan.approve']);
+    $kaprodi->update(['unit_id' => $ownUnit->id]);
+
+    $ownLoan = LoanRequest::factory()->create(['approval_steps' => $steps]);
+    $ownLoan->items()->create(['asset_id' => Asset::factory()->create(['unit_id' => $ownUnit->id])->id]);
+    $otherLoan = LoanRequest::factory()->create(['approval_steps' => $steps]);
+    $otherLoan->items()->create(['asset_id' => Asset::factory()->create(['unit_id' => $otherUnit->id])->id]);
+
+    $this->actingAs($kaprodi)->get(route('loans.index'))
+        ->assertOk()
+        ->assertInertia(fn ($assert) => $assert->has('loans', 1)->where('loans.0.id', $ownLoan->id));
+
+    $this->actingAs($kaprodi)->get(route('loans.show', $otherLoan))->assertNotFound();
+    $this->actingAs($kaprodi)->post(route('loans.approve', $otherLoan))->assertNotFound();
+    expect($otherLoan->fresh()->status)->toBe(LoanStatus::Pending);
+
+    $this->actingAs($kaprodi)->post(route('loans.approve', $ownLoan))
+        ->assertRedirect(route('loans.show', $ownLoan));
+    expect($ownLoan->fresh()->status)->toBe(LoanStatus::Approved);
+});
+
+test('admin with a unit can still approve loans from any unit', function () {
+    $steps = [['role' => 'kaprodi', 'title' => 'Persetujuan Kaprodi']];
+    loanFlow($steps);
+
+    $ownUnit = Unit::factory()->create();
+    $otherUnit = Unit::factory()->create();
+    $admin = roleUser('admin', ['loan.view', 'loan.approve']);
+    $admin->update(['unit_id' => $ownUnit->id]);
+
+    $loan = LoanRequest::factory()->create(['approval_steps' => $steps]);
+    $loan->items()->create(['asset_id' => Asset::factory()->create(['unit_id' => $otherUnit->id])->id]);
+
+    $this->actingAs($admin)->post(route('loans.approve', $loan))
+        ->assertRedirect(route('loans.show', $loan));
+    expect($loan->fresh()->status)->toBe(LoanStatus::Approved);
+});
+
+test('unit-scoped borrower can view their own loan for assets of another unit', function () {
+    $steps = [['role' => 'kaprodi', 'title' => 'Persetujuan Kaprodi']];
+    loanFlow($steps);
+
+    $ownUnit = Unit::factory()->create();
+    $otherUnit = Unit::factory()->create();
+    $borrower = roleUser('pegawai', ['loan.view', 'loan.create']);
+    $borrower->update(['unit_id' => $ownUnit->id]);
+    $asset = Asset::factory()->create(['unit_id' => $otherUnit->id]);
+
+    $this->actingAs($borrower)->post(route('loans.store'), [
+        'purpose' => 'Rapat lintas unit',
+        'borrowed_at' => '2026-12-01 08:00',
+        'due_at' => '2026-12-03 08:00',
+        'asset_ids' => [$asset->id],
+    ])->assertRedirect();
+
+    $loan = LoanRequest::where('purpose', 'Rapat lintas unit')->firstOrFail();
+    $this->actingAs($borrower)->get(route('loans.show', $loan))
+        ->assertOk()
+        ->assertInertia(fn ($assert) => $assert->where('can_approve', false));
 });

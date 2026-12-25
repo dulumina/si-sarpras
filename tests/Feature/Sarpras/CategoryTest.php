@@ -22,8 +22,14 @@ test('categories index can be rendered', function () {
 
     $response->assertOk()->assertInertia(fn ($assert) => $assert
         ->component('sarpras/categories/index')
-        ->has('categories', 3)
+        ->has('categories', 7)
     );
+});
+
+test('asset category backlog is available by default', function () {
+    foreach (['Tanah', 'Bangunan', 'Peralatan', 'Perabot'] as $name) {
+        expect(Category::where('name', $name)->exists())->toBeTrue();
+    }
 });
 
 test('category can be created', function () {

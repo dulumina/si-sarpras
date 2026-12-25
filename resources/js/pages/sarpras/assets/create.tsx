@@ -15,6 +15,8 @@ interface Option {
 interface Props {
     categories: { id: number; name: string }[];
     units: { id: number; name: string }[];
+    unit_locked?: boolean;
+    locked_unit_id?: number | null;
     conditions: Option[];
     statuses: Option[];
 }
@@ -22,6 +24,8 @@ interface Props {
 export default function AssetCreate({
     categories,
     units,
+    unit_locked = false,
+    locked_unit_id = null,
     conditions,
     statuses,
 }: Props) {
@@ -30,7 +34,7 @@ export default function AssetCreate({
         inventory_code: '',
         name: '',
         category_id: null as number | null,
-        unit_id: null as number | null,
+        unit_id: (unit_locked ? locked_unit_id : null) as number | null,
         brand: '' as string | null,
         model: '' as string | null,
         serial_number: '' as string | null,
@@ -126,8 +130,9 @@ export default function AssetCreate({
                                     showSearch
                                     optionFilterProp="label"
                                     value={data.unit_id ?? undefined}
+                                    disabled={unit_locked}
                                     onChange={(value) =>
-                                        setData('location_id', value ?? null)
+                                        setData('unit_id', value ?? null)
                                     }
                                     options={units.map((l) => ({
                                         value: l.id,

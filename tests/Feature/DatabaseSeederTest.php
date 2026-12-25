@@ -9,7 +9,8 @@ test('database seeder populates master data and role users idempotently', functi
     $this->seed(DatabaseSeeder::class);
     $this->seed(DatabaseSeeder::class);
 
-    expect(Category::count())->toBe(3)
+    expect(Category::count())->toBe(7)
+        ->and(Category::whereIn('name', ['Tanah', 'Bangunan', 'Peralatan', 'Perabot'])->count())->toBe(4)
         ->and(Unit::count())->toBe(28)
         ->and(Asset::count())->toBe(14);
 
