@@ -48,7 +48,7 @@
 - [x] P6.2 (Backlog) Kategori aset `Tanah, Bangunan, Peralatan, Perabot` ditambahkan lewat data migration idempoten (berlaku juga di produksi).
 
 ## P7 - Penutup
-- [ ] P7.1 Update `PANDUAN_PENGGUNAAN.md` + screenshot terdampak.
+- [x] P7.1 Update `PANDUAN_PENGGUNAAN.md` + screenshot terdampak. _(juga dibuat `LAPORAN_REVISI_SI-SARPRAS.md` dengan perbandingan before/after)_
 - [x] P7.2 Test terdampak/regression (241 passed), `vendor/bin/pint --dirty --format agent`, `npm run build`.
 
 ## Catatan

@@ -13,7 +13,9 @@ Panduan ini menjelaskan cara memakai setiap fitur aplikasi dan hak akses tiap pe
 
 ## 1. Akses dan akun demo di Lokal
 
-Buka `http://127.0.0.1:8000/login` (sesuaikan dengan alamat deployment). Gunakan akun berikut:
+Buka `http://127.0.0.1:8000/login` (sesuaikan dengan alamat deployment). Login bisa memakai **email atau NIS/NIM**.
+
+**Akun demo (lokal):**
 
 | Email | Peran | Kata sandi |
 |---|---|---|
@@ -26,34 +28,46 @@ Buka `http://127.0.0.1:8000/login` (sesuaikan dengan alamat deployment). Gunakan
 
 Akun demo dibuat oleh `DemoDataSeeder` dan **tidak dibuat di lingkungan production**. Kata sandi `password` hanya untuk uji coba lokal.
 
+**Registrasi siswa/mahasiswa (mandiri):**
+- Buka tautan **Daftar siswa & mahasiswa** di halaman login.
+- Isi NIS/NIM, nama, kelas (opsional), email, dan no. HP (opsional).
+- Sistem membuat data siswa + akun login sekaligus dengan password awal default **`sarpras123$`**.
+- Akun hasil registrasi **menunggu aktivasi admin** di menu **Siswa & Mahasiswa**. Setelah diaktifkan, admin menyampaikan password awal ke mahasiswa secara langsung.
+- Saat login pertama, pengguna wajib mengganti password.
+
 ![Halaman login](public/images/panduan/01-login.jpg)
+![Halaman registrasi siswa/mahasiswa](public/images/panduan/41-register.jpg)
 
 ## 2. Hak akses tiap peran
 
-Keterangan: **L** = lihat, **T** = tambah, **U** = ubah, **H** = hapus/arsipkan, **S** = setujui/tolak, **P** = proses, **E** = ekspor, **—** = menu tidak tampil.
+Keterangan: **L** = lihat, **T** = tambah, **U** = ubah, **H** = hapus/arsipkan, **S** = setujui/tolak, **P** = proses, **E** = ekspor, **-** = menu tidak tampil.
 
-| Modul / menu | Superadmin | Admin | Pimpinan | Pegawai | Petugas teknis | Auditor |
-|---|---|---|---|---|---|---|
-| Dashboard | L | L | L | L | L | L |
-| Data Aset | L T U H | L T U H | L | L | L | L |
-| Kategori | L T U H | L T U H | L | L | — | L |
-| Unit | L T U H | L T U H | L | L | - | L |
-| Peminjaman | L T S | L T S | L S | L T | — | L |
-| Laporan Kerusakan | L T P | L T P | L | L T | L T P | L |
-| Jadwal Pemeliharaan | L T U H P | L T U H P | L | — | L P | L |
-| Pengadaan | L T S | L T S | L S | L T | — | L |
-| Penghapusan Aset | L T S | L T S | L S | L | — | L |
-| 4 menu Laporan + CSV | L E | L E | L E | — | — | L E |
-| Audit Log | L | L | — | — | — | L |
-| Alur Persetujuan | L U | L U | — | — | — | — |
-| User / Role / Permissions | L T U H | lihat catatan ↓ | — | — | — | L |
-| Notifikasi & Pengaturan | penuh | penuh | penuh | penuh | penuh | penuh |
+| Modul / menu | Superadmin | Admin | Pimpinan | Pegawai | Petugas teknis | Auditor | Mahasiswa |
+|---|---|---|---|---|---|---|---|
+| Dashboard | L | L | L | L | L | L | L |
+| Data Aset | L T U H | L T U H | L | L T U (unit sendiri) | L | L | L |
+| Kategori | L T U H | L T U H | L | L | - | L | - |
+| Unit | L T U H | L T U H | L | L | L | L | - |
+| Siswa & Mahasiswa | L T U H | L T U H | - | - | - | - | - |
+| Peminjaman | L T S | L T S | L S | L T | - | L | L T |
+| Laporan Kerusakan | L T P | L T P | L | L T | L T P | L | - |
+| Jadwal Pemeliharaan | L T U H P | L T U H P | L | - | L P | L | - |
+| Pengadaan | L T S | L T S | L S | L T | - | L | - |
+| Penghapusan Aset | L T S | L T S | L S | L | - | L | - |
+| 4 menu Laporan + CSV/Excel/PDF/Excel/PDF | L E | L E | L E | - | - | L E | - |
+| Audit Log | L | L | - | - | - | L | - |
+| Alur Persetujuan | L U | L U | - | - | - | - | - |
+| User / Role / Permissions | L T U H | sesuai permission | - | - | - | L | - |
+| Notifikasi & Pengaturan | penuh | penuh | penuh | penuh | penuh | penuh | penuh |
 
 Catatan penting:
 
-- Menu sidebar hanya menampilkan modul yang permission `*.view`-nya dimiliki pengguna. Grup yang tidak punya satu pun menu akan hilang.
-- Menu **Platform** hanya tampil untuk `superadmin@localhost`.
-- `auditor` hanya memiliki permission `*.view`, cocok untuk membaca data dan laporan tanpa mengubah apa pun.
+- Menu sidebar hanya menampilkan modul yang permission *.view*-nya dimiliki pengguna. Grup yang tidak punya satu pun menu akan hilang.
+- Menu **Platform** hanya tampil untuk superadmin@localhost.
+- auditor hanya memiliki permission *.view*, cocok untuk membaca data dan laporan tanpa mengubah apa pun.
+- **Mahasiswa/siswa** hanya dapat melihat aset dan mengajukan/melihat peminjaman; tidak melihat Unit, User/Role/Permission, atau menu admin.
+- **Pegawai** yang punya unit_id hanya mengelola aset unitnya sendiri.
+- **Kaprodi** (bila dipakai di alur persetujuan) bertindak sesuai unitnya; super-admin/admin tetap akses semua.
 - Notifikasi bisa dipakai semua pengguna yang sudah login; tidak memerlukan permission khusus.
 - Isi dashboard menyesuaikan permission. Panel sarpras dan ringkasan hanya tampil bila pengguna memiliki akses ke modul terkait dan datanya tersedia.
 
@@ -283,7 +297,7 @@ Setiap perpindahan status memiliki aktor berbeda. Tombol hanya muncul jika statu
 
 ### 5.2 Kategori dan unit
 
-Ketiganya mengikuti pola yang sama:
+Keduanya mengikuti pola yang sama:
 
 1. Buka menu **Kategori** atau **Unit**.
 2. Klik **Kategori Baru** / **Unit Baru**.
@@ -524,15 +538,38 @@ Halaman **Audit Log** bersifat read-only. Filter `Pengguna` (`Semua pengguna`), 
 
 ### 5.13 Pengaturan akun
 
-- **Profile Information**: ubah `Name` dan `Email Address`, lalu **Save Changes**. **Delete Account** meminta kata sandi konfirmasi. Jika email belum terverifikasi, tersedia tautan `Click here to resend the verification email.`
-- **Security settings**: ubah `Current Password`, `New Password`, `Confirm Password` → **Update Password**. Bagian `Two-Factor Authentication` menyediakan **Enable 2FA** / **Continue Setup**, **Disable 2FA**, **View**/**Hide recovery codes**, dan **Regenerate codes**.
-- **Appearance settings**: pilih `Light`, `Dark`, atau `System`, lalu warna `Indigo` sampai `Gold`. Perubahan langsung diterapkan.
+- **Profile Information**: ubah Name dan Email Address, lalu **Save Changes**. Jika email belum terverifikasi, tersedia tautan Click here to resend the verification email.
+- **Security settings**: ubah Current Password, New Password, Confirm Password -> **Update Password**. Bagian Two-Factor Authentication menyediakan **Enable 2FA** / **Continue Setup**, **Disable 2FA**, **View**/**Hide recovery codes**, dan **Regenerate codes**.
+- **Appearance settings**: pilih Light, Dark, atau System, lalu warna Indigo sampai Gold. Perubahan langsung diterapkan.
+- **Password pertama kali**: akun yang dibuat admin/import atau hasil registrasi mandiri memakai password awal default. Saat login pertama, pengguna diarahkan ke halaman ubah password sebelum bisa masuk ke dashboard.
 
-Menu pengaturan dibuka dari dropdown nama pengguna → **Settings**, berisi **Profile**, **Security**, dan **Appearance**.
+Menu pengaturan dibuka dari dropdown nama pengguna -> **Settings**, berisi **Profile**, **Security**, dan **Appearance**.
 
 ![Profil](public/images/panduan/33-pengaturan-profil.jpg)
 ![Keamanan](public/images/panduan/34-pengaturan-keamanan.jpg)
 ![Tampilan](public/images/panduan/35-pengaturan-tampilan.jpg)
+
+### 5.14 Siswa & Mahasiswa (kelola akun)
+
+Menu ini dipakai admin untuk mengelola data siswa/mahasiswa sekaligus akun loginnya.
+
+1. Buka **Siswa & Mahasiswa**.
+2. Klik **Tambah Data** untuk membuat data siswa + akun login otomatis. Email wajib diisi.
+3. Klik **Import CSV** untuk impor massal. Kolom wajib: student_number, 
+ame, email.
+4. Pada tabel, kolom **Akun Login** menunjukkan status akun (Aktif, Menunggu aktivasi, atau Belum ada).
+5. Dari menu aksi baris (ikon titik tiga):
+   - **Edit**: ubah data siswa.
+   - **Reset password**: kembalikan password ke default sarpras123$ dan paksa ganti password saat login berikutnya.
+   - **Aktifkan akun / Nonaktifkan akun**: mengizinkan atau memblokir login.
+   - **Hapus**: hapus data siswa dan akun login terkait.
+
+Catatan:
+- Password default tidak ditampilkan di sistem; admin menyampaikan ke mahasiswa secara langsung.
+- Akun hasil registrasi mandiri masuk sebagai **Menunggu aktivasi** sampai admin mengaktifkannya.
+- Pendaftaran mandiri mengirim notifikasi ke admin/super-admin (lonceng, dan email jika SMTP aktif).
+
+![Data Siswa & Mahasiswa](public/images/panduan/42-siswa-mahasiswa.jpg)
 
 ## 6. Troubleshooting
 
@@ -546,8 +583,13 @@ Menu pengaturan dibuka dari dropdown nama pengguna → **Settings**, berisi **Pr
 | Ikon tab masih Laravel | Periksa `public/favicon.ico` dan `public/apple-touch-icon.png` di server. Nilai `.env` hanya memengaruhi judul tab (`VITE_APP_NAME`), bukan ikon. |
 | Filter laporan tidak berubah | Klik tombol **Terapkan** setelah mengubah filter. |
 | Data tampilan kosong di dashboard | Panel hanya tampil bila pengguna memiliki permission dan datanya tersedia. |
+| Email notifikasi tidak terkirim | Pastikan SARPRAS_NOTIFY_EMAIL=true dan MAIL_* benar. Untuk Gmail wajib pakai **App Password** (bukan password akun biasa), lalu jalankan php artisan config:clear. |
+| Akun mahasiswa belum bisa login setelah daftar | Akun registrasi mandiri berstatus menunggu aktivasi. Admin harus mengaktifkan di menu **Siswa & Mahasiswa**. |
+| Login pertama diminta ganti password | Normal. Akun baru memakai password awal default sarpras123$; setelah aktif, pengguna wajib mengganti password saat login pertama. |
 
 ## Catatan Teknis
 
-- Zona waktu aplikasi diatur lewat `APP_TIMEZONE` di `.env` (contoh Palu/WITA: `Asia/Makassar`). Setelah mengubah timezone, jalankan `php artisan config:clear` jika perlu.
-- Notifikasi in-app (lonceng) selalu aktif. Email opsional: set `SARPRAS_NOTIFY_EMAIL=true` dan isi konfigurasi `MAIL_*` di `.env`.
+- Zona waktu aplikasi diatur lewat APP_TIMEZONE di .env (contoh Palu/WITA: Asia/Makassar). Setelah mengubah timezone, jalankan php artisan config:clear jika perlu.
+- Notifikasi in-app (lonceng) selalu aktif. Email opsional: set SARPRAS_NOTIFY_EMAIL=true dan isi konfigurasi MAIL_* di .env. Untuk Gmail gunakan App Password.
+- Password awal default akun siswa/mahasiswa: sarpras123$ (tidak ditampilkan di UI; admin menyampaikan langsung). Akun baru wajib ganti password saat login pertama.
+- Registrasi mandiri membuat akun berstatus menunggu aktivasi; admin mengaktifkan dari menu **Siswa & Mahasiswa**.
