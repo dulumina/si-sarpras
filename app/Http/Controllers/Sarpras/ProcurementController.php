@@ -19,6 +19,7 @@ use App\Notifications\Sarpras\ProcurementReceived;
 use App\Notifications\Sarpras\ProcurementRejected;
 use App\Notifications\Sarpras\ProcurementSubmitted;
 use App\Services\NotificationService;
+use App\Support\InventoryCode;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\Notification;
@@ -229,13 +230,7 @@ class ProcurementController extends Controller
             foreach ($procurement->items as $item) {
                 for ($sequence = 1; $sequence <= $item->quantity; $sequence++) {
                     Asset::create([
-                        'inventory_code' => sprintf(
-                            'INV-%s-P%d-%d-%d',
-                            now()->format('Ymd'),
-                            $procurement->id,
-                            $item->id,
-                            $sequence,
-                        ),
+                        'inventory_code' => InventoryCode::generate(),
                         'name' => $item->name,
                         'category_id' => $item->category_id,
                         'location_id' => $item->location_id,
