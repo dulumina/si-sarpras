@@ -155,8 +155,9 @@ test('student import requires valid header', function () {
     $file = UploadedFile::fake()->createWithContent('students.csv', $csv);
 
     $this->actingAs($user)->post(route('students.import'), ['file' => $file])
-        ->assertSessionHas('error');
+        ->assertRedirect();
 
+    expect(session('inertia.flash_data.toast.type'))->toBe('error');
     $this->assertDatabaseCount('students', 0);
 });
 

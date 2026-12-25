@@ -10,6 +10,7 @@ import {
 import { Link, router, usePage, usePoll } from '@inertiajs/react';
 import { Avatar, Breadcrumb, Dropdown, Input } from 'antd';
 import type { MenuProps } from 'antd';
+import { useEffect, useRef } from 'react';
 import { useAppearance } from '@/hooks/use-appearance';
 import { useInitials } from '@/hooks/use-initials';
 import { logout } from '@/routes';
@@ -31,6 +32,35 @@ export function AppSidebarHeader({ breadcrumbs = [], onMobileMenuClick }: AppSid
     usePoll(15000, { only: ['auth'] });
 
     const user = auth.user;
+    const unreadCount = user.unread_notifications_count ?? 0;
+    const prevUnread = useRef<number | null>(null);
+
+    useEffect(() => {
+        if (prevUnread.current === null) {
+            prevUnread.current = unreadCount;
+            return;
+        }
+        if (unreadCount > prevUnread.current) {
+            try {
+                const ctx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = 880;
+                gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.035, ctx.currentTime + 0.01);
+                gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.18);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.2);
+                osc.onended = () => void ctx.close();
+            } catch {
+                // shortcut: browser blocked audio; notification badge still updates
+            }
+        }
+        prevUnread.current = unreadCount;
+    }, [unreadCount]);
 
     const userMenuItems: MenuProps['items'] = [
         {

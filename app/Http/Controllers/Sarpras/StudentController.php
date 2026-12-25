@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Sarpras;
 use App\Http\Controllers\Controller;
 use App\Models\Student;
 use App\Models\User;
+use App\Notifications\Sarpras\StudentAccountActivated;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -75,12 +77,18 @@ class StudentController extends Controller
             'phone' => 'nullable|string|max:30',
         ]);
 
-        DB::transaction(function () use ($validated): void {
+        $student = DB::transaction(function () use ($validated): Student {
             $student = Student::create($validated);
             $this->createStudentAccount($student);
+
+            return $student;
         });
 
-        return redirect()->route('students.index')->with('success', 'Data siswa dan akun login berhasil dibuat. Akun aktif dengan password awal default (sampaikan ke mahasiswa secara langsung).');
+        $this->notifyStudentActivated($student);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Data siswa dan akun login berhasil dibuat. Akun aktif dengan password awal default (sampaikan ke mahasiswa secara langsung).']);
+
+        return redirect()->route('students.index');
     }
 
     /**
@@ -127,7 +135,9 @@ class StudentController extends Controller
             $this->createStudentAccount($student);
         }
 
-        return redirect()->route('students.index')->with('success', 'Data berhasil diperbarui.');
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Data berhasil diperbarui.']);
+
+        return redirect()->route('students.index');
     }
 
     /**
@@ -140,7 +150,9 @@ class StudentController extends Controller
             $student->delete();
         });
 
-        return redirect()->route('students.index')->with('success', 'Data berhasil dihapus.');
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Data berhasil dihapus.']);
+
+        return redirect()->route('students.index');
     }
 
     /**
@@ -151,7 +163,9 @@ class StudentController extends Controller
         $user = $student->user;
 
         if (! $user) {
-            return redirect()->back()->with('error', 'Siswa ini belum memiliki akun login.');
+            Inertia::flash('toast', ['type' => 'error', 'message' => 'Siswa ini belum memiliki akun login.']);
+
+            return redirect()->back();
         }
 
         $user->update([
@@ -159,7 +173,9 @@ class StudentController extends Controller
             'must_change_password' => true,
         ]);
 
-        return redirect()->back()->with('success', 'Password akun berhasil direset ke password awal default. Sampaikan ke mahasiswa secara langsung.');
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Password akun berhasil direset ke password awal default. Sampaikan ke mahasiswa secara langsung.']);
+
+        return redirect()->back();
     }
 
     /**
@@ -171,13 +187,22 @@ class StudentController extends Controller
 
         if (! $user) {
             $this->createStudentAccount($student);
+            $this->notifyStudentActivated($student);
 
-            return redirect()->back()->with('success', 'Akun login berhasil dibuat dan diaktifkan.');
+            Inertia::flash('toast', ['type' => 'success', 'message' => 'Akun login berhasil dibuat dan diaktifkan.']);
+
+            return redirect()->back();
         }
 
         $user->update(['is_active' => ! $user->is_active]);
 
-        return redirect()->back()->with('success', $user->is_active ? 'Akun berhasil diaktifkan.' : 'Akun berhasil dinonaktifkan.');
+        if ($user->is_active) {
+            $this->notifyStudentActivated($student);
+        }
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => $user->is_active ? 'Akun berhasil diaktifkan.' : 'Akun berhasil dinonaktifkan.']);
+
+        return redirect()->back();
     }
 
     /**
@@ -215,7 +240,9 @@ class StudentController extends Controller
         if (! $header) {
             fclose($handle);
 
-            return redirect()->back()->with('error', 'File CSV kosong.');
+            Inertia::flash('toast', ['type' => 'error', 'message' => 'File CSV kosong.']);
+
+            return redirect()->back();
         }
 
         $header = array_map(fn ($h) => strtolower(trim((string) $h)), $header);
@@ -224,7 +251,9 @@ class StudentController extends Controller
             if (! in_array($column, $header, true)) {
                 fclose($handle);
 
-                return redirect()->back()->with('error', "Kolom wajib '{$column}' tidak ditemukan di header CSV.");
+                Inertia::flash('toast', ['type' => 'error', 'message' => "Kolom wajib '{$column}' tidak ditemukan di header CSV."]);
+
+                return redirect()->back();
             }
         }
 
@@ -294,7 +323,9 @@ class StudentController extends Controller
             DB::rollBack();
             fclose($handle);
 
-            return redirect()->back()->with('error', 'Import gagal: '.$e->getMessage());
+            Inertia::flash('toast', ['type' => 'error', 'message' => 'Import gagal: '.$e->getMessage()]);
+
+            return redirect()->back();
         }
 
         fclose($handle);
@@ -304,7 +335,9 @@ class StudentController extends Controller
             $message .= ' '.implode(' ', array_slice($errors, 0, 3));
         }
 
-        return redirect()->route('students.index')->with('success', $message);
+        Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
+
+        return redirect()->route('students.index');
     }
 
     /**
@@ -325,5 +358,23 @@ class StudentController extends Controller
         $user->assignRole('mahasiswa');
 
         return $user;
+    }
+
+    /**
+     * Notify the student that their account is active.
+     */
+    private function notifyStudentActivated(Student $student): void
+    {
+        $user = $student->user;
+
+        if (! $user || ! $user->email) {
+            return;
+        }
+
+        try {
+            $user->notify(new StudentAccountActivated($user, $student));
+        } catch (\Throwable $e) {
+            Log::warning('Gagal mengirim notifikasi aktivasi akun siswa: '.$e->getMessage());
+        }
     }
 }
