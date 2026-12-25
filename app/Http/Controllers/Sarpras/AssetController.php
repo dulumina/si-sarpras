@@ -10,6 +10,7 @@ use App\Models\Category;
 use App\Models\MaintenanceReport;
 use App\Models\MaintenanceSchedule;
 use App\Models\Unit;
+use App\Support\InventoryCode;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -93,7 +94,15 @@ class AssetController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        if (! $request->filled('inventory_code')) {
+            $request->merge(['inventory_code' => null]);
+        }
+
         $validated = $request->validate($this->rules());
+
+        if (blank($validated['inventory_code'] ?? null)) {
+            $validated['inventory_code'] = InventoryCode::generate();
+        }
 
         Asset::create($validated);
 
@@ -518,8 +527,10 @@ class AssetController extends Controller
             ? 'unique:assets,inventory_code,'.$asset->id
             : 'unique:assets,inventory_code';
 
+        $codeRule = $asset ? 'required' : 'nullable';
+
         return [
-            'inventory_code' => 'required|string|max:255|'.$uniqueInventoryCode,
+            'inventory_code' => $codeRule.'|string|max:255|'.$uniqueInventoryCode,
             'name' => 'required|string|max:255',
             'category_id' => 'nullable|integer|exists:categories,id',
             'unit_id' => 'nullable|integer|exists:units,id',

@@ -26,9 +26,20 @@ abstract class SarprasNotification extends Notification
      */
     public function via(object $notifiable): array
     {
-        return config('sarpras.notify_email') && ! empty($notifiable->email)
-            ? ['database', 'mail']
-            : ['database'];
+        $channels = config('sarpras.notification_channels');
+
+        if ($channels === null) {
+            // Backward compat with previous config key.
+            return config('sarpras.notify_email') && ! empty($notifiable->email)
+                ? ['database', 'mail']
+                : ['database'];
+        }
+
+        if (is_string($channels)) {
+            $channels = array_filter(array_map('trim', explode(',', $channels)));
+        }
+
+        return array_values(array_unique($channels ?: ['database']));
     }
 
     /**

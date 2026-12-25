@@ -63,13 +63,12 @@ export default function AssetCreate({
                         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                             <Form.Item
                                 label="Kode Inventaris"
-                                required
                                 validateStatus={errors.inventory_code ? 'error' : ''}
-                                help={errors.inventory_code}
+                                help={errors.inventory_code ?? 'Kosongkan untuk dibuat otomatis (format bisa diatur di config sarpras).'}
                                 className="!mb-0"
                             >
                                 <Input
-                                    placeholder="mis. INV-00001"
+                                    placeholder="Otomatis, mis. INV-2026-0001"
                                     value={data.inventory_code}
                                     onChange={(e) =>
                                         setData('inventory_code', e.target.value)

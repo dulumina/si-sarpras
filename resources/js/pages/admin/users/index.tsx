@@ -1,4 +1,5 @@
 import {
+    CheckOutlined,
     DeleteOutlined,
     EditOutlined,
     MoreOutlined,
@@ -13,6 +14,7 @@ import {
     destroy,
     edit,
     index,
+    verify,
 } from '@/actions/App/Http/Controllers/Admin/UserController';
 import DataTable from '@/components/data-table';
 import PageHeader from '@/components/page-header';
@@ -24,6 +26,7 @@ interface User {
     email: string;
     roles: string[];
     unit: string | null;
+    is_active: boolean;
     created_at: string;
 }
 
@@ -77,6 +80,16 @@ export default function UserIndex({
             render: (unit: string | null) => unit ?? '-',
         },
         {
+            title: 'Status',
+            dataIndex: 'is_active',
+            key: 'is_active',
+            render: (isActive: boolean) => (
+                <Tag color={isActive ? 'green' : 'orange'}>
+                    {isActive ? 'Aktif' : 'Menunggu verifikasi'}
+                </Tag>
+            ),
+        },
+        {
             title: 'Created At',
             dataIndex: 'created_at',
             key: 'created_at',
@@ -87,6 +100,18 @@ export default function UserIndex({
             width: 60,
             render: (_, record) => {
                 const items: MenuProps['items'] = [
+                    ...(!record.is_active
+                        ? [
+                            {
+                                key: 'verify',
+                                icon: <CheckOutlined />,
+                                label: 'Verifikasi akun',
+                                onClick: () =>
+                                    router.post(verify(record.id).url),
+                            },
+                            { type: 'divider' as const },
+                        ]
+                        : []),
                     {
                         key: 'edit',
                         icon: <EditOutlined />,

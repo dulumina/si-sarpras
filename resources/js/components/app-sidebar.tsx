@@ -22,6 +22,7 @@ import {
     Trash2,
     UserCheck,
     Users,
+    GraduationCap,
     Waypoints,
     Wrench,
 } from 'lucide-react';
@@ -43,6 +44,7 @@ import {
     loans as reportLoansIndex,
     maintenance as reportMaintenanceIndex,
 } from '@/actions/App/Http/Controllers/Sarpras/ReportController';
+import { index as studentIndex } from '@/actions/App/Http/Controllers/Sarpras/StudentController';
 import { index as unitIndex } from '@/actions/App/Http/Controllers/Sarpras/UnitController';
 import AppLogoIcon from '@/components/app-logo-icon';
 import { useAppearance } from '@/hooks/use-appearance';
@@ -80,6 +82,7 @@ export function AppSidebar({
     );
     const canViewUnits = (user?.permissions ?? []).includes('unit.view');
     const canViewLoans = (user?.permissions ?? []).includes('loan.view');
+    const canViewStudents = (user?.permissions ?? []).includes('student.view');
     const canViewMaintenanceReports = (user?.permissions ?? []).includes(
         'maintenance-report.view',
     );
@@ -133,6 +136,13 @@ export function AppSidebar({
             return 'disposals';
         }
 
+        if (canViewUnits && isCurrentOrParentUrl(unitIndex().url)) {
+            return 'units';
+        }
+
+        if (canViewStudents && isCurrentOrParentUrl(studentIndex().url)) {
+            return 'students';
+        }
         if (isCurrentOrParentUrl(approvalFlowEdit().url)) {
             return 'approval-flow';
         }
@@ -283,7 +293,7 @@ export function AppSidebar({
                 },
             ].filter(Boolean) as MenuProps['items'],
         },
-        (canViewCategories || canViewUnits) && {
+        (canViewCategories || canViewUnits || canViewStudents) && {
             key: 'master-data-group',
             type: 'group',
             label: (
@@ -307,6 +317,15 @@ export function AppSidebar({
                     label: (
                         <Link href={unitIndex().url} prefetch>
                             Unit
+                        </Link>
+                    ),
+                },
+                canViewStudents && {
+                    key: 'students',
+                    icon: <GraduationCap size={16} />,
+                    label: (
+                        <Link href={studentIndex().url} prefetch>
+                            Siswa & Mahasiswa
                         </Link>
                     ),
                 },

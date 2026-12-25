@@ -99,6 +99,39 @@ test('inventory code must be unique', function () {
     ])->assertSessionHasErrors('inventory_code');
 });
 
+test('asset code is generated when omitted', function () {
+    $user = sarprasUser(['asset.create']);
+
+    config(['sarpras.inventory_code.prefix' => 'AST', 'sarpras.inventory_code.separator' => '-']);
+
+    $this->actingAs($user)->post(route('assets.store'), [
+        'inventory_code' => '',
+        'name' => 'Printer Epson',
+        'condition' => 'baik',
+        'status' => 'aktif',
+    ])->assertRedirect(route('assets.index'));
+
+    $asset = Asset::query()->where('name', 'Printer Epson')->firstOrFail();
+
+    expect($asset->inventory_code)->toStartWith('AST-'.now()->format('Y').'-');
+});
+
+test('generated asset code is unique across existing codes', function () {
+    $user = sarprasUser(['asset.create']);
+    $year = now()->format('Y');
+    Asset::factory()->create(['inventory_code' => "INV-{$year}-0001"]);
+
+    $this->actingAs($user)->post(route('assets.store'), [
+        'name' => 'Scanner',
+        'condition' => 'baik',
+        'status' => 'aktif',
+    ])->assertRedirect(route('assets.index'));
+
+    $asset = Asset::query()->where('name', 'Scanner')->firstOrFail();
+
+    expect($asset->inventory_code)->toBe("INV-{$year}-0002");
+});
+
 test('asset condition must be a valid enum value', function () {
     $user = sarprasUser(['asset.create']);
 

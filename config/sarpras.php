@@ -4,6 +4,36 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Inventory code
+    |--------------------------------------------------------------------------
+    |
+    | Format kode inventaris otomatis: {prefix}{separator}{tahun}{separator}{nomor}.
+    | Bisa disesuaikan lewat env. Pengguna tetap boleh mengisi kode manual.
+    |
+    */
+
+    'inventory_code' => [
+        'prefix' => env('SARPRAS_INVENTORY_CODE_PREFIX', 'INV'),
+        'separator' => env('SARPRAS_INVENTORY_CODE_SEPARATOR', '-'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Notification channels
+    |--------------------------------------------------------------------------
+    |
+    | Kanal notifikasi aplikasi. Default hanya database (in-app). Bisa diubah
+    | ke daftar dipisah koma, mis. "database,mail", bila kanal lain disiapkan.
+    |
+    */
+
+    'notification_channels' => array_values(array_filter(array_map(
+        'trim',
+        explode(',', (string) env('SARPRAS_NOTIFICATION_CHANNELS', 'database')),
+    ))),
+
+    /*
+    |--------------------------------------------------------------------------
     | Loan reminders
     |--------------------------------------------------------------------------
     |

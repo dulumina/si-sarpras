@@ -15,9 +15,9 @@ class DatabaseSeeder extends Seeder
     {
         // User::factory(10)->create();
 
-        $superadmin = User::firstOrCreate(
+        User::firstOrCreate(
             ['email' => 'superadmin@localhost'],
-            ['name' => 'Test User', 'password' => bcrypt('password'), 'email_verified_at' => now()],
+            ['name' => 'Super Admin', 'password' => bcrypt('password'), 'email_verified_at' => now()],
         );
 
         // call RoleAndPermissionSeeder

@@ -15,6 +15,7 @@ use App\Http\Controllers\Sarpras\MaintenanceReportController;
 use App\Http\Controllers\Sarpras\MaintenanceScheduleController;
 use App\Http\Controllers\Sarpras\ProcurementController;
 use App\Http\Controllers\Sarpras\ReportController;
+use App\Http\Controllers\Sarpras\StudentController;
 use App\Http\Controllers\Sarpras\UnitController;
 use Illuminate\Support\Facades\Route;
 
@@ -64,6 +65,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('assets/{asset}', 'destroy')->name('assets.destroy')->middleware('can:asset.delete');
         Route::post('assets/{asset}/images', 'storeImage')->name('assets.images.store')->middleware('can:asset.edit');
         Route::delete('assets/{asset}/images/{imageId}', 'destroyImage')->name('assets.images.destroy')->middleware('can:asset.edit');
+    });
+
+    // Sarpras: students
+    Route::controller(StudentController::class)->group(function () {
+        Route::get('students', 'index')->name('students.index')->middleware('can:student.view');
+        Route::get('students/create', 'create')->name('students.create')->middleware('can:student.create');
+        Route::post('students', 'store')->name('students.store')->middleware('can:student.create');
+        Route::get('students/import', 'importForm')->name('students.import.form')->middleware('can:student.create');
+        Route::post('students/import', 'importCsv')->name('students.import')->middleware('can:student.create');
+        Route::get('students/template', 'template')->name('students.template')->middleware('can:student.create');
+        Route::get('students/{student}/edit', 'edit')->name('students.edit')->middleware('can:student.edit');
+        Route::put('students/{student}', 'update')->name('students.update')->middleware('can:student.edit');
+        Route::delete('students/{student}', 'destroy')->name('students.destroy')->middleware('can:student.delete');
     });
 
     // Sarpras: loan requests
@@ -144,10 +158,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware('can:audit-log.view');
 });
 
-Route::middleware(['auth', 'verified', 'role:super-admin'])
+Route::middleware(['auth', 'verified', 'role:super-admin|admin'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
+        Route::post('users/{user}/verify', [UserController::class, 'verify'])->name('users.verify');
         Route::resource('users', UserController::class);
         Route::resource('roles', RoleController::class);
         Route::get('permissions/scan', [PermissionController::class, 'scan'])->name('permissions.scan');
