@@ -135,19 +135,4 @@ class UserController extends Controller
 
         return redirect()->route('admin.users.index')->with('success', 'User deleted successfully.');
     }
-
-    /**
-     * Activate a student / mahasiswa account after admin verification.
-     */
-    public function verify(User $user): RedirectResponse
-    {
-        if ($user->is_active || ! $user->student_id) {
-            return redirect()->back()->with('error', 'Akun ini tidak menunggu verifikasi.');
-        }
-
-        $user->update(['is_active' => true]);
-        $user->assignRole('mahasiswa');
-
-        return redirect()->route('admin.users.index')->with('success', 'Akun berhasil diverifikasi dan diaktifkan.');
-    }
 }

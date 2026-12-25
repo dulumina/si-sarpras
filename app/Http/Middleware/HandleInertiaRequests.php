@@ -49,6 +49,7 @@ class HandleInertiaRequests extends Middleware
                     'roles' => $user->getRoleNames(),
                     'permissions' => $user->getAllPermissions()->pluck('name'),
                     'can_access_admin' => $user->can('admin.access'),
+                    'must_change_password' => $user->must_change_password,
                     'notifications' => $user->notifications()->take(5)->get(),
                     'unread_notifications_count' => $user->unreadNotifications()->count(),
                 ] : null,

@@ -7,7 +7,7 @@ import {
     MoonOutlined,
     MenuOutlined,
 } from '@ant-design/icons';
-import { Link, router, usePage } from '@inertiajs/react';
+import { Link, router, usePage, usePoll } from '@inertiajs/react';
 import { Avatar, Breadcrumb, Dropdown, Input } from 'antd';
 import type { MenuProps } from 'antd';
 import { useAppearance } from '@/hooks/use-appearance';
@@ -27,6 +27,8 @@ export function AppSidebarHeader({ breadcrumbs = [], onMobileMenuClick }: AppSid
     const getInitials = useInitials();
     const { resolvedAppearance, updateAppearance } = useAppearance();
     const isDark = resolvedAppearance === 'dark';
+
+    usePoll(15000, { only: ['auth'] });
 
     const user = auth.user;
 

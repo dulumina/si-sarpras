@@ -1,11 +1,11 @@
 <?php
 
-use App\Models\ApprovalFlow;
-use App\Models\Asset;
-use App\Models\LoanRequest;
 use App\Models\Student;
 use App\Models\User;
+use App\Notifications\Sarpras\StudentSelfRegistered;
 use Database\Seeders\RoleAndPermissionSeeder;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
 
 beforeEach(function () {
     $this->seed(RoleAndPermissionSeeder::class);
@@ -17,137 +17,110 @@ test('registration screen can be rendered', function () {
     $response->assertOk();
 });
 
-test('student registration requires admin verification before login and loan request', function () {
-    $student = Student::factory()->create([
-        'student_number' => 'STD-00042',
-        'email' => 'budi@example.com',
-    ]);
+test('student registration creates student and pending account then notifies admins', function () {
+    Notification::fake();
+
+    $admin = User::factory()->create();
+    $admin->assignRole('admin');
+    $superAdmin = User::factory()->create();
+    $superAdmin->assignRole('super-admin');
 
     $response = $this->post(route('register.store'), [
-        'student_number' => 'std-00042',
-        'email' => 'BUDI@example.com',
-        'password' => 'password',
-        'password_confirmation' => 'password',
+        'student_number' => 'STD-00042',
+        'name' => 'Budi Santoso',
+        'class_name' => 'XII-A',
+        'email' => 'budi@example.com',
+        'phone' => '08123456789',
     ]);
 
     $this->assertGuest();
     $response->assertRedirect(route('login'))
         ->assertSessionHas('status');
 
-    $user = User::where('email', 'budi@example.com')->firstOrFail();
+    $student = Student::query()->where('student_number', 'STD-00042')->firstOrFail();
+    expect($student->name)->toBe('Budi Santoso')
+        ->and($student->email)->toBe('budi@example.com');
+
+    $user = User::query()->where('email', 'budi@example.com')->firstOrFail();
     expect($user->student_id)->toBe($student->id)
-        ->and($user->name)->toBe($student->name)
+        ->and($user->name)->toBe('Budi Santoso')
         ->and($user->is_active)->toBeFalse()
-        ->and($user->hasRole('mahasiswa'))->toBeFalse()
-        ->and($user->can('loan.create'))->toBeFalse();
+        ->and($user->must_change_password)->toBeTrue()
+        ->and($user->hasRole('mahasiswa'))->toBeTrue();
+
+    $this->assertTrue(Hash::check(User::DEFAULT_STUDENT_PASSWORD, $user->password));
 
     $this->post(route('login.store'), [
-        'email' => 'std-00042',
-        'password' => 'password',
+        'email' => 'budi@example.com',
+        'password' => User::DEFAULT_STUDENT_PASSWORD,
     ])->assertSessionHasErrors('email');
     $this->assertGuest();
 
-    $admin = User::factory()->create();
-    $admin->assignRole('admin');
+    Notification::assertSentTo($admin, StudentSelfRegistered::class, function (StudentSelfRegistered $notification) use ($student): bool {
+        return $notification->url === route('students.index', ['search' => $student->student_number]);
+    });
+    Notification::assertSentTo($superAdmin, StudentSelfRegistered::class);
+});
 
-    $this->actingAs($admin)
-        ->post(route('admin.users.verify', $user))
-        ->assertRedirect(route('admin.users.index'));
+test('registered student can login after activation then must change password', function () {
+    $this->post(route('register.store'), [
+        'student_number' => 'STD-00099',
+        'name' => 'Siswa Baru',
+        'email' => 'siswa@example.com',
+    ])->assertRedirect(route('login'));
 
-    $user->refresh();
-    expect($user->is_active)->toBeTrue()
-        ->and($user->hasRole('mahasiswa'))->toBeTrue()
-        ->and($user->can('loan.create'))->toBeTrue();
+    $student = Student::query()->where('student_number', 'STD-00099')->firstOrFail();
+    $user = $student->user;
+
+    $this->actingAs(sarprasUser(['student.edit']))
+        ->post(route('students.toggle-account', $student))
+        ->assertRedirect();
+
+    expect($user->fresh()->is_active)->toBeTrue();
 
     $this->post(route('logout'));
 
     $this->post(route('login.store'), [
-        'email' => 'std-00042',
-        'password' => 'password',
+        'email' => 'std-00099',
+        'password' => User::DEFAULT_STUDENT_PASSWORD,
     ])->assertRedirect(route('dashboard'));
     $this->assertAuthenticatedAs($user);
 
-    ApprovalFlow::firstOrCreate(['module' => 'loan'], [
-        'name' => 'Alur Persetujuan Peminjaman',
-        'steps' => [['role' => 'admin', 'title' => 'Verifikasi Admin']],
-        'is_active' => true,
-    ]);
-    $asset = Asset::factory()->create();
+    $this->get(route('dashboard'))
+        ->assertRedirect(route('security.edit'));
 
-    $this->post(route('loans.store'), [
-        'purpose' => 'Kegiatan praktikum',
-        'borrowed_at' => '2026-12-01 08:00',
-        'due_at' => '2026-12-03 08:00',
-        'asset_ids' => [$asset->id],
-        'room_ids' => [],
-    ])->assertRedirect(route('loans.show', LoanRequest::first()));
+    $this->put(route('user-password.update'), [
+        'current_password' => User::DEFAULT_STUDENT_PASSWORD,
+        'password' => 'password-baru-123',
+        'password_confirmation' => 'password-baru-123',
+    ])->assertRedirect();
 
-    expect(LoanRequest::first()->user_id)->toBe($user->id);
+    expect($user->fresh()->must_change_password)->toBeFalse();
+
+    $this->get(route('dashboard'))->assertOk();
 });
 
-test('non-admin cannot verify a pending student account', function () {
-    $student = Student::factory()->create();
-    $user = User::factory()->create(['student_id' => $student->id, 'is_active' => false]);
+test('registration rejects duplicate NIS/NIM or email', function () {
+    $student = Student::factory()->create(['student_number' => 'STD-00042', 'email' => 'budi@example.com']);
 
-    $this->actingAs(User::factory()->create())
-        ->post(route('admin.users.verify', $user))
-        ->assertForbidden();
-
-    expect($user->fresh()->is_active)->toBeFalse();
-});
-
-test('admin cannot verify an account without student data', function () {
-    $admin = User::factory()->create();
-    $admin->assignRole('admin');
-    $user = User::factory()->create(['is_active' => false]);
-
-    $this->actingAs($admin)
-        ->post(route('admin.users.verify', $user))
-        ->assertSessionHas('error');
-
-    expect($user->fresh()->is_active)->toBeFalse();
-});
-
-test('registration rejects unknown NIS/NIM', function () {
-    $response = $this->post(route('register.store'), [
-        'student_number' => 'STD-99999',
-        'email' => 'unknown@example.com',
-        'password' => 'password',
-        'password_confirmation' => 'password',
-    ]);
-
-    $response->assertSessionHasErrors('student_number');
-    $this->assertGuest();
-});
-
-test('registration rejects duplicate NIS/NIM', function () {
-    $student = Student::factory()->create(['student_number' => 'STD-00042']);
-    User::factory()->create(['student_id' => $student->id]);
-
-    $response = $this->post(route('register.store'), [
+    $this->post(route('register.store'), [
         'student_number' => 'STD-00042',
-        'email' => 'other@example.com',
-        'password' => 'password',
-        'password_confirmation' => 'password',
-    ]);
-
-    $response->assertSessionHasErrors('student_number');
-    $this->assertGuest();
-});
-
-test('registration requires matching email when student has one', function () {
-    Student::factory()->create([
-        'student_number' => 'STD-00042',
-        'email' => 'budi@example.com',
-    ]);
-
-    $response = $this->post(route('register.store'), [
-        'student_number' => 'STD-00042',
+        'name' => 'Lain',
         'email' => 'lain@example.com',
-        'password' => 'password',
-        'password_confirmation' => 'password',
-    ]);
+    ])->assertSessionHasErrors('student_number');
 
-    $response->assertSessionHasErrors('email');
+    $this->post(route('register.store'), [
+        'student_number' => 'STD-00043',
+        'name' => 'Lain',
+        'email' => 'budi@example.com',
+    ])->assertSessionHasErrors('email');
+
+    $this->assertGuest();
+});
+
+test('registration requires student data and email', function () {
+    $this->post(route('register.store'), [])
+        ->assertSessionHasErrors(['student_number', 'name', 'email']);
+
     $this->assertGuest();
 });

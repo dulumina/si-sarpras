@@ -39,7 +39,7 @@
 - [x] P4.2 (R6) Notifikasi email opsional (config), channel database tetap ada. _(`SARPRAS_NOTIFY_EMAIL` default false; `toMail()` generik di `SarprasNotification`)_
 
 ## P5 - Unit/approval lanjutan (setelah D4) — disimpan untuk teman (beri opsi sebelum proses)
-- [x] P5.1 (R13) Role `mahasiswa` + matriks permission (opsi A: lihat aset/unit, ajukan pinjam), register NIS/NIM + verifikasi admin, demo seeder & test. _(dari merge `main`; permission lama `location.view`/`room.view` disesuaikan ke `unit.view`; akun demo `mahasiswa@localhost` / `password`)_
+- [x] P5.1 (R13) Role `mahasiswa` + matriks permission (opsi A: lihat aset, ajukan pinjam; tanpa akses Unit), akun otomatis saat admin tambah/import siswa (email wajib, password default `sarpras123$`, langsung aktif, wajib ganti password login pertama), registrasi mandiri buat data siswa+akun sekaligus (menunggu aktivasi admin di menu Siswa & Mahasiswa, notif email/db ke admin & super-admin), kelola akun (reset password/aktifkan-nonaktifkan) dari menu Siswa & Mahasiswa, demo seeder & test. _(alur verifikasi NIS lama diganti; akun demo mahasiswa lama dihapus)_
 - [x] P5.2 (R7/R14/R16) Role/scope `kaprodi` terikat unit (opsi B: approve + kelola aset unitnya); daftar/detail/kelola aset & peminjaman dibatasi ke unit aset, notifikasi langkah `kaprodi` hanya ke kaprodi unit terkait; `super-admin`/`admin` tetap akses semua.
 - [x] P5.3 (R3) Pegawai hanya input/kelola aset unit sendiri (opsi B) + permission `asset.create`/`asset.edit`; form Unit dikunci ke unit pengguna, import aset unit lain ditolak.
 
@@ -49,7 +49,7 @@
 
 ## P7 - Penutup
 - [ ] P7.1 Update `PANDUAN_PENGGUNAAN.md` + screenshot terdampak.
-- [x] P7.2 Test terdampak/regression (240 passed), `vendor/bin/pint --dirty --format agent`, `npm run build`.
+- [x] P7.2 Test terdampak/regression (241 passed), `vendor/bin/pint --dirty --format agent`, `npm run build`.
 
 ## Catatan
 - Sumber: `doc/REVISI SISTEM SARPTAS.docx`, `doc/Aset dan unit STIFA.xlsx`.

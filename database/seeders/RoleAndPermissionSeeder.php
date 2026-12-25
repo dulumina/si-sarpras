@@ -118,10 +118,10 @@ class RoleAndPermissionSeeder extends Seeder
             'procurement.view', 'procurement.create', 'disposal.view',
         ]);
 
-        // Mahasiswa/i: ajukan peminjaman/pengembalian sarpras.
+        // Mahasiswa/i: lihat aset, ajukan peminjaman/pengembalian sarpras.
         $mahasiswaRole = Role::firstOrCreate(['name' => 'mahasiswa']);
-        $mahasiswaRole->givePermissionTo([
-            'asset.view', 'unit.view',
+        $mahasiswaRole->syncPermissions([
+            'asset.view',
             'loan.view', 'loan.create',
         ]);
 

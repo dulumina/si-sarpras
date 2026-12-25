@@ -1,5 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
-import { App, Button, Form, Input } from 'antd';
+import { Alert, App, Button, Form, Input } from 'antd';
 import {
     index,
     store,
@@ -19,7 +19,7 @@ export default function StudentCreate() {
 
     const onFinish = () => {
         post(store().url, {
-            onSuccess: () => message.success('Data berhasil dibuat'),
+            onSuccess: () => message.success('Data siswa dan akun login berhasil dibuat.'),
         });
     };
 
@@ -29,11 +29,19 @@ export default function StudentCreate() {
             <PageHeader
                 eyebrow="Sarana Prasarana / Siswa & Mahasiswa"
                 title="Tambah Data"
-                description="Tambahkan data siswa/mahasiswa untuk keperluan peminjaman."
+                description="Tambahkan data siswa/mahasiswa. Akun login dibuat otomatis."
             />
 
             <Form layout="vertical" onFinish={onFinish}>
                 <Panel title="Data siswa/mahasiswa">
+                    <div className="mb-6">
+                        <Alert
+                            type="info"
+                            showIcon
+                            message="Akun login otomatis dibuat"
+                            description="Email wajib diisi sebagai username login. Akun langsung aktif dengan password awal default; sampaikan password ke mahasiswa secara langsung dan minta ganti saat login pertama."
+                        />
+                    </div>
                     <div className="grid gap-6 sm:grid-cols-2">
                         <Form.Item
                             label="NIS / Nomor Induk"
@@ -78,12 +86,14 @@ export default function StudentCreate() {
                         </Form.Item>
                         <Form.Item
                             label="Email"
+                            required
                             validateStatus={errors.email ? 'error' : ''}
                             help={errors.email}
                             className="!mb-0"
                         >
                             <Input
-                                placeholder="opsional"
+                                type="email"
+                                placeholder="email@contoh.com"
                                 value={data.email}
                                 onChange={(e) => setData('email', e.target.value)}
                                 size="large"

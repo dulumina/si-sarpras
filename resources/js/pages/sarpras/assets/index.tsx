@@ -6,7 +6,7 @@
     MoreOutlined,
     ScanOutlined,
 } from '@ant-design/icons';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Button, Dropdown, Input, Modal, Select, Tag } from 'antd';
 import type { MenuProps } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
@@ -112,6 +112,11 @@ export default function AssetIndex({
     const [importOpen, setImportOpen] = useState(false);
     const [importFile, setImportFile] = useState<File | null>(null);
     const [importing, setImporting] = useState(false);
+    const { auth } = usePage<{ auth: { user: { permissions: string[] } } }>().props;
+    const permissions = auth.user.permissions;
+    const canCreate = permissions.includes('asset.create');
+    const canEdit = permissions.includes('asset.edit');
+    const canDelete = permissions.includes('asset.delete');
 
     const supportsCamera =
         typeof window !== 'undefined' && !!navigator.mediaDevices?.getUserMedia;
@@ -269,29 +274,37 @@ export default function AssetIndex({
                         label: 'Detail',
                         onClick: () => router.get(show(record.id).url),
                     },
-                    {
-                        key: 'edit',
-                        icon: <EditOutlined />,
-                        label: 'Edit',
-                        onClick: () => router.get(edit(record.id).url),
-                    },
-                    { type: 'divider' },
-                    {
-                        key: 'delete',
-                        icon: <DeleteOutlined />,
-                        label: 'Arsipkan',
-                        danger: true,
-                        onClick: () =>
-                            Modal.confirm({
-                                title: 'Arsipkan aset',
-                                content: `Yakin ingin mengarsipkan "${record.name}"? Aset tetap tersimpan dalam histori dan dapat dipulihkan.`,
-                                okText: 'Ya',
-                                cancelText: 'Batal',
-                                okType: 'danger',
-                                onOk: () =>
-                                    router.delete(destroy(record.id).url),
-                            }),
-                    },
+                    ...(canEdit
+                        ? [
+                            {
+                                key: 'edit',
+                                icon: <EditOutlined />,
+                                label: 'Edit',
+                                onClick: () => router.get(edit(record.id).url),
+                            },
+                        ]
+                        : []),
+                    ...(canDelete
+                        ? [
+                            { type: 'divider' as const },
+                            {
+                                key: 'delete',
+                                icon: <DeleteOutlined />,
+                                label: 'Arsipkan',
+                                danger: true,
+                                onClick: () =>
+                                    Modal.confirm({
+                                        title: 'Arsipkan aset',
+                                        content: `Yakin ingin mengarsipkan "${record.name}"? Aset tetap tersimpan dalam histori dan dapat dipulihkan.`,
+                                        okText: 'Ya',
+                                        cancelText: 'Batal',
+                                        okType: 'danger',
+                                        onOk: () =>
+                                            router.delete(destroy(record.id).url),
+                                    }),
+                            },
+                        ]
+                        : []),
                 ];
 
                 return (
@@ -339,24 +352,28 @@ export default function AssetIndex({
                         >
                             Scan Kode
                         </Button>
-                        <Button
-                            size="large"
-                            onClick={() => {
-                                setImportFile(null);
-                                setImportOpen(true);
-                            }}
-                        >
-                            Impor Aset
-                        </Button>
-                        <Link href={create().url}>
-                            <Button
-                                type="primary"
-                                icon={<AppstoreOutlined />}
-                                size="large"
-                            >
-                                Aset Baru
-                            </Button>
-                        </Link>
+                        {canCreate && (
+                            <>
+                                <Button
+                                    size="large"
+                                    onClick={() => {
+                                        setImportFile(null);
+                                        setImportOpen(true);
+                                    }}
+                                >
+                                    Impor Aset
+                                </Button>
+                                <Link href={create().url}>
+                                    <Button
+                                        type="primary"
+                                        icon={<AppstoreOutlined />}
+                                        size="large"
+                                    >
+                                        Aset Baru
+                                    </Button>
+                                </Link>
+                            </>
+                        )}
                     </div>
                 }
             />
@@ -468,7 +485,7 @@ export default function AssetIndex({
                             label: c.name,
                         }))}
                     />
-                    <Select
+                    {permissions.includes('unit.view') && <Select
                         placeholder="Unit"
                         allowClear
                         className="w-full"
@@ -488,7 +505,7 @@ export default function AssetIndex({
                             value: l.id,
                             label: l.name,
                         }))}
-                    />
+                    />}
                     <Select
                         placeholder="Kondisi"
                         allowClear

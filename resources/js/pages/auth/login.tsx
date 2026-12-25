@@ -94,7 +94,7 @@ export default function Login({ status, canResetPassword, canRegister }: Props) 
                             <div className="text-center text-sm text-muted-foreground">
                                 Siswa & Mahasiswa belum punya akun?{' '}
                                 <TextLink href={register()} tabIndex={6}>
-                                    Daftar dengan NIS/NIM
+                                    Daftar siswa &amp; mahasiswa
                                 </TextLink>
                             </div>
                         )}

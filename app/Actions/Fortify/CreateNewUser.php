@@ -2,64 +2,69 @@
 
 namespace App\Actions\Fortify;
 
-use App\Concerns\PasswordValidationRules;
-use App\Concerns\ProfileValidationRules;
 use App\Models\Student;
 use App\Models\User;
-use Closure;
+use App\Notifications\Sarpras\StudentSelfRegistered;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
 
 class CreateNewUser implements CreatesNewUsers
 {
-    use PasswordValidationRules, ProfileValidationRules;
-
     /**
-     * Validate and create a newly registered student / mahasiswa user.
+     * Validate and create a newly registered student / mahasiswa account.
      *
      * @param  array<string, string>  $input
      */
     public function create(array $input): User
     {
-        $number = Str::lower(trim((string) ($input['student_number'] ?? '')));
-        $student = $number === ''
-            ? null
-            : Student::query()->whereRaw('LOWER(student_number) = ?', [$number])->first();
-
         Validator::make($input, [
-            'student_number' => [
-                'required', 'string', 'max:50',
-                function (string $attribute, mixed $value, Closure $fail) use ($student): void {
-                    if (! $student) {
-                        $fail('NIS/NIM tidak ditemukan pada data siswa & mahasiswa.');
-
-                        return;
-                    }
-
-                    if (User::query()->where('student_id', $student->id)->exists()) {
-                        $fail('Akun untuk NIS/NIM ini sudah terdaftar.');
-                    }
-                },
-            ],
-            'email' => [
-                ...$this->emailRules(),
-                function (string $attribute, mixed $value, Closure $fail) use ($student): void {
-                    if ($student?->email && Str::lower($student->email) !== Str::lower((string) $value)) {
-                        $fail('Email harus sesuai dengan data siswa & mahasiswa.');
-                    }
-                },
-            ],
-            'password' => $this->passwordRules(),
+            'student_number' => ['required', 'string', 'max:50', Rule::unique('students', 'student_number')],
+            'name' => ['required', 'string', 'max:255'],
+            'class_name' => ['nullable', 'string', 'max:100'],
+            'email' => ['required', 'string', 'email', 'max:255', Rule::unique('students', 'email'), Rule::unique('users', 'email')],
+            'phone' => ['nullable', 'string', 'max:30'],
         ])->validate();
 
-        return User::create([
-            'name' => $student->name,
-            'email' => $input['email'],
-            'password' => $input['password'],
-            'student_id' => $student->id,
-            'email_verified_at' => now(),
-            'is_active' => false,
-        ]);
+        $user = DB::transaction(function () use ($input): User {
+            $student = Student::create([
+                'student_number' => trim((string) $input['student_number']),
+                'name' => trim((string) $input['name']),
+                'class_name' => ($input['class_name'] ?? null) ?: null,
+                'email' => trim((string) $input['email']),
+                'phone' => ($input['phone'] ?? null) ?: null,
+                'is_active' => true,
+            ]);
+
+            $user = User::create([
+                'name' => $student->name,
+                'email' => $student->email,
+                'password' => User::DEFAULT_STUDENT_PASSWORD,
+                'student_id' => $student->id,
+                'email_verified_at' => now(),
+                'is_active' => false,
+                'must_change_password' => true,
+            ]);
+
+            $user->assignRole('mahasiswa');
+
+            return $user;
+        });
+
+        $admins = User::query()
+            ->whereHas('roles', fn ($query) => $query->whereIn('name', ['admin', 'super-admin']))
+            ->get();
+
+        foreach ($admins as $admin) {
+            try {
+                $admin->notify(new StudentSelfRegistered($user, $user->student));
+            } catch (\Throwable $e) {
+                Log::warning('Gagal mengirim notifikasi pendaftaran mahasiswa: '.$e->getMessage());
+            }
+        }
+
+        return $user;
     }
 }

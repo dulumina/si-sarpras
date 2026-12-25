@@ -77,6 +77,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('students/template', 'template')->name('students.template')->middleware('can:student.create');
         Route::get('students/{student}/edit', 'edit')->name('students.edit')->middleware('can:student.edit');
         Route::put('students/{student}', 'update')->name('students.update')->middleware('can:student.edit');
+        Route::post('students/{student}/reset-password', 'resetAccountPassword')->name('students.reset-password')->middleware('can:student.edit');
+        Route::post('students/{student}/toggle-account', 'toggleAccount')->name('students.toggle-account')->middleware('can:student.edit');
         Route::delete('students/{student}', 'destroy')->name('students.destroy')->middleware('can:student.delete');
     });
 
@@ -162,7 +164,6 @@ Route::middleware(['auth', 'verified', 'role:super-admin|admin'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
-        Route::post('users/{user}/verify', [UserController::class, 'verify'])->name('users.verify');
         Route::resource('users', UserController::class);
         Route::resource('roles', RoleController::class);
         Route::get('permissions/scan', [PermissionController::class, 'scan'])->name('permissions.scan');

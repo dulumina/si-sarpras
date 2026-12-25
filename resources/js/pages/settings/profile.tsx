@@ -2,7 +2,6 @@ import { UserOutlined, MailOutlined, SaveOutlined } from '@ant-design/icons';
 import { Head, Link, usePage, useForm } from '@inertiajs/react';
 import { App, Button, Form, Input, Typography, Alert, Space, Tag } from 'antd';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
-import DeleteUser from '@/components/delete-user';
 import { edit } from '@/routes/profile';
 import { send } from '@/routes/verification';
 
@@ -165,9 +164,6 @@ export default function Profile({
                     </div>
                 </div>
 
-                <div className="pt-8 border-t border-gray-100">
-                    <DeleteUser />
-                </div>
             </div>
         </>
     );

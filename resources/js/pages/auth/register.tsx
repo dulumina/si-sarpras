@@ -1,6 +1,5 @@
 import { Form, Head } from '@inertiajs/react';
 import InputError from '@/components/input-error';
-import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,7 +14,6 @@ export default function Register() {
             <Head title="Register" />
             <Form
                 {...store.form()}
-                resetOnSuccess={['password', 'password_confirmation']}
                 disableWhileProcessing
                 className="flex flex-col gap-6"
             >
@@ -23,7 +21,7 @@ export default function Register() {
                     <>
                         <div className="grid gap-6">
                             <div className="grid gap-2">
-                                <Label htmlFor="student_number">NIS / NIM</Label>
+                                <Label htmlFor="student_number">NIS / NIM <span className="text-destructive">*</span></Label>
                                 <Input
                                     id="student_number"
                                     type="text"
@@ -31,21 +29,43 @@ export default function Register() {
                                     autoFocus
                                     tabIndex={1}
                                     name="student_number"
-                                    placeholder="Masukkan NIS/NIM sesuai data siswa & mahasiswa"
+                                    placeholder="Masukkan NIS/NIM"
                                 />
-                                <InputError
-                                    message={errors.student_number}
-                                    className="mt-2"
-                                />
+                                <InputError message={errors.student_number} className="mt-2" />
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="email">Email address</Label>
+                                <Label htmlFor="name">Nama lengkap <span className="text-destructive">*</span></Label>
+                                <Input
+                                    id="name"
+                                    type="text"
+                                    required
+                                    tabIndex={2}
+                                    name="name"
+                                    placeholder="Nama lengkap"
+                                />
+                                <InputError message={errors.name} />
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="class_name">Kelas / Program Studi <span className="text-muted-foreground">(opsional)</span></Label>
+                                <Input
+                                    id="class_name"
+                                    type="text"
+                                    tabIndex={3}
+                                    name="class_name"
+                                    placeholder="Opsional"
+                                />
+                                <InputError message={errors.class_name} />
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="email">Email <span className="text-destructive">*</span></Label>
                                 <Input
                                     id="email"
                                     type="email"
                                     required
-                                    tabIndex={2}
+                                    tabIndex={4}
                                     autoComplete="email"
                                     name="email"
                                     placeholder="email@example.com"
@@ -54,49 +74,30 @@ export default function Register() {
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="password">Password</Label>
-                                <PasswordInput
-                                    id="password"
-                                    required
-                                    tabIndex={3}
-                                    autoComplete="new-password"
-                                    name="password"
-                                    placeholder="Password"
+                                <Label htmlFor="phone">No. HP <span className="text-muted-foreground">(opsional)</span></Label>
+                                <Input
+                                    id="phone"
+                                    type="text"
+                                    tabIndex={5}
+                                    name="phone"
+                                    placeholder="Opsional"
                                 />
-                                <InputError message={errors.password} />
+                                <InputError message={errors.phone} />
                             </div>
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="password_confirmation">
-                                    Confirm password
-                                </Label>
-                                <PasswordInput
-                                    id="password_confirmation"
-                                    required
-                                    tabIndex={4}
-                                    autoComplete="new-password"
-                                    name="password_confirmation"
-                                    placeholder="Confirm password"
-                                />
-                                <InputError
-                                    message={errors.password_confirmation}
-                                />
-                            </div>
+                            <p className="text-sm text-muted-foreground">
+                                Akun menunggu aktivasi admin di menu Siswa &amp; Mahasiswa. Setelah aktif, hubungi admin untuk mendapatkan password awal, lalu ganti password saat login pertama.
+                            </p>
 
-                            <Button
-                                type="submit"
-                                className="mt-2 w-full"
-                                tabIndex={5}
-                                data-test="register-user-button"
-                            >
+                            <Button type="submit" className="mt-2 w-full" tabIndex={6} data-test="register-user-button">
                                 {processing && <Spinner />}
-                                Create account
+                                Buat akun
                             </Button>
                         </div>
 
                         <div className="text-center text-sm text-muted-foreground">
-                            Already have an account?{' '}
-                            <TextLink href={login()} tabIndex={6}>
+                            Sudah punya akun?{' '}
+                            <TextLink href={login()} tabIndex={7}>
                                 Log in
                             </TextLink>
                         </div>
@@ -109,5 +110,5 @@ export default function Register() {
 
 Register.layout = {
     title: 'Daftar Siswa & Mahasiswa',
-    description: 'Daftar dengan NIS/NIM yang sudah tercatat. Akun aktif setelah diverifikasi admin untuk mengajukan peminjaman sarpras.',
+    description: 'Isi data untuk membuat akun peminjaman sarpras. Email wajib sebagai username login.',
 };

@@ -19,7 +19,7 @@ class StudentFactory extends Factory
             'student_number' => fake()->unique()->numerify('STD-#####'),
             'name' => fake()->name(),
             'class_name' => fake()->randomElement(['X-A', 'X-B', 'XI-A', 'XI-B', 'XII-A']),
-            'email' => fake()->optional()->safeEmail(),
+            'email' => fake()->unique()->safeEmail(),
             'phone' => fake()->optional()->numerify('08##########'),
             'is_active' => true,
         ];

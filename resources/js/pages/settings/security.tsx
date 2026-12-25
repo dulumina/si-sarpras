@@ -1,5 +1,5 @@
 import { LockOutlined, SafetyOutlined, SaveOutlined } from '@ant-design/icons';
-import { Head, useForm } from '@inertiajs/react';
+import { Head, useForm, usePage } from '@inertiajs/react';
 import { App, Button, Form, Input, Typography, Alert, Space } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
@@ -23,6 +23,7 @@ export default function Security({
     twoFactorEnabled = false,
 }: Props) {
     const { message } = App.useApp();
+    const { auth } = usePage<{ auth: { user?: { must_change_password?: boolean } } }>().props;
     const {
         qrCodeSvg,
         hasSetupData,
@@ -66,6 +67,14 @@ export default function Security({
             <Head title="Security settings" />
 
             <div className="space-y-12">
+                {auth.user?.must_change_password && (
+                    <Alert
+                        type="warning"
+                        showIcon
+                        message="Ganti password Anda"
+                        description="Akun ini menggunakan password awal dari admin. Silakan ganti password sebelum melanjutkan."
+                    />
+                )}
                 <section>
                     <div className="mb-6">
                         <Title level={4}>Update Password</Title>

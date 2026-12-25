@@ -51,7 +51,7 @@ export default function StudentImport() {
                         type="info"
                         showIcon
                         message="Format kolom"
-                        description="Header wajib: student_number, name. Opsional: class_name, email, phone. Baris dengan NIS yang sama akan diperbarui (upsert)."
+                        description="Header wajib: student_number, name, email. Opsional: class_name, phone. Baris dengan NIS yang sama akan diperbarui. Akun login otomatis dibuat/aktif dengan password awal default (admin sampaikan ke mahasiswa secara langsung)."
                     />
                     <Form layout="vertical" onFinish={onFinish}>
                         <Form.Item

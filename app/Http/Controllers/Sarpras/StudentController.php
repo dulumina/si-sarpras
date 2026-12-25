@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Sarpras;
 
 use App\Http\Controllers\Controller;
 use App\Models\Student;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -23,6 +24,7 @@ class StudentController extends Controller
         $perPage = (int) $request->get('perPage', 10);
 
         $students = Student::query()
+            ->with('user:id,student_id,is_active')
             ->when($search, fn ($q) => $q->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
                     ->orWhere('student_number', 'like', "%{$search}%")
@@ -39,6 +41,7 @@ class StudentController extends Controller
                 'email' => $student->email,
                 'phone' => $student->phone,
                 'is_active' => $student->is_active,
+                'account_active' => $student->user?->is_active,
                 'created_at' => $student->created_at->format('Y-m-d H:i:s'),
             ]);
 
@@ -60,7 +63,7 @@ class StudentController extends Controller
     }
 
     /**
-     * Store a newly created student.
+     * Store a newly created student and its login account.
      */
     public function store(Request $request): RedirectResponse
     {
@@ -68,13 +71,16 @@ class StudentController extends Controller
             'student_number' => 'required|string|max:50|unique:students,student_number',
             'name' => 'required|string|max:255',
             'class_name' => 'nullable|string|max:100',
-            'email' => 'nullable|email|max:255',
+            'email' => 'required|email|max:255|unique:students,email|unique:users,email',
             'phone' => 'nullable|string|max:30',
         ]);
 
-        Student::create($validated);
+        DB::transaction(function () use ($validated): void {
+            $student = Student::create($validated);
+            $this->createStudentAccount($student);
+        });
 
-        return redirect()->route('students.index')->with('success', 'Data berhasil dibuat.');
+        return redirect()->route('students.index')->with('success', 'Data siswa dan akun login berhasil dibuat. Akun aktif dengan password awal default (sampaikan ke mahasiswa secara langsung).');
     }
 
     /**
@@ -104,24 +110,74 @@ class StudentController extends Controller
             'student_number' => ['required', 'string', 'max:50', Rule::unique('students', 'student_number')->ignore($student->id)],
             'name' => 'required|string|max:255',
             'class_name' => 'nullable|string|max:100',
-            'email' => 'nullable|email|max:255',
+            'email' => ['required', 'email', 'max:255', Rule::unique('students', 'email')->ignore($student->id), Rule::unique('users', 'email')->ignore($student->user?->id)],
             'phone' => 'nullable|string|max:30',
             'is_active' => 'boolean',
         ]);
 
         $student->update($validated);
 
+        $user = $student->user;
+        if ($user) {
+            $user->update([
+                'name' => $student->name,
+                'email' => $student->email,
+            ]);
+        } else {
+            $this->createStudentAccount($student);
+        }
+
         return redirect()->route('students.index')->with('success', 'Data berhasil diperbarui.');
     }
 
     /**
-     * Delete the student, or deactivate when referenced (future-safe).
+     * Delete the student and its linked account.
      */
     public function destroy(Student $student): RedirectResponse
     {
-        $student->delete();
+        DB::transaction(function () use ($student): void {
+            User::query()->where('student_id', $student->id)->delete();
+            $student->delete();
+        });
 
         return redirect()->route('students.index')->with('success', 'Data berhasil dihapus.');
+    }
+
+    /**
+     * Reset a student's account password to the default.
+     */
+    public function resetAccountPassword(Student $student): RedirectResponse
+    {
+        $user = $student->user;
+
+        if (! $user) {
+            return redirect()->back()->with('error', 'Siswa ini belum memiliki akun login.');
+        }
+
+        $user->update([
+            'password' => User::DEFAULT_STUDENT_PASSWORD,
+            'must_change_password' => true,
+        ]);
+
+        return redirect()->back()->with('success', 'Password akun berhasil direset ke password awal default. Sampaikan ke mahasiswa secara langsung.');
+    }
+
+    /**
+     * Activate or deactivate a student's login account.
+     */
+    public function toggleAccount(Student $student): RedirectResponse
+    {
+        $user = $student->user;
+
+        if (! $user) {
+            $this->createStudentAccount($student);
+
+            return redirect()->back()->with('success', 'Akun login berhasil dibuat dan diaktifkan.');
+        }
+
+        $user->update(['is_active' => ! $user->is_active]);
+
+        return redirect()->back()->with('success', $user->is_active ? 'Akun berhasil diaktifkan.' : 'Akun berhasil dinonaktifkan.');
     }
 
     /**
@@ -163,7 +219,7 @@ class StudentController extends Controller
         }
 
         $header = array_map(fn ($h) => strtolower(trim((string) $h)), $header);
-        $required = ['student_number', 'name'];
+        $required = ['student_number', 'name', 'email'];
         foreach ($required as $column) {
             if (! in_array($column, $header, true)) {
                 fclose($handle);
@@ -192,9 +248,19 @@ class StudentController extends Controller
 
                 $number = $data['student_number'] ?? '';
                 $name = $data['name'] ?? '';
-                if ($number === '' || $name === '') {
+                $email = $data['email'] ?? '';
+                if ($number === '' || $name === '' || $email === '') {
                     $skipped++;
-                    $errors[] = "Baris {$rowNum}: student_number dan name wajib diisi.";
+                    $errors[] = "Baris {$rowNum}: student_number, name, dan email wajib diisi.";
+
+                    continue;
+                }
+
+                $emailOwner = User::query()->whereRaw('LOWER(email) = ?', [strtolower($email)])->first();
+                $student = Student::query()->where('student_number', $number)->first();
+                if ($emailOwner && $emailOwner->student_id !== $student?->id) {
+                    $skipped++;
+                    $errors[] = "Baris {$rowNum}: email sudah dipakai akun lain.";
 
                     continue;
                 }
@@ -202,18 +268,24 @@ class StudentController extends Controller
                 $payload = [
                     'student_number' => $number,
                     'name' => $name,
-                    'class_name' => $data['class_name'] ?? null ?: null,
-                    'email' => ($data['email'] ?? null) ?: null,
+                    'class_name' => ($data['class_name'] ?? null) ?: null,
+                    'email' => $email,
                     'phone' => ($data['phone'] ?? null) ?: null,
                     'is_active' => true,
                 ];
 
-                $existing = Student::where('student_number', $number)->first();
-                if ($existing) {
-                    $existing->update($payload);
+                if ($student) {
+                    $student->update($payload);
+                    $user = $student->user;
+                    if ($user) {
+                        $user->update(['name' => $name, 'email' => $email]);
+                    } else {
+                        $this->createStudentAccount($student);
+                    }
                     $updated++;
                 } else {
-                    Student::create($payload);
+                    $student = Student::create($payload);
+                    $this->createStudentAccount($student);
                     $created++;
                 }
             }
@@ -227,11 +299,31 @@ class StudentController extends Controller
 
         fclose($handle);
 
-        $message = "Import selesai: {$created} baru, {$updated} diperbarui, {$skipped} dilewati.";
+        $message = "Import selesai: {$created} baru, {$updated} diperbarui, {$skipped} dilewati. Akun baru aktif dengan password awal default (sampaikan ke mahasiswa secara langsung).";
         if ($errors) {
             $message .= ' '.implode(' ', array_slice($errors, 0, 3));
         }
 
         return redirect()->route('students.index')->with('success', $message);
+    }
+
+    /**
+     * Create a login account for a student.
+     */
+    private function createStudentAccount(Student $student): User
+    {
+        $user = User::create([
+            'name' => $student->name,
+            'email' => $student->email,
+            'password' => User::DEFAULT_STUDENT_PASSWORD,
+            'student_id' => $student->id,
+            'email_verified_at' => now(),
+            'is_active' => true,
+            'must_change_password' => true,
+        ]);
+
+        $user->assignRole('mahasiswa');
+
+        return $user;
     }
 }
