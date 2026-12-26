@@ -76,6 +76,7 @@ export function AppSidebar({
     const isDark = resolvedAppearance === 'dark';
 
     const isSuperAdmin = (user?.roles ?? []).includes('super-admin');
+    const isAdmin = (user?.roles ?? []).includes('admin') || isSuperAdmin;
     const canViewAssets = (user?.permissions ?? []).includes('asset.view');
     const canViewCategories = (user?.permissions ?? []).includes(
         'category.view',
@@ -95,9 +96,8 @@ export function AppSidebar({
     const canViewDisposals = (user?.permissions ?? []).includes(
         'disposal.view',
     );
-    const canEditApprovalFlow = (user?.permissions ?? []).includes(
-        'approval-flow.edit',
-    );
+    const canEditApprovalFlow =
+        isSuperAdmin && (user?.permissions ?? []).includes('approval-flow.edit');
     const canViewAuditLogs = (user?.permissions ?? []).includes(
         'audit-log.view',
     );
@@ -173,16 +173,16 @@ export function AppSidebar({
             return 'report-assets';
         }
 
-        if (isSuperAdmin) {
+        if (isAdmin) {
             if (isCurrentOrParentUrl(userIndex().url)) {
                 return 'users';
             }
 
-            if (isCurrentOrParentUrl(roleIndex().url)) {
+            if (isSuperAdmin && isCurrentOrParentUrl(roleIndex().url)) {
                 return 'roles';
             }
 
-            if (isCurrentOrParentUrl(permissionIndex().url)) {
+            if (isSuperAdmin && isCurrentOrParentUrl(permissionIndex().url)) {
                 return 'permissions';
             }
         }
@@ -409,7 +409,7 @@ export function AppSidebar({
         },
     ].filter(Boolean) as NonNullable<MenuProps['items']>;
 
-    const adminItems: MenuProps['items'] = isSuperAdmin
+    const adminItems: MenuProps['items'] = isAdmin
         ? [
               {
                   key: 'platform-group',
@@ -429,24 +429,28 @@ export function AppSidebar({
                               </Link>
                           ),
                       },
-                      {
-                          key: 'roles',
-                          icon: <ShieldCheck size={16} />,
-                          label: (
-                              <Link href={roleIndex().url} prefetch>
-                                  Role Management
-                              </Link>
-                          ),
-                      },
-                      {
-                          key: 'permissions',
-                          icon: <UserCheck size={16} />,
-                          label: (
-                              <Link href={permissionIndex().url} prefetch>
-                                  Permissions
-                              </Link>
-                          ),
-                      },
+                      ...(isSuperAdmin
+                          ? [
+                                {
+                                    key: 'roles',
+                                    icon: <ShieldCheck size={16} />,
+                                    label: (
+                                        <Link href={roleIndex().url} prefetch>
+                                            Role Management
+                                        </Link>
+                                    ),
+                                },
+                                {
+                                    key: 'permissions',
+                                    icon: <UserCheck size={16} />,
+                                    label: (
+                                        <Link href={permissionIndex().url} prefetch>
+                                            Permissions
+                                        </Link>
+                                    ),
+                                },
+                            ]
+                          : []),
                   ],
               },
           ]
@@ -573,7 +577,7 @@ export function AppSidebar({
                             }}
                         />
                     )}
-                    {isSuperAdmin && (
+                    {isAdmin && (
                         <Menu
                             mode="inline"
                             selectedKeys={[getActiveKey()]}

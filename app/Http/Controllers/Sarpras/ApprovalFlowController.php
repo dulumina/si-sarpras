@@ -13,11 +13,29 @@ use Spatie\Permission\Models\Role;
 
 class ApprovalFlowController extends Controller
 {
+    /** @var list<string> */
+    private const HIDDEN_ROLES = ['super-admin', 'staf', 'dosen', 'auditor'];
+
+    private function ensureSuperAdmin(Request $request): void
+    {
+        abort_unless($request->user()->hasRole('super-admin'), 403);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function selectableRoles(): array
+    {
+        return Role::query()->whereNotIn('name', self::HIDDEN_ROLES)->orderBy('name')->pluck('name')->all();
+    }
+
     /**
      * Show the editable loan approval flow.
      */
-    public function edit(): Response
+    public function edit(Request $request): Response
     {
+        $this->ensureSuperAdmin($request);
+
         $flow = ApprovalFlow::firstOrCreate(
             ['module' => 'loan'],
             [
@@ -32,7 +50,7 @@ class ApprovalFlowController extends Controller
                 'name' => $flow->name,
                 'steps' => $flow->steps,
             ],
-            'roles' => Role::orderBy('name')->pluck('name'),
+            'roles' => $this->selectableRoles(),
         ]);
     }
 
@@ -41,7 +59,9 @@ class ApprovalFlowController extends Controller
      */
     public function update(Request $request): RedirectResponse
     {
-        $roleNames = Role::pluck('name')->all();
+        $this->ensureSuperAdmin($request);
+
+        $roleNames = $this->selectableRoles();
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:100'],

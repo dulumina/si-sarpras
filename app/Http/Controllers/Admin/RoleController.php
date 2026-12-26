@@ -12,15 +12,27 @@ use Spatie\Permission\Models\Role;
 
 class RoleController extends Controller
 {
+    /** @var list<string> */
+    private const HIDDEN_ROLES = ['staf', 'dosen', 'auditor'];
+
+    private function ensureSuperAdmin(Request $request): void
+    {
+        abort_unless($request->user()->hasRole('super-admin'), 403);
+    }
+
     /**
      * Display a listing of the roles.
      */
     public function index(Request $request): Response
     {
+        $this->ensureSuperAdmin($request);
+
         $search = $request->get('search', '');
         $perPage = (int) $request->get('perPage', 10);
 
         $roles = Role::with('permissions')
+            ->when(! $request->user()->hasRole('super-admin'), fn ($q) => $q->where('name', '!=', 'super-admin'))
+            ->whereNotIn('name', self::HIDDEN_ROLES)
             ->when($search, fn ($q) => $q->where('name', 'like', "%{$search}%"))
             ->paginate($perPage)
             ->through(fn ($role) => [
@@ -42,8 +54,10 @@ class RoleController extends Controller
     /**
      * Show the form for creating a new role.
      */
-    public function create(): Response
+    public function create(Request $request): Response
     {
+        $this->ensureSuperAdmin($request);
+
         return Inertia::render('admin/roles/create', [
             'availablePermissions' => Permission::all()->pluck('name'),
         ]);
@@ -54,6 +68,8 @@ class RoleController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        $this->ensureSuperAdmin($request);
+
         $request->validate([
             'name' => 'required|string|unique:roles,name',
             'permissions' => 'array',
@@ -68,8 +84,10 @@ class RoleController extends Controller
     /**
      * Show the form for editing the specified role.
      */
-    public function edit(Role $role): Response
+    public function edit(Request $request, Role $role): Response
     {
+        $this->ensureSuperAdmin($request);
+
         return Inertia::render('admin/roles/edit', [
             'role' => [
                 'id' => $role->id,
@@ -85,6 +103,8 @@ class RoleController extends Controller
      */
     public function update(Request $request, Role $role): RedirectResponse
     {
+        $this->ensureSuperAdmin($request);
+
         $request->validate([
             'name' => 'required|string|unique:roles,name,'.$role->id,
             'permissions' => 'array',
@@ -99,8 +119,10 @@ class RoleController extends Controller
     /**
      * Remove the specified role from storage.
      */
-    public function destroy(Role $role): RedirectResponse
+    public function destroy(Request $request, Role $role): RedirectResponse
     {
+        $this->ensureSuperAdmin($request);
+
         if ($role->name === 'super-admin') {
             return redirect()->back()->with('error', 'Super Admin role cannot be deleted.');
         }

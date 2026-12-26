@@ -52,9 +52,15 @@ class RoleAndPermissionSeeder extends Seeder
         $role = Role::firstOrCreate(['name' => 'super-admin']);
         $role->givePermissionTo(Permission::all());
 
-        // Admin: akses seluruh fitur.
+        // Admin IT: kelola operasional & user, tanpa ubah role/permission/alur sensitif.
         $adminRole = Role::firstOrCreate(['name' => 'admin']);
-        $adminRole->givePermissionTo(Permission::all());
+        $adminRole->syncPermissions(
+            collect($permissions)
+                ->reject(fn (string $name) => str_starts_with($name, 'role.')
+                    || str_starts_with($name, 'permission.')
+                    || in_array($name, ['approval-flow.edit', 'approval_flow.edit'], true))
+                ->all(),
+        );
 
         $auditorRole = Role::firstOrCreate(['name' => 'auditor']);
         $auditorRole->givePermissionTo(
@@ -133,12 +139,13 @@ class RoleAndPermissionSeeder extends Seeder
         ]);
 
         // Default multi-step approval flow for loan requests
-        ApprovalFlow::firstOrCreate(
+        ApprovalFlow::updateOrCreate(
             ['module' => 'loan'],
             [
                 'name' => 'Alur Persetujuan Peminjaman',
                 'steps' => [
-                    ['role' => 'admin', 'title' => 'Verifikasi Admin Sarpras'],
+                    ['role' => 'pegawai', 'title' => 'Verifikasi Petugas Unit'],
+                    ['role' => 'kaprodi', 'title' => 'Persetujuan Pimpinan Unit'],
                     ['role' => 'pimpinan', 'title' => 'Persetujuan Pimpinan'],
                 ],
                 'is_active' => true,
@@ -146,30 +153,33 @@ class RoleAndPermissionSeeder extends Seeder
         );
 
         // Default multi-step approval flow for procurement requests
-        ApprovalFlow::firstOrCreate(
+        ApprovalFlow::updateOrCreate(
             ['module' => 'procurement'],
             [
                 'name' => 'Alur Persetujuan Pengadaan',
                 'steps' => [
-                    ['role' => 'admin', 'title' => 'Verifikasi Admin Sarpras'],
-                    ['role' => 'petugas-sarpras', 'title' => 'Persetujuan Petugas Sarpras'],
+                    ['role' => 'kaprodi', 'title' => 'Persetujuan Pimpinan Unit'],
+                    ['role' => 'pimpinan', 'title' => 'Persetujuan Pimpinan'],
                 ],
                 'is_active' => true,
             ],
         );
 
         // Default multi-step approval flow for asset disposals
-        ApprovalFlow::firstOrCreate(
+        ApprovalFlow::updateOrCreate(
             ['module' => 'disposal'],
             [
                 'name' => 'Alur Persetujuan Penghapusan',
                 'steps' => [
-                    ['role' => 'admin', 'title' => 'Verifikasi Admin Sarpras'],
+                    ['role' => 'kaprodi', 'title' => 'Persetujuan Pimpinan Unit'],
                     ['role' => 'pimpinan', 'title' => 'Persetujuan Pimpinan'],
                 ],
                 'is_active' => true,
             ],
         );
+
+        // Hapus akun auditor (role disembunyikan; audit log tetap aman).
+        User::role('auditor')->get()->each->delete();
 
         // Assign super-admin to the admin user
         $user = User::where('email', 'superadmin@localhost')->first();

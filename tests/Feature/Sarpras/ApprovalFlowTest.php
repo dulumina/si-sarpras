@@ -4,18 +4,29 @@ use App\Models\ApprovalFlow;
 use App\Models\User;
 use Spatie\Permission\Models\Role;
 
+function superAdminUser(): User
+{
+    $user = User::factory()->create();
+    $role = Role::firstOrCreate(['name' => 'super-admin']);
+    $user->assignRole($role);
+
+    return $user;
+}
+
 test('guests are redirected to login when visiting approval flow', function () {
     $this->get(route('approval_flow.edit'))->assertRedirect(route('login'));
 });
 
-test('users without permission cannot edit approval flow', function () {
-    $this->actingAs(User::factory()->create());
+test('non super-admin cannot edit approval flow', function () {
+    $user = User::factory()->create();
+    $admin = Role::firstOrCreate(['name' => 'admin']);
+    $user->assignRole($admin);
 
-    $this->get(route('approval_flow.edit'))->assertForbidden();
+    $this->actingAs($user)->get(route('approval_flow.edit'))->assertForbidden();
 });
 
 test('approval flow edit page renders current steps', function () {
-    $user = sarprasUser(['approval-flow.edit']);
+    $user = superAdminUser();
     ApprovalFlow::create([
         'module' => 'loan',
         'name' => 'Alur Persetujuan Peminjaman',
@@ -34,7 +45,7 @@ test('approval flow edit page renders current steps', function () {
 });
 
 test('approval flow edit page creates empty flow when missing', function () {
-    $user = sarprasUser(['approval-flow.edit']);
+    $user = superAdminUser();
     Role::firstOrCreate(['name' => 'admin']);
 
     $response = $this->actingAs($user)->get(route('approval_flow.edit'));
@@ -44,7 +55,7 @@ test('approval flow edit page creates empty flow when missing', function () {
 });
 
 test('approval flow can be updated', function () {
-    $user = sarprasUser(['approval-flow.edit']);
+    $user = superAdminUser();
     Role::firstOrCreate(['name' => 'admin']);
     Role::firstOrCreate(['name' => 'pimpinan']);
 
@@ -63,7 +74,7 @@ test('approval flow can be updated', function () {
 });
 
 test('approval flow rejects unknown roles', function () {
-    $user = sarprasUser(['approval-flow.edit']);
+    $user = superAdminUser();
 
     $response = $this->actingAs($user)->put(route('approval_flow.update'), [
         'name' => 'Alur',
@@ -76,7 +87,7 @@ test('approval flow rejects unknown roles', function () {
 });
 
 test('approval flow requires at least one step', function () {
-    $user = sarprasUser(['approval-flow.edit']);
+    $user = superAdminUser();
 
     $response = $this->actingAs($user)->put(route('approval_flow.update'), [
         'name' => 'Alur',

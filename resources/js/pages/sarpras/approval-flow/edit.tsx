@@ -7,6 +7,7 @@ import {
 } from '@/actions/App/Http/Controllers/Sarpras/ApprovalFlowController';
 import PageHeader from '@/components/page-header';
 import Panel from '@/components/panel';
+import { roleLabel } from '@/lib/roles';
 
 interface Step {
     role: string;
@@ -113,7 +114,7 @@ export default function ApprovalFlowEdit({ flow, roles }: Props) {
                                     }
                                     options={roles.map((role) => ({
                                         value: role,
-                                        label: role,
+                                        label: roleLabel(role),
                                     }))}
                                     className="w-full sm:w-56"
                                 />

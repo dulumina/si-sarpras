@@ -13,13 +13,45 @@ use Spatie\Permission\Models\Role;
 
 class UserController extends Controller
 {
+    /** @var list<string> */
+    private const HIDDEN_ROLES = ['staf', 'dosen', 'auditor'];
+
+    /**
+     * @return list<string>
+     */
+    private function assignableRoles(Request $request): array
+    {
+        return Role::query()
+            ->when(! $request->user()->hasRole('super-admin'), fn ($q) => $q->where('name', '!=', 'super-admin'))
+            ->whereNotIn('name', self::HIDDEN_ROLES)
+            ->orderBy('name')
+            ->pluck('name')
+            ->all();
+    }
+
+    /**
+     * @param  list<string>  $roles
+     */
+    private function assertRolesAssignable(Request $request, array $roles): void
+    {
+        $allowed = $this->assignableRoles($request);
+        abort_unless(collect($roles)->diff($allowed)->isEmpty(), 403, 'Role tidak diizinkan.');
+    }
+
+    private function ensureCanManageTarget(Request $request, User $user): void
+    {
+        if (! $request->user()->hasRole('super-admin') && $user->hasRole('super-admin')) {
+            abort(403);
+        }
+    }
+
     /**
      * Show the form for creating a new user.
      */
-    public function create(): Response
+    public function create(Request $request): Response
     {
         return Inertia::render('admin/users/create', [
-            'availableRoles' => Role::all()->pluck('name'),
+            'availableRoles' => $this->assignableRoles($request),
             'units' => Unit::orderBy('name')->get(['id', 'name']),
         ]);
     }
@@ -39,6 +71,8 @@ class UserController extends Controller
             'roles' => 'array',
             'unit_id' => [$unitRequired ? 'required' : 'nullable', 'integer', 'exists:units,id'],
         ]);
+
+        $this->assertRolesAssignable($request, $roles);
 
         $user = User::create([
             'name' => $request->name,
@@ -63,8 +97,9 @@ class UserController extends Controller
         $perPage = (int) $request->get('perPage', 10);
 
         $users = User::with(['roles', 'unit:id,name'])
-            ->when($search, fn ($q) => $q->where('name', 'like', "%{$search}%")
-                ->orWhere('email', 'like', "%{$search}%"))
+            ->when(! $request->user()->hasRole('super-admin'), fn ($q) => $q->whereDoesntHave('roles', fn ($r) => $r->where('name', 'super-admin')))
+            ->when($search, fn ($q) => $q->where(fn ($q) => $q->where('name', 'like', "%{$search}%")
+                ->orWhere('email', 'like', "%{$search}%")))
             ->paginate($perPage)
             ->through(fn ($user) => [
                 'id' => $user->id,
@@ -88,8 +123,10 @@ class UserController extends Controller
     /**
      * Show the form for editing the specified user.
      */
-    public function edit(User $user): Response
+    public function edit(Request $request, User $user): Response
     {
+        $this->ensureCanManageTarget($request, $user);
+
         return Inertia::render('admin/users/edit', [
             'user' => [
                 'id' => $user->id,
@@ -98,7 +135,7 @@ class UserController extends Controller
                 'roles' => $user->roles->pluck('name'),
                 'unit_id' => $user->unit_id,
             ],
-            'availableRoles' => Role::all()->pluck('name'),
+            'availableRoles' => $this->assignableRoles($request),
             'units' => Unit::orderBy('name')->get(['id', 'name']),
         ]);
     }
@@ -108,6 +145,8 @@ class UserController extends Controller
      */
     public function update(Request $request, User $user): RedirectResponse
     {
+        $this->ensureCanManageTarget($request, $user);
+
         $roles = $request->input('roles', []);
         $unitRequired = collect($roles)->intersect(['petugas-teknis', 'kaprodi'])->isNotEmpty();
 
@@ -115,6 +154,8 @@ class UserController extends Controller
             'roles' => 'array',
             'unit_id' => [$unitRequired ? 'required' : 'nullable', 'integer', 'exists:units,id'],
         ]);
+
+        $this->assertRolesAssignable($request, $roles);
 
         $user->update(['unit_id' => $request->unit_id]);
         $user->syncRoles($request->roles);
@@ -125,8 +166,10 @@ class UserController extends Controller
     /**
      * Remove the specified user from storage.
      */
-    public function destroy(User $user): RedirectResponse
+    public function destroy(Request $request, User $user): RedirectResponse
     {
+        $this->ensureCanManageTarget($request, $user);
+
         if ($user->id === auth()->id()) {
             return redirect()->back()->with('error', 'You cannot delete yourself.');
         }

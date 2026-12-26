@@ -6,6 +6,7 @@ import {
 } from '@/actions/App/Http/Controllers/Admin/UserController';
 import PageHeader from '@/components/page-header';
 import Panel from '@/components/panel';
+import { roleLabel } from '@/lib/roles';
 
 interface Props {
     availableRoles: string[];
@@ -117,11 +118,11 @@ export default function UserCreate({ availableRoles, units }: Props) {
                     >
                         <Select
                             mode="multiple"
-                            placeholder="Select roles"
+                            placeholder="Pilih role"
                             value={data.roles}
                             onChange={(value) => setData('roles', value)}
                             options={availableRoles.map((role) => ({
-                                label: role,
+                                label: roleLabel(role),
                                 value: role,
                             }))}
                             size="large"
@@ -131,7 +132,7 @@ export default function UserCreate({ availableRoles, units }: Props) {
                         <Form.Item
                             label="Unit"
                             validateStatus={errors.unit_id ? 'error' : ''}
-                            help={errors.unit_id ?? 'Wajib dipilih untuk role petugas teknis / kaprodi.'}
+                            help={errors.unit_id ?? 'Wajib dipilih untuk role Petugas Teknis / Pimpinan Unit.'}
                             required
                         >
                             <Select

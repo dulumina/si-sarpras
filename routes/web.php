@@ -119,8 +119,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Sarpras: loan approval flow configuration
     Route::controller(ApprovalFlowController::class)->group(function () {
-        Route::get('approval-flow', 'edit')->name('approval_flow.edit')->middleware('can:approval-flow.edit');
-        Route::put('approval-flow', 'update')->name('approval_flow.update')->middleware('can:approval-flow.edit');
+        Route::get('approval-flow', 'edit')->name('approval_flow.edit')->middleware('role:super-admin');
+        Route::put('approval-flow', 'update')->name('approval_flow.update')->middleware('role:super-admin');
     });
 
     // Sarpras: damage reports
@@ -165,6 +165,12 @@ Route::middleware(['auth', 'verified', 'role:super-admin|admin'])
     ->name('admin.')
     ->group(function () {
         Route::resource('users', UserController::class);
+    });
+
+Route::middleware(['auth', 'verified', 'role:super-admin'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
         Route::resource('roles', RoleController::class);
         Route::get('permissions/scan', [PermissionController::class, 'scan'])->name('permissions.scan');
         Route::post('permissions/bulk', [PermissionController::class, 'storeBulk'])->name('permissions.store-bulk');

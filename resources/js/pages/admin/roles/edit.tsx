@@ -6,6 +6,7 @@ import {
 } from '@/actions/App/Http/Controllers/Admin/RoleController';
 import PageHeader from '@/components/page-header';
 import Panel from '@/components/panel';
+import { roleLabel } from '@/lib/roles';
 
 interface Props {
     role: {
@@ -83,25 +84,25 @@ export default function RoleEdit({ role, availablePermissions }: Props) {
 
     return (
         <div className="mx-auto w-full max-w-5xl space-y-6">
-            <Head title={`Edit Role: ${role.name}`} />
+            <Head title={`Edit Role: ${roleLabel(role.name)}`} />
             <PageHeader
                 eyebrow="Admin / Roles"
-                title={role.name}
-                description="Ubah nama role dan permission yang melekat padanya."
+                title={roleLabel(role.name)}
+                description="Ubah permission yang melekat pada role ini."
             />
 
             <Form layout="vertical" onFinish={onFinish}>
                 <div className="space-y-6">
                     <Panel title="Role details">
                         <Form.Item
-                            label="Role Name"
+                            label="Nama Role"
                             required
                             validateStatus={errors.name ? 'error' : ''}
-                            help={errors.name}
+                            help={errors.name ?? 'Gunakan nama sistem (slug) tanpa spasi, contoh: pimpinan-unit.'}
                             className="!mb-0"
                         >
                             <Input
-                                placeholder="Enter role name"
+                                placeholder="Nama role (slug sistem)"
                                 value={data.name}
                                 onChange={(e) =>
                                     setData('name', e.target.value)

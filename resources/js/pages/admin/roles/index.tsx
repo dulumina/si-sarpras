@@ -17,6 +17,7 @@ import {
 import DataTable from '@/components/data-table';
 import PageHeader from '@/components/page-header';
 import Panel from '@/components/panel';
+import { roleLabel } from '@/lib/roles';
 
 interface Role {
     id: number;
@@ -45,7 +46,12 @@ export default function RoleIndex({
             title: 'Name',
             dataIndex: 'name',
             key: 'name',
-            render: (text) => <span className="font-bold">{text}</span>,
+            render: (text: string) => (
+                <div>
+                    <div className="font-bold">{roleLabel(text)}</div>
+                    <div className="text-xs text-muted-foreground">{text}</div>
+                </div>
+            ),
         },
         {
             title: 'Permissions',
@@ -90,7 +96,7 @@ export default function RoleIndex({
                         onClick: () =>
                             Modal.confirm({
                                 title: 'Delete role',
-                                content: `Are you sure you want to delete "${record.name}"?`,
+                                content: `Are you sure you want to delete "${roleLabel(record.name)}"?`,
                                 okText: 'Yes',
                                 cancelText: 'No',
                                 okType: 'danger',

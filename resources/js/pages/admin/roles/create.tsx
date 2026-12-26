@@ -89,14 +89,14 @@ export default function RoleCreate({ availablePermissions }: Props) {
                 <div className="space-y-6">
                     <Panel title="Role details">
                         <Form.Item
-                            label="Role Name"
+                            label="Nama Role"
                             required
                             validateStatus={errors.name ? 'error' : ''}
-                            help={errors.name}
+                            help={errors.name ?? 'Gunakan nama sistem (slug) tanpa spasi, contoh: pimpinan-unit.'}
                             className="!mb-0"
                         >
                             <Input
-                                placeholder="Enter role name"
+                                placeholder="Nama role (slug sistem)"
                                 value={data.name}
                                 onChange={(e) =>
                                     setData('name', e.target.value)

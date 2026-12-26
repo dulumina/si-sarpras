@@ -17,6 +17,7 @@ import {
 import DataTable from '@/components/data-table';
 import PageHeader from '@/components/page-header';
 import Panel from '@/components/panel';
+import { roleLabel } from '@/lib/roles';
 
 interface User {
     id: number;
@@ -65,7 +66,7 @@ export default function UserIndex({
                 <>
                     {roles.map((role) => (
                         <Tag color="blue" key={role}>
-                            {role}
+                            {roleLabel(role)}
                         </Tag>
                     ))}
                 </>

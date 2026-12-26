@@ -4,6 +4,7 @@ import { App, Button, Form, Input, Typography, Alert, Space, Tag } from 'antd';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import { edit } from '@/routes/profile';
 import { send } from '@/routes/verification';
+import { roleLabel } from '@/lib/roles';
 
 const { Title, Text } = Typography;
 
@@ -57,7 +58,7 @@ export default function Profile({
                     {roles.length > 0 && (
                         <div className="mt-3 flex flex-wrap gap-2">
                             {roles.map((role) => (
-                                <Tag key={role} color="blue">{role}</Tag>
+                                <Tag key={role} color="blue">{roleLabel(role)}</Tag>
                             ))}
                         </div>
                     )}

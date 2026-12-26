@@ -14,6 +14,7 @@ import { index as userIndex } from '@/actions/App/Http/Controllers/Admin/UserCon
 import PageHeader from '@/components/page-header';
 import Panel from '@/components/panel';
 import { useInitials } from '@/hooks/use-initials';
+import { roleLabel } from '@/lib/roles';
 import { dashboard } from '@/routes';
 import { edit as profileEdit } from '@/routes/profile';
 import { edit as securityEdit } from '@/routes/security';
@@ -570,7 +571,7 @@ export default function Dashboard({
                                                             key={role}
                                                             color="blue"
                                                         >
-                                                            {role}
+                                                            {roleLabel(role)}
                                                         </Tag>
                                                     ))
                                                 ) : (
@@ -604,7 +605,7 @@ export default function Dashboard({
                                     {personal.roles.length > 0 ? (
                                         personal.roles.map((role) => (
                                             <Tag key={role} color="purple">
-                                                {role}
+                                                {roleLabel(role)}
                                             </Tag>
                                         ))
                                     ) : (

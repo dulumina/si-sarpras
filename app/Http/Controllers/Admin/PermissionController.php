@@ -12,11 +12,18 @@ use Spatie\Permission\Models\Permission;
 
 class PermissionController extends Controller
 {
+    private function ensureSuperAdmin(Request $request): void
+    {
+        abort_unless($request->user()->hasRole('super-admin'), 403);
+    }
+
     /**
      * Display a listing of the permissions.
      */
-    public function index(): Response
+    public function index(Request $request): Response
     {
+        $this->ensureSuperAdmin($request);
+
         return Inertia::render('admin/permissions/index', [
             'permissions' => Permission::all()->map(fn ($permission) => [
                 'id' => $permission->id,
@@ -29,8 +36,10 @@ class PermissionController extends Controller
     /**
      * Scan permissions in the codebase and database.
      */
-    public function scan(PermissionScanner $scanner): Response
+    public function scan(Request $request, PermissionScanner $scanner): Response
     {
+        $this->ensureSuperAdmin($request);
+
         return Inertia::render('admin/permissions/scan', [
             'scanResults' => $scanner->getPermissionsData(),
         ]);
@@ -41,6 +50,8 @@ class PermissionController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        $this->ensureSuperAdmin($request);
+
         $request->validate([
             'name' => 'required|string|unique:permissions,name',
         ]);
@@ -55,6 +66,8 @@ class PermissionController extends Controller
      */
     public function storeBulk(Request $request): RedirectResponse
     {
+        $this->ensureSuperAdmin($request);
+
         $request->validate([
             'names' => 'required|array',
             'names.*' => 'required|string',
@@ -70,8 +83,10 @@ class PermissionController extends Controller
     /**
      * Remove the specified permission from storage.
      */
-    public function destroy(Permission $permission): RedirectResponse
+    public function destroy(Request $request, Permission $permission): RedirectResponse
     {
+        $this->ensureSuperAdmin($request);
+
         $permission->delete();
 
         return redirect()->route('admin.permissions.index')->with('success', 'Permission deleted successfully.');
