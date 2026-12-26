@@ -16,6 +16,7 @@ import {
 } from '@/actions/App/Http/Controllers/Admin/PermissionController';
 import PageHeader from '@/components/page-header';
 import Panel from '@/components/panel';
+import { permissionGroup, permissionLabel } from '@/lib/permission-labels';
 
 interface Permission {
     id: number;
@@ -38,7 +39,7 @@ export default function PermissionIndex({ permissions }: Props) {
     const onFinish = () => {
         post(store().url, {
             onSuccess: () => {
-                message.success('Permission created successfully');
+                message.success('Permission berhasil dibuat.');
                 reset();
                 setIsModalOpen(false);
             },
@@ -71,10 +72,10 @@ export default function PermissionIndex({ permissions }: Props) {
 
     return (
         <div className="mx-auto w-full max-w-7xl space-y-6">
-            <Head title="Permission Management" />
+            <Head title="Manajemen Permission" />
             <PageHeader
                 eyebrow="Admin"
-                title="Permissions"
+                title="Permission"
                 description={`${permissions.length} permission terdaftar, dikelompokkan berdasarkan fitur.`}
                 actions={
                     <>
@@ -83,7 +84,7 @@ export default function PermissionIndex({ permissions }: Props) {
                             size="large"
                             onClick={() => router.get(scan().url)}
                         >
-                            Scan
+                            Pindai
                         </Button>
                         <Button
                             type="primary"
@@ -91,7 +92,7 @@ export default function PermissionIndex({ permissions }: Props) {
                             size="large"
                             onClick={() => setIsModalOpen(true)}
                         >
-                            New Permission
+                            Tambah Permission
                         </Button>
                     </>
                 }
@@ -103,7 +104,7 @@ export default function PermissionIndex({ permissions }: Props) {
                         prefix={
                             <SearchOutlined className="text-muted-foreground" />
                         }
-                        placeholder="Filter permissions..."
+                        placeholder="Cari permission..."
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
                         className="w-full sm:w-64"
@@ -112,9 +113,9 @@ export default function PermissionIndex({ permissions }: Props) {
                 }
             >
                 {permissions.length === 0 ? (
-                    <Empty description="No permissions found" />
+                    <Empty description="Belum ada permission." />
                 ) : groups.length === 0 ? (
-                    <Empty description={`No permissions match "${query}"`} />
+                    <Empty description={`Tidak ada permission yang cocok dengan "${query}".`} />
                 ) : (
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
                         {groups.map((group) => (
@@ -125,8 +126,8 @@ export default function PermissionIndex({ permissions }: Props) {
                                 <div className="mb-2 flex items-center justify-between gap-2">
                                     <div className="flex items-center gap-2">
                                         <KeyOutlined className="text-primary" />
-                                        <h3 className="m-0 text-sm font-semibold text-foreground capitalize">
-                                            {group}
+                                        <h3 className="m-0 text-sm font-semibold text-foreground">
+                                            {permissionGroup(group)}
                                         </h3>
                                     </div>
                                     <Tag className="!m-0 rounded-full">
@@ -139,19 +140,20 @@ export default function PermissionIndex({ permissions }: Props) {
                                             key={item.id}
                                             className="group flex items-center justify-between gap-2 py-2"
                                         >
-                                            <code className="truncate rounded bg-card px-2 py-1 text-xs text-primary">
-                                                {item.name}
-                                            </code>
+                                            <div className="min-w-0">
+                                                <div className="truncate text-sm text-foreground">{permissionLabel(item.name)}</div>
+                                                <code className="truncate text-[11px] text-muted-foreground">{item.name}</code>
+                                            </div>
                                             <Popconfirm
-                                                title="Delete permission"
-                                                description="Are you sure to delete this permission?"
+                                                title="Hapus permission"
+                                                description={`Hapus permission "${permissionLabel(item.name)}"?`}
                                                 onConfirm={() =>
                                                     router.delete(
                                                         destroy(item.id).url,
                                                     )
                                                 }
-                                                okText="Yes"
-                                                cancelText="No"
+                                                okText="Hapus"
+                                                cancelText="Batal"
                                             >
                                                 <Button
                                                     danger
@@ -171,7 +173,7 @@ export default function PermissionIndex({ permissions }: Props) {
             </Panel>
 
             <Modal
-                title="Add New Permission"
+                title="Tambah Permission"
                 open={isModalOpen}
                 onCancel={() => {
                     setIsModalOpen(false);
@@ -182,13 +184,13 @@ export default function PermissionIndex({ permissions }: Props) {
             >
                 <Form layout="vertical" onFinish={onFinish}>
                     <Form.Item
-                        label="Permission Name"
+                        label="Nama Permission (slug sistem)"
                         required
                         validateStatus={errors.name ? 'error' : ''}
-                        help={errors.name}
+                        help={errors.name ?? 'Contoh: asset.create, loan.approve'}
                     >
                         <Input
-                            placeholder="e.g. posts.create"
+                            placeholder="Contoh: asset.create"
                             value={data.name}
                             onChange={(e) => setData('name', e.target.value)}
                             size="large"
@@ -202,14 +204,14 @@ export default function PermissionIndex({ permissions }: Props) {
                                 reset();
                             }}
                         >
-                            Cancel
+                            Batal
                         </Button>
                         <Button
                             type="primary"
                             htmlType="submit"
                             loading={processing}
                         >
-                            Create Permission
+                            Simpan
                         </Button>
                     </div>
                 </Form>

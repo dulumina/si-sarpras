@@ -6,6 +6,7 @@ import {
 } from '@/actions/App/Http/Controllers/Admin/RoleController';
 import PageHeader from '@/components/page-header';
 import Panel from '@/components/panel';
+import { permissionGroup, permissionLabel } from '@/lib/permission-labels';
 import { roleLabel } from '@/lib/roles';
 
 interface Props {
@@ -26,23 +27,11 @@ export default function RoleEdit({ role, availablePermissions }: Props) {
 
     const groupedPermissions = availablePermissions.reduce(
         (acc, permission) => {
-            let group = 'General';
-
-            if (permission.includes('.')) {
-                group = permission.split('.')[0];
-            } else if (permission.includes(' ')) {
-                const parts = permission.split(' ');
-                group = parts[parts.length - 1];
-            }
-
-            const groupName = group.charAt(0).toUpperCase() + group.slice(1);
-
-            if (!acc[groupName]) {
-                acc[groupName] = [];
-            }
-
-            acc[groupName].push(permission);
-
+            const group = permission.includes('.')
+                ? permission.split('.')[0]
+                : 'general';
+            if (!acc[group]) acc[group] = [];
+            acc[group].push(permission);
             return acc;
         },
         {} as Record<string, string[]>,
@@ -50,7 +39,7 @@ export default function RoleEdit({ role, availablePermissions }: Props) {
 
     const onFinish = () => {
         put(update(role.id).url, {
-            onSuccess: () => message.success('Role updated successfully'),
+            onSuccess: () => message.success('Role berhasil disimpan.'),
         });
     };
 
@@ -84,7 +73,7 @@ export default function RoleEdit({ role, availablePermissions }: Props) {
 
     return (
         <div className="mx-auto w-full max-w-5xl space-y-6">
-            <Head title={`Edit Role: ${roleLabel(role.name)}`} />
+            <Head title={`Ubah Role: ${roleLabel(role.name)}`} />
             <PageHeader
                 eyebrow="Admin / Roles"
                 title={roleLabel(role.name)}
@@ -154,10 +143,10 @@ export default function RoleEdit({ role, availablePermissions }: Props) {
                                         >
                                             <div className="mb-3 flex items-center justify-between gap-3">
                                                 <h3 className="m-0 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                                                    {group}
+                                                    {permissionGroup(group)}
                                                 </h3>
                                                 <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                                                    Select group
+                                                    Pilih grup
                                                     <Switch
                                                         size="small"
                                                         checked={allChecked}
@@ -186,8 +175,9 @@ export default function RoleEdit({ role, availablePermissions }: Props) {
                                                                     : 'border-border'
                                                             }`}
                                                         >
-                                                            <span className="truncate text-sm text-foreground">
-                                                                {p}
+                                                            <span className="min-w-0">
+                                                                <span className="block truncate text-sm text-foreground">{permissionLabel(p)}</span>
+                                                                <span className="block truncate text-[11px] text-muted-foreground">{p}</span>
                                                             </span>
                                                             <Switch
                                                                 size="small"
@@ -230,7 +220,7 @@ export default function RoleEdit({ role, availablePermissions }: Props) {
                         loading={processing}
                         size="large"
                     >
-                        Save Changes
+                        Simpan
                     </Button>
                 </div>
             </Form>

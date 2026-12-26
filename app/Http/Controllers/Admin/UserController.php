@@ -85,7 +85,7 @@ class UserController extends Controller
             $user->assignRole($request->roles);
         }
 
-        return redirect()->route('admin.users.index')->with('success', 'User created successfully.');
+        return redirect()->route('admin.users.index')->with('success', 'User berhasil dibuat.');
     }
 
     /**
@@ -160,7 +160,7 @@ class UserController extends Controller
         $user->update(['unit_id' => $request->unit_id]);
         $user->syncRoles($request->roles);
 
-        return redirect()->route('admin.users.index')->with('success', 'User updated successfully.');
+        return redirect()->route('admin.users.index')->with('success', 'User berhasil diperbarui.');
     }
 
     /**
@@ -171,11 +171,11 @@ class UserController extends Controller
         $this->ensureCanManageTarget($request, $user);
 
         if ($user->id === auth()->id()) {
-            return redirect()->back()->with('error', 'You cannot delete yourself.');
+            return redirect()->back()->with('error', 'Anda tidak bisa menghapus akun sendiri.');
         }
 
         $user->delete();
 
-        return redirect()->route('admin.users.index')->with('success', 'User deleted successfully.');
+        return redirect()->route('admin.users.index')->with('success', 'User berhasil dihapus.');
     }
 }

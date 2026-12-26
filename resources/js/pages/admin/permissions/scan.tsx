@@ -16,6 +16,7 @@ import {
 import DataTable from '@/components/data-table';
 import PageHeader from '@/components/page-header';
 import Panel from '@/components/panel';
+import { permissionGroup, permissionLabel } from '@/lib/permission-labels';
 
 const { Text } = Typography;
 
@@ -54,21 +55,22 @@ export default function PermissionScan({ scanResults }: Props) {
 
     const columns: ColumnsType<ScanResult> = [
         {
-            title: 'Feature',
+            title: 'Fitur',
             dataIndex: 'feature',
             key: 'feature',
-            render: (text) => <Tag color="blue">{text}</Tag>,
-            filters: features.map((f) => ({ text: f, value: f })),
+            render: (text: string) => <Tag color="blue">{permissionGroup(text)}</Tag>,
+            filters: features.map((f) => ({ text: permissionGroup(f), value: f })),
             onFilter: (value, record) => record.feature === value,
         },
         {
-            title: 'Permission Name',
+            title: 'Permission',
             dataIndex: 'name',
             key: 'name',
-            render: (text) => (
-                <Text code className="text-primary">
-                    {text}
-                </Text>
+            render: (text: string) => (
+                <div>
+                    <div className="text-sm text-foreground">{permissionLabel(text)}</div>
+                    <Text code className="text-[11px] text-muted-foreground">{text}</Text>
+                </div>
             ),
         },
         {
@@ -143,10 +145,10 @@ export default function PermissionScan({ scanResults }: Props) {
 
     return (
         <div className="mx-auto w-full max-w-7xl space-y-6">
-            <Head title="Scan Permissions" />
+            <Head title="Pindai Permission" />
             <PageHeader
                 eyebrow="Admin / Permissions"
-                title="Permission Scanner"
+                title="Pindai Permission"
                 description="Bandingkan permission di database dengan yang dipakai di kode."
                 actions={
                     <>
@@ -155,7 +157,7 @@ export default function PermissionScan({ scanResults }: Props) {
                             size="large"
                             onClick={() => router.get(index().url)}
                         >
-                            Back
+                            Kembali
                         </Button>
                         <Button
                             type="primary"
@@ -164,7 +166,7 @@ export default function PermissionScan({ scanResults }: Props) {
                             disabled={missingCount === 0}
                             onClick={handleAddAllMissing}
                         >
-                            Add all missing ({missingCount})
+                            Tambahkan yang belum ada ({missingCount})
                         </Button>
                     </>
                 }
@@ -184,7 +186,7 @@ export default function PermissionScan({ scanResults }: Props) {
                     data={scanResults}
                     rowKey="name"
                     clientSide
-                    searchPlaceholder="Search permissions..."
+                    searchPlaceholder="Cari permission..."
                 />
             </Panel>
         </div>

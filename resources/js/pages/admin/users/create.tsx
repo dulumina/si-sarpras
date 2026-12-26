@@ -30,13 +30,13 @@ export default function UserCreate({ availableRoles, units }: Props) {
 
     const onFinish = () => {
         post(store().url, {
-            onSuccess: () => message.success('User created successfully'),
+            onSuccess: () => message.success('User berhasil dibuat.'),
         });
     };
 
     return (
         <div className="mx-auto w-full max-w-3xl space-y-6">
-            <Head title="Create User" />
+            <Head title="Simpan User" />
             <PageHeader
                 eyebrow="Admin / Users"
                 title="Create New User"
@@ -99,7 +99,7 @@ export default function UserCreate({ availableRoles, units }: Props) {
                             required
                         >
                             <Input.Password
-                                placeholder="Confirm Password"
+                                placeholder="Konfirmasi password"
                                 size="large"
                                 value={data.password_confirmation}
                                 onChange={(e) =>
@@ -152,7 +152,7 @@ export default function UserCreate({ availableRoles, units }: Props) {
                     )}
                     <div className="mt-8 flex flex-col-reverse gap-2 border-t border-border pt-6 sm:flex-row sm:justify-end">
                         <Button size="large" href={index().url}>
-                            Cancel
+                            Batal
                         </Button>
                         <Button
                             type="primary"
@@ -160,7 +160,7 @@ export default function UserCreate({ availableRoles, units }: Props) {
                             loading={processing}
                             size="large"
                         >
-                            Create User
+                            Simpan User
                         </Button>
                     </div>
                 </Form>
@@ -173,6 +173,6 @@ UserCreate.layout = () => ({
     breadcrumbs: [
         { title: 'Admin', href: '#' },
         { title: 'Users', href: index().url },
-        { title: 'Create User', href: '#' },
+        { title: 'Simpan User', href: '#' },
     ],
 });

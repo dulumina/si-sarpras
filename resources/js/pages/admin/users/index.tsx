@@ -102,21 +102,21 @@ export default function UserIndex({
                     {
                         key: 'edit',
                         icon: <EditOutlined />,
-                        label: 'Edit',
+                        label: 'Ubah',
                         onClick: () => router.get(edit(record.id).url),
                     },
                     { type: 'divider' },
                     {
                         key: 'delete',
                         icon: <DeleteOutlined />,
-                        label: 'Delete',
+                        label: 'Hapus',
                         danger: true,
                         onClick: () =>
                             Modal.confirm({
-                                title: 'Delete user',
+                                title: 'Hapus user',
                                 content: `Are you sure you want to delete "${record.name}"?`,
-                                okText: 'Yes',
-                                cancelText: 'No',
+                                okText: 'Hapus',
+                                cancelText: 'Batal',
                                 okType: 'danger',
                                 onOk: () =>
                                     router.delete(destroy(record.id).url),
@@ -151,10 +151,10 @@ export default function UserIndex({
 
     return (
         <div className="mx-auto w-full max-w-7xl space-y-6">
-            <Head title="User Management" />
+            <Head title="Manajemen User" />
             <PageHeader
                 eyebrow="Admin"
-                title="User Management"
+                title="Manajemen User"
                 description="Kelola akun pengguna dan atur role yang melekat pada tiap akun."
                 actions={
                     <Link href={create().url}>
@@ -163,7 +163,7 @@ export default function UserIndex({
                             icon={<UserAddOutlined />}
                             size="large"
                         >
-                            New User
+                            User Baru
                         </Button>
                     </Link>
                 }
@@ -184,7 +184,7 @@ export default function UserIndex({
                     onSearchChange={(s) =>
                         navigate({ page: 1, perPage, search: s })
                     }
-                    searchPlaceholder="Search users..."
+                    searchPlaceholder="Cari user..."
                 />
             </Panel>
         </div>

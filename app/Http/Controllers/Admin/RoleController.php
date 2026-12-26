@@ -78,7 +78,7 @@ class RoleController extends Controller
         $role = Role::create(['name' => $request->name]);
         $role->syncPermissions($request->permissions);
 
-        return redirect()->route('admin.roles.index')->with('success', 'Role created successfully.');
+        return redirect()->route('admin.roles.index')->with('success', 'Role berhasil dibuat.');
     }
 
     /**
@@ -113,7 +113,7 @@ class RoleController extends Controller
         $role->update(['name' => $request->name]);
         $role->syncPermissions($request->permissions);
 
-        return redirect()->route('admin.roles.index')->with('success', 'Role updated successfully.');
+        return redirect()->route('admin.roles.index')->with('success', 'Role berhasil diperbarui.');
     }
 
     /**
@@ -124,11 +124,11 @@ class RoleController extends Controller
         $this->ensureSuperAdmin($request);
 
         if ($role->name === 'super-admin') {
-            return redirect()->back()->with('error', 'Super Admin role cannot be deleted.');
+            return redirect()->back()->with('error', 'Role Super Admin tidak bisa dihapus.');
         }
 
         $role->delete();
 
-        return redirect()->route('admin.roles.index')->with('success', 'Role deleted successfully.');
+        return redirect()->route('admin.roles.index')->with('success', 'Role berhasil dihapus.');
     }
 }

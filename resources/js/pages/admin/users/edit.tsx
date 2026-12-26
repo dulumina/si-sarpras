@@ -33,7 +33,7 @@ export default function UserEdit({ user, availableRoles, units }: Props) {
 
     const onFinish = () => {
         put(update(user.id).url, {
-            onSuccess: () => message.success('User updated successfully'),
+            onSuccess: () => message.success('User berhasil disimpan.'),
         });
     };
 
@@ -101,7 +101,7 @@ export default function UserEdit({ user, availableRoles, units }: Props) {
                     )}
                     <div className="mt-8 flex flex-col-reverse gap-2 border-t border-border pt-6 sm:flex-row sm:justify-end">
                         <Button size="large" href={index().url}>
-                            Cancel
+                            Batal
                         </Button>
                         <Button
                             type="primary"
@@ -109,7 +109,7 @@ export default function UserEdit({ user, availableRoles, units }: Props) {
                             loading={processing}
                             size="large"
                         >
-                            Save Changes
+                            Simpan
                         </Button>
                     </div>
                 </Form>

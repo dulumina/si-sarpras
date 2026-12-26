@@ -17,6 +17,7 @@ import {
 import DataTable from '@/components/data-table';
 import PageHeader from '@/components/page-header';
 import Panel from '@/components/panel';
+import { permissionLabel } from '@/lib/permission-labels';
 import { roleLabel } from '@/lib/roles';
 
 interface Role {
@@ -61,7 +62,7 @@ export default function RoleIndex({
                 <div className="flex flex-wrap gap-1">
                     {permissions.map((perm) => (
                         <Tag color="green" key={perm}>
-                            {perm}
+                            {permissionLabel(perm)}
                         </Tag>
                     ))}
                 </div>
@@ -83,22 +84,22 @@ export default function RoleIndex({
                     {
                         key: 'edit',
                         icon: <EditOutlined />,
-                        label: 'Edit',
+                        label: 'Ubah',
                         onClick: () => router.get(edit(record.id).url),
                     },
                     { type: 'divider' },
                     {
                         key: 'delete',
                         icon: <DeleteOutlined />,
-                        label: 'Delete',
+                        label: 'Hapus',
                         danger: true,
                         disabled: isSuperAdmin,
                         onClick: () =>
                             Modal.confirm({
-                                title: 'Delete role',
-                                content: `Are you sure you want to delete "${roleLabel(record.name)}"?`,
-                                okText: 'Yes',
-                                cancelText: 'No',
+                                title: 'Hapus role',
+                                content: `Hapus role "${roleLabel(record.name)}"?`,
+                                okText: 'Hapus',
+                                cancelText: 'Batal',
                                 okType: 'danger',
                                 onOk: () =>
                                     router.delete(destroy(record.id).url),
@@ -133,10 +134,10 @@ export default function RoleIndex({
 
     return (
         <div className="mx-auto w-full max-w-7xl space-y-6">
-            <Head title="Role Management" />
+            <Head title="Manajemen Role" />
             <PageHeader
                 eyebrow="Admin"
-                title="Role Management"
+                title="Manajemen Role"
                 description="Definisikan role dan kumpulan permission yang melekat padanya."
                 actions={
                     <Link href={create().url}>
@@ -145,7 +146,7 @@ export default function RoleIndex({
                             icon={<SafetyCertificateOutlined />}
                             size="large"
                         >
-                            New Role
+                            Buat Role
                         </Button>
                     </Link>
                 }

@@ -58,7 +58,7 @@ class PermissionController extends Controller
 
         Permission::create(['name' => $request->name]);
 
-        return redirect()->back()->with('success', 'Permission created successfully.');
+        return redirect()->back()->with('success', 'Permission berhasil dibuat.');
     }
 
     /**
@@ -77,7 +77,7 @@ class PermissionController extends Controller
             Permission::firstOrCreate(['name' => $name, 'guard_name' => 'web']);
         }
 
-        return redirect()->back()->with('success', count($request->names).' permissions created successfully.');
+        return redirect()->back()->with('success', count($request->names).' permission berhasil dibuat.');
     }
 
     /**
@@ -89,6 +89,6 @@ class PermissionController extends Controller
 
         $permission->delete();
 
-        return redirect()->route('admin.permissions.index')->with('success', 'Permission deleted successfully.');
+        return redirect()->route('admin.permissions.index')->with('success', 'Permission berhasil dihapus.');
     }
 }
