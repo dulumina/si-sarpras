@@ -42,23 +42,24 @@ Akun demo dibuat oleh `DemoDataSeeder` dan **tidak dibuat di lingkungan producti
 
 Keterangan: **L** = lihat, **T** = tambah, **U** = ubah, **H** = hapus/arsipkan, **S** = setujui/tolak, **P** = proses, **E** = ekspor, **-** = menu tidak tampil.
 
-| Modul / menu | Superadmin | Admin | Pimpinan | Pegawai | Petugas teknis | Auditor | Mahasiswa |
-|---|---|---|---|---|---|---|---|
-| Dashboard | L | L | L | L | L | L | L |
-| Data Aset | L T U H | L T U H | L | L T U (unit sendiri) | L | L | L |
-| Kategori | L T U H | L T U H | L | L | - | L | - |
-| Unit | L T U H | L T U H | L | L | L | L | - |
-| Siswa & Mahasiswa | L T U H | L T U H | - | - | - | - | - |
-| Peminjaman | L T S | L T S | L S | L T | - | L | L T |
-| Laporan Kerusakan | L T P | L T P | L | L T | L T P | L | - |
-| Jadwal Pemeliharaan | L T U H P | L T U H P | L | - | L P | L | - |
-| Pengadaan | L T S | L T S | L S | L T | - | L | - |
-| Penghapusan Aset | L T S | L T S | L S | L | - | L | - |
-| 4 menu Laporan + CSV/Excel/PDF/Excel/PDF | L E | L E | L E | - | - | L E | - |
-| Audit Log | L | L | - | - | - | L | - |
-| Alur Persetujuan | L U | L U | - | - | - | - | - |
-| User / Role / Permissions | L T U H | sesuai permission | - | - | - | L | - |
-| Notifikasi & Pengaturan | penuh | penuh | penuh | penuh | penuh | penuh | penuh |
+| Modul / menu | Super Admin | Admin IT | Pimpinan | Petugas Unit (pegawai) | Petugas Teknis | Mahasiswa |
+|---|---|---|---|---|---|---|
+| Dashboard | L | L | L | L | L | L |
+| Data Aset | L T U H | L T U H | L | L T U (unit sendiri) | L | L |
+| Kategori | L T U H | L T U H | L | L | - | - |
+| Unit | L T U H | L T U H | L | L | L | - |
+| Siswa & Mahasiswa | L T U H | L T U H | - | - | - | - |
+| Peminjaman | L T S | L T S | L S | L T | - | L T |
+| Laporan Kerusakan | L T P | L T P | L | L T | L T P | - |
+| Jadwal Pemeliharaan | L T U H P | L T U H P | L | - | L P | - |
+| Pengadaan | L T S | L T S | L S | L T | - | - |
+| Penghapusan Aset | L T S | L T S | L S | L | - | - |
+| 4 menu Laporan + CSV/Excel/PDF | L E | L E | L E | - | - | - |
+| Audit Log | L | L | - | - | - | - |
+| Alur Persetujuan | L U | - | - | - | - | - |
+| User Management | L T U H | L T U H (assign role) | - | - | - | - |
+| Role / Permissions | L T U H | - | - | - | - | - |
+| Notifikasi & Pengaturan | penuh | penuh | penuh | penuh | penuh | penuh |
 
 Catatan penting:
 
@@ -79,13 +80,19 @@ Catatan penting:
 
 ## 3. Alur persetujuan
 
-Tiga modul memakai alur berjenjang yang sama: **admin → pimpinan**.
+Alur persetujuan diambil dari tabel `approval_flows`. Saat modul tidak punya flow aktif, sistem memakai alur bawaan.
 
-| Modul | Langkah 1 | Langkah 2 | Status akhir |
-|---|---|---|---|
-| Peminjaman | `Verifikasi Admin Sarpras` (role `admin`) | `Persetujuan Pimpinan` (role `pimpinan`) | `Disetujui` |
-| Pengadaan | `Verifikasi Admin Sarpras` (role `admin`) | `Persetujuan Pimpinan` (role `pimpinan`) | `Disetujui`, lalu `Terima Barang` |
-| Penghapusan | `Verifikasi Admin Sarpras` (role `admin`) | `Persetujuan Pimpinan` (role `pimpinan`) | `Disetujui`, lalu `Realisasikan` |
+| Modul | Alur bawaan |
+|---|---|
+| Peminjaman (`loan`) | 1. Petugas Unit (`pegawai`) / Verifikasi Petugas Unit 2. Pimpinan Unit (`kaprodi`) / Persetujuan Pimpinan Unit 3. Pimpinan (`pimpinan`) / Persetujuan Pimpinan |
+| Pengadaan (`procurement`) | 1. Pimpinan Unit (`kaprodi`) / Persetujuan Pimpinan Unit 2. Pimpinan (`pimpinan`) / Persetujuan Pimpinan |
+| Penghapusan (`disposal`) | 1. Pimpinan Unit (`kaprodi`) / Persetujuan Pimpinan Unit 2. Pimpinan (`pimpinan`) / Persetujuan Pimpinan |
+
+Langkah penting:
+- Pengajuan baru masuk status `pending` di langkah 1.
+- Pemeriksa yang cocok dengan role langkah aktif dapat **Setujui** atau **Tolak**.
+- Jika disetujui dan masih ada langkah berikutnya, status tetap `pending` tetapi maju ke langkah berikutnya.
+- Jika langkah terakhir disetujui, status menjadi `approved`. Jika ditolak, status menjadi `rejected`.
 
 **Diagram alur persetujuan**
 
@@ -133,7 +140,7 @@ Bab ini menjelaskan akses tiap peran dalam bahasa sehari-hari, lalu memberi cont
 
 > **Dua alur yang sering tertukar:** **Pengadaan** membuat aset baru, sedangkan **Peminjaman** memakai aset yang sudah ada. Barang hasil pengadaan tidak otomatis dipinjam; setelah diterima, aset baru bisa diajukan lewat peminjaman.
 
-### 4.1 Auditor — pengawas, hanya melihat
+### 4.1 Mahasiswa - peminjam
 
 **Akses yang dimiliki**
 
@@ -147,7 +154,7 @@ Bab ini menjelaskan akses tiap peran dalam bahasa sehari-hari, lalu memberi cont
 
 - Tidak ada tombol Tambah/Edit/Hapus/Setujui/Proses
 - Tidak bisa mengajukan peminjaman, pengadaan, atau penghapusan
-- Tidak bisa mengubah alur persetujuan atau mengelola user
+- Tidak bisa mengelola master data, user, atau alur persetujuan
 
 **Contoh skenario**
 
@@ -160,7 +167,7 @@ Bab ini menjelaskan akses tiap peran dalam bahasa sehari-hari, lalu memberi cont
 7. Jika proyektor akan dipakai, **pegawai/admin** yang membuat **Ajukan Peminjaman**. Auditor memantau statusnya di menu **Peminjaman**.
 8. Di akhir periode, auditor membuka **Audit Log** dan **Laporan** untuk memastikan setiap pengadaan dan peminjaman tercatat serta disetujui berjenjang.
 
-### 4.2 Admin — operator harian
+### 4.2 Admin IT - pengelola operasional
 
 **Akses yang dimiliki**
 
@@ -172,18 +179,18 @@ Bab ini menjelaskan akses tiap peran dalam bahasa sehari-hari, lalu memberi cont
 - **Jadwal Pemeliharaan**: buat, edit, hapus, catat realisasi
 - **Pengadaan**: ajukan, setujui/tolak, terima barang
 - **Penghapusan Aset**: ajukan, setujui/tolak, realisasikan
-- **Alur Persetujuan** (khusus modul peminjaman)
+- **Alur Persetujuan** (khusus Super Admin)
 - **Audit Log** dan **4 menu Laporan** + CSV
 
 **Yang tidak bisa dilakukan**
 
-- Menu **Platform** tidak tampil; halaman admin hanya untuk `super-admin`
+- Menu **Role Management/Permission** dan **Alur Persetujuan** tidak tampil untuk Admin IT
 - Tidak bisa mengubah alur pengadaan/penghapusan dari UI
 
 **Contoh skenario**
 
 1. Login sebagai `admin@localhost`. Dashboard menunjukkan ada kerusakan yang belum selesai.
-2. Buka **Laporan Kerusakan**, pilih laporan berstatus menunggu, klik **Tugaskan Petugas**, pilih petugas teknis, lalu **Tugaskan**.
+2. Buka **Laporan Kerusakan**, pilih laporan berstatus menunggu, klik **Tugaskan Petugas**, pilih Petugas Teknis, lalu **Tugaskan**.
 3. Buka **Peminjaman**, buka pengajuan baru, lalu klik **Setujui** (langkah 1). Setelah pimpinan menyetujui, klik **Serah Terima** dan isi **Kondisi Keluar** per barang (kondisi masuk diisi saat pengembalian).
 4. Pegawai melapor membutuhkan ATK. Admin membuka **Pengadaan → Ajukan Pengadaan**.
 5. Setelah pimpinan menyetujui, admin klik **Terima Barang** sehingga aset baru tercetak.
@@ -206,6 +213,7 @@ Bab ini menjelaskan akses tiap peran dalam bahasa sehari-hari, lalu memberi cont
 - Tidak ada tombol tambah/edit/proses
 - Tidak bisa **Terima Barang**, **Serah Terima**, **Realisasikan**, atau menugaskan petugas
 - Tidak bisa membuka **Audit Log** dan **Alur Persetujuan**
+- Tidak bisa mengelola User/Role/Permission
 
 **Contoh skenario**
 
@@ -215,7 +223,7 @@ Bab ini menjelaskan akses tiap peran dalam bahasa sehari-hari, lalu memberi cont
 4. Ulangi untuk **Pengadaan** dan **Penghapusan** yang menunggu giliran.
 5. Buka **Rekap Kerusakan** atau **Laporan Aset**, atur filter (periode/unit/status sesuai menu), klik **Terapkan**, lalu ekspor **CSV/Excel/PDF** untuk bahan rapat.
 
-### 4.4 Pegawai — pemakai barang
+### 4.4 Petugas Unit (pegawai) - pengelola/pemakai barang unit
 
 **Akses yang dimiliki**
 
@@ -229,14 +237,14 @@ Bab ini menjelaskan akses tiap peran dalam bahasa sehari-hari, lalu memberi cont
 
 **Contoh skenario**
 
-1. Login sebagai `pegawai@localhost`. Butuh laptop untuk presentasi, buka **Peminjaman → Ajukan Peminjaman**.
+1. Login sebagai akun Petugas Unit (`pegawai`). Butuh laptop untuk presentasi, buka **Peminjaman → Ajukan Peminjaman**.
 2. Isi keperluan, waktu mulai, dan batas kembali. Pilih aset lewat kolom `Cari dan pilih aset yang tersedia`, lalu klik **Kirim Pengajuan**.
 3. Tunggu **admin** menyetujui langkah 1 dan **pimpinan** menyetujui langkah 2. Status dapat dipantau di halaman detail.
 4. Setelah disetujui, admin melakukan serah terima. Setelah selesai dipakai, admin mencatat pengembalian.
 5. Jika proyektor di ruangan rusak, buka **Laporan Kerusakan → Buat Laporan**, pilih aset, urgensi, deskripsi, dan foto, lalu klik **Kirim Laporan**.
 6. Jika membutuhkan barang yang belum ada, buka **Pengadaan → Ajukan Pengadaan** dan tunggu persetujuan.
 
-### 4.5 Petugas Teknis — tukang servis
+### 4.5 Petugas Teknis - penanganan servis
 
 **Akses yang dimiliki**
 
@@ -248,7 +256,7 @@ Bab ini menjelaskan akses tiap peran dalam bahasa sehari-hari, lalu memberi cont
 
 **Contoh skenario**
 
-1. Login sebagai `petugas-teknis@localhost`, buka **Laporan Kerusakan**.
+1. Login sebagai akun Petugas Teknis (Petugas Teknis), buka **Laporan Kerusakan**.
 2. Centang **Hanya tugas saya** agar hanya melihat laporan yang ditugaskan admin.
 3. Buka satu laporan, klik **Mulai Proses**. Setelah selesai, klik **Selesaikan**, isi `Tindakan Perbaikan`, `Biaya (Rp)`, dan `Suku Cadang`, lalu **Simpan Penyelesaian**.
 4. Buka **Jadwal Pemeliharaan**. Pada jadwal yang jatuh tempo, klik ikon **Catat realisasi**, isi tanggal, lalu **Simpan**.
@@ -267,7 +275,7 @@ Bab ini menjelaskan akses tiap peran dalam bahasa sehari-hari, lalu memberi cont
 
 **Contoh skenario**
 
-1. Login sebagai `superadmin@localhost`. Ada pegawai baru, buka **User Management → New User**, isi nama/email/password, pilih role `pegawai`, lalu **Create User**.
+1. Login sebagai `superadmin@localhost`. Ada pegawai baru, buka **User Management → New User**, isi nama/email/password, pilih role Petugas Unit, lalu **Create User**.
 2. Untuk menyesuaikan penyetuju peminjaman, buka **Alur Persetujuan**, ubah peran/judul langkah, lalu **Simpan Alur**.
 3. Setelah menambah permission baru di kode, buka **Permissions → Scan → Add all missing**.
 4. Periksa **Audit Log** untuk memastikan tidak ada aktivitas mencurigakan.
@@ -578,8 +586,8 @@ Catatan:
 | Tombol **Scan Kode** tidak menyalakan kamera | Kamera hanya jalan di `https://` atau `http://localhost`. Pakai input kode manual di modal atau aktifkan HTTPS. |
 | Scan QR menampilkan URL penuh bukan kode | Normal. Label QR memang berisi URL; scanner menormalisasi URL menjadi kode inventaris. Input manual `INV-00042` tetap diterima. |
 | Menu berubah setelah mengubah role | Jalankan `php artisan permission:cache-reset`, lalu logout/login ulang. |
-| Menu Platform tidak muncul di akun admin | Normal. Menu dan halaman admin hanya untuk `super-admin`. Gunakan `superadmin@localhost`. |
-| Mengubah Alur Persetujuan tidak memengaruhi pengadaan/penghapusan | UI alur hanya untuk modul `peminjaman`; dua modul lain memakai alur bawaan seeder. |
+| Menu Platform/Role/Permission/Alur Persetujuan tidak muncul di akun Admin IT | Normal. Fitur sensitif ini hanya untuk Super Admin. Admin IT tetap bisa kelola User Management. |
+| Mengubah Alur Persetujuan tidak memengaruhi pengadaan/penghapusan | UI alur saat ini mengatur modul `peminjaman`. Alur `pengadaan` dan `penghapusan` mengikuti alur bawaan/konfigurasi sistem. |
 | Ikon tab masih Laravel | Periksa `public/favicon.ico` dan `public/apple-touch-icon.png` di server. Nilai `.env` hanya memengaruhi judul tab (`VITE_APP_NAME`), bukan ikon. |
 | Filter laporan tidak berubah | Klik tombol **Terapkan** setelah mengubah filter. |
 | Data tampilan kosong di dashboard | Panel hanya tampil bila pengguna memiliki permission dan datanya tersedia. |
