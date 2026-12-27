@@ -1,4 +1,4 @@
-# Panduan Penggunaan SI-Sarpras
+﻿# Panduan Penggunaan SI-Sarpras
 
 Panduan ini menjelaskan cara memakai setiap fitur aplikasi dan hak akses tiap peran. Semua tampilan pada screenshot memakai data contoh lokal.
 
@@ -30,7 +30,7 @@ Akun demo dibuat oleh `DemoDataSeeder` dan **tidak dibuat di lingkungan producti
 
 **Registrasi siswa/mahasiswa (mandiri):**
 - Buka tautan **Daftar siswa & mahasiswa** di halaman login.
-- Isi NIS/NIM, nama, kelas (opsional), email, dan no. HP (opsional).
+- Isi NIS/NIM, nama, kelas (opsional), email, dan **no. HP (wajib)**.
 - Sistem membuat data siswa + akun login sekaligus dengan password awal default **`sarpras123$`**.
 - Akun hasil registrasi **menunggu aktivasi admin** di menu **Siswa & Mahasiswa**. Setelah diaktifkan, admin menyampaikan password awal ke mahasiswa secara langsung.
 - Saat login pertama, pengguna wajib mengganti password.
@@ -80,59 +80,52 @@ Catatan penting:
 
 ## 3. Alur persetujuan
 
-Alur persetujuan diambil dari tabel `approval_flows`. Saat modul tidak punya flow aktif, sistem memakai alur bawaan.
+## 3. Alur persetujuan
 
-| Modul | Alur bawaan |
-|---|---|
-| Peminjaman (`loan`) | 1. Petugas Unit (`pegawai`) / Verifikasi Petugas Unit 2. Pimpinan Unit (`kaprodi`) / Persetujuan Pimpinan Unit 3. Pimpinan (`pimpinan`) / Persetujuan Pimpinan |
-| Pengadaan (`procurement`) | 1. Pimpinan Unit (`kaprodi`) / Persetujuan Pimpinan Unit 2. Pimpinan (`pimpinan`) / Persetujuan Pimpinan |
-| Penghapusan (`disposal`) | 1. Pimpinan Unit (`kaprodi`) / Persetujuan Pimpinan Unit 2. Pimpinan (`pimpinan`) / Persetujuan Pimpinan |
+Alur persetujuan diambil dari tabel `approval_flows` per **modul** dan **jenis unit**. Saat modul tidak punya flow aktif, sistem memakai alur bawaan.
+
+Jenis unit ditentukan dari flag **Unit Universitas** pada master Unit:
+- Jika pengajuan melibatkan aset dari unit yang ditandai **Unit Universitas** ? pakai alur *Unit Universitas*.
+- Selain itu ? pakai alur *Unit Biasa* (default).
+
+| Modul | Unit Biasa (default) | Unit Universitas |
+|---|---|---|
+| Peminjaman (`loan`) | 1. Petugas Unit (`pegawai`) 2. Pimpinan Unit (`kaprodi`) 3. Pimpinan (`pimpinan`) | 1. Admin IT (`admin`) 2. Pimpinan (`pimpinan`) |
+| Pengadaan (`procurement`) | 1. Pimpinan Unit (`kaprodi`) 2. Pimpinan (`pimpinan`) | 1. Admin IT (`admin`) 2. Pimpinan (`pimpinan`) |
+| Penghapusan (`disposal`) | 1. Pimpinan Unit (`kaprodi`) 2. Pimpinan (`pimpinan`) | 1. Admin IT (`admin`) 2. Pimpinan (`pimpinan`) |
 
 Langkah penting:
-- Pengajuan baru masuk status `pending` di langkah 1.
+- Pengajuan baru masuk status `pending` di langkah 1 (snapshot langkah disimpan saat pengajuan dibuat).
 - Pemeriksa yang cocok dengan role langkah aktif dapat **Setujui** atau **Tolak**.
 - Jika disetujui dan masih ada langkah berikutnya, status tetap `pending` tetapi maju ke langkah berikutnya.
 - Jika langkah terakhir disetujui, status menjadi `approved`. Jika ditolak, status menjadi `rejected`.
+- Super Admin dapat mengubah urutan/role/judul langkah per kombinasi modul × jenis unit di menu **Alur Persetujuan**.
 
-**Diagram alur persetujuan**
+**Diagram alur (contoh: Peminjaman, Unit Biasa)**
 
 ```mermaid
 flowchart TD
-    subgraph PEM["Pegawai / Admin (pengaju)"]
-        S1["Buat pengajuan<br/>Menunggu Persetujuan"]
-        S6["Terima notifikasi hasil"]
-    end
-    subgraph ADM["Admin Sarpras"]
-        S2{"Langkah 1<br/>Verifikasi Admin"}
-        S4["Tindak lanjut sesuai modul<br/>Peminjaman: Serah Terima<br/>Pengadaan: Terima Barang<br/>Penghapusan: Realisasikan"]
-    end
-    subgraph PIM["Pimpinan"]
-        S3{"Langkah 2<br/>Persetujuan Pimpinan"}
-    end
-    subgraph AKHIR["Status akhir"]
-        OK["Disetujui"]
-        NO["Ditolak"]
-    end
-    S1 --> S2
-    S2 -- Setujui --> S3
-    S2 -- Tolak --> NO
-    S3 -- Setujui --> OK
-    S3 -- Tolak --> NO
-    OK --> S4 --> S6
-    NO --> S6
+    A["Pengajuan dibuat<br/>Status: Pending"] --> B{"Langkah 1<br/>Petugas Unit (pegawai)"}
+    B -- Setujui --> C{"Langkah 2<br/>Pimpinan Unit (kaprodi)"}
+    B -- Tolak --> R["Ditolak"]
+    C -- Setujui --> D{"Langkah 3<br/>Pimpinan"}
+    C -- Tolak --> R
+    D -- Setujui --> E["Disetujui"]
+    D -- Tolak --> R
+    E --> F["Tindak lanjut modul<br/>(serah terima / terima barang / realisasi)"]
 ```
 
-> Diagram butuh penampil yang mendukung Mermaid (GitHub/Typora). Di VS Code, pasang ekstensi *Markdown Preview Mermaid Support*.
+**Diagram alur (contoh: Peminjaman, Unit Universitas)**
 
-Pada halaman detail, panel **Alur Persetujuan** menampilkan timeline:
-
-- `Menunggu keputusan` — sedang menjadi giliran peran Anda; tombol **Setujui** dan **Tolak** muncul.
-- `Menunggu giliran` — langkah belum aktif; tombol belum muncul.
-- Setelah diputuskan, tampil `Disetujui`/`Ditolak` beserta `Catatan: ...` bila diisi.
-
-Status lanjutan peminjaman: setelah disetujui muncul **Serah Terima** (status `Disetujui`), lalu **Kembalikan** (status `Sedang Dipinjam`). Tombol **Batalkan** muncul pada status `Menunggu Persetujuan`.
-
-> Halaman **Alur Persetujuan** hanya mengubah alur modul `peminjaman`. Alur `pengadaan` dan `penghapusan` sudah ditentukan di `RoleAndPermissionSeeder` dan belum bisa diedit dari UI.
+```mermaid
+flowchart TD
+    A["Pengajuan dibuat<br/>Status: Pending"] --> B{"Langkah 1<br/>Admin IT (admin)"}
+    B -- Setujui --> C{"Langkah 2<br/>Pimpinan"}
+    B -- Tolak --> R["Ditolak"]
+    C -- Setujui --> E["Disetujui"]
+    C -- Tolak --> R
+    E --> F["Tindak lanjut modul"]
+```
 
 ## 4. Panduan per peran
 
@@ -145,8 +138,8 @@ Bab ini menjelaskan akses tiap peran dalam bahasa sehari-hari, lalu memberi cont
 **Akses yang dimiliki**
 
 - Dashboard
-- **Data Aset**, **Kategori**, **Unit** — lihat saja
-- **Peminjaman**, **Laporan Kerusakan**, **Jadwal Pemeliharaan**, **Pengadaan**, **Penghapusan Aset** — lihat saja
+- **Data Aset**, **Kategori**, **Unit** â€” lihat saja
+- **Peminjaman**, **Laporan Kerusakan**, **Jadwal Pemeliharaan**, **Pengadaan**, **Penghapusan Aset** â€” lihat saja
 - **4 menu Laporan** + ekspor **CSV/Excel/PDF**
 - **Audit Log**
 
@@ -160,7 +153,7 @@ Bab ini menjelaskan akses tiap peran dalam bahasa sehari-hari, lalu memberi cont
 
 1. Login sebagai `auditor@localhost`, buka **Data Aset**, lalu cek proyektor mana yang masih tersedia beserta kondisinya.
 2. Ruang rapat membutuhkan proyektor tambahan. Karena auditor tidak bisa mengajukan sendiri, auditor meminta pegawai membuat pengajuan.
-3. **Pegawai** membuka **Pengadaan → Ajukan Pengadaan**, mengisi nama usulan, alasan, dan barang, lalu klik **Kirim Usulan**.
+3. **Pegawai** membuka **Pengadaan â†’ Ajukan Pengadaan**, mengisi nama usulan, alasan, dan barang, lalu klik **Kirim Usulan**.
 4. **Admin** membuka detail dan klik **Setujui** (langkah 1).
 5. **Pimpinan** membuka detail yang sama dan klik **Setujui** (langkah 2).
 6. **Admin** klik **Terima Barang**, sehingga aset baru muncul di **Data Aset**.
@@ -192,20 +185,20 @@ Bab ini menjelaskan akses tiap peran dalam bahasa sehari-hari, lalu memberi cont
 1. Login sebagai `admin@localhost`. Dashboard menunjukkan ada kerusakan yang belum selesai.
 2. Buka **Laporan Kerusakan**, pilih laporan berstatus menunggu, klik **Tugaskan Petugas**, pilih Petugas Teknis, lalu **Tugaskan**.
 3. Buka **Peminjaman**, buka pengajuan baru, lalu klik **Setujui** (langkah 1). Setelah pimpinan menyetujui, klik **Serah Terima** dan isi **Kondisi Keluar** per barang (kondisi masuk diisi saat pengembalian).
-4. Pegawai melapor membutuhkan ATK. Admin membuka **Pengadaan → Ajukan Pengadaan**.
+4. Pegawai melapor membutuhkan ATK. Admin membuka **Pengadaan â†’ Ajukan Pengadaan**.
 5. Setelah pimpinan menyetujui, admin klik **Terima Barang** sehingga aset baru tercetak.
 6. Sore hari, admin memeriksa **Audit Log** dan mengekspor **Laporan Aset** (CSV/Excel/PDF) untuk arsip.
 
-### 4.3 Pimpinan — penandatangan terakhir
+### 4.3 Pimpinan â€” penandatangan terakhir
 
 **Akses yang dimiliki**
 
 - Dashboard
-- **Kategori / Unit / Data Aset** — lihat saja
-- **Peminjaman** — lihat + **Setujui / Tolak**
-- **Laporan Kerusakan** dan **Jadwal Pemeliharaan** — lihat saja
-- **Pengadaan** — lihat + **Setujui / Tolak**
-- **Penghapusan Aset** — lihat + **Setujui / Tolak**
+- **Kategori / Unit / Data Aset** â€” lihat saja
+- **Peminjaman** â€” lihat + **Setujui / Tolak**
+- **Laporan Kerusakan** dan **Jadwal Pemeliharaan** â€” lihat saja
+- **Pengadaan** â€” lihat + **Setujui / Tolak**
+- **Penghapusan Aset** â€” lihat + **Setujui / Tolak**
 - **4 menu Laporan** + CSV
 
 **Yang tidak bisa dilakukan**
@@ -228,7 +221,7 @@ Bab ini menjelaskan akses tiap peran dalam bahasa sehari-hari, lalu memberi cont
 **Akses yang dimiliki**
 
 - Dashboard
-- **Data Aset / Kategori / Unit** — lihat saja
+- **Data Aset / Kategori / Unit** â€” lihat saja
 - **Peminjaman**: ajukan, lihat, batalkan pengajuan sendiri
 - **Laporan Kerusakan**: buat, lihat, batalkan
 - **Pengadaan**: ajukan dan lihat
@@ -237,19 +230,19 @@ Bab ini menjelaskan akses tiap peran dalam bahasa sehari-hari, lalu memberi cont
 
 **Contoh skenario**
 
-1. Login sebagai akun Petugas Unit (`pegawai`). Butuh laptop untuk presentasi, buka **Peminjaman → Ajukan Peminjaman**.
+1. Login sebagai akun Petugas Unit (`pegawai`). Butuh laptop untuk presentasi, buka **Peminjaman â†’ Ajukan Peminjaman**.
 2. Isi keperluan, waktu mulai, dan batas kembali. Pilih aset lewat kolom `Cari dan pilih aset yang tersedia`, lalu klik **Kirim Pengajuan**.
 3. Tunggu **admin** menyetujui langkah 1 dan **pimpinan** menyetujui langkah 2. Status dapat dipantau di halaman detail.
 4. Setelah disetujui, admin melakukan serah terima. Setelah selesai dipakai, admin mencatat pengembalian.
-5. Jika proyektor di ruangan rusak, buka **Laporan Kerusakan → Buat Laporan**, pilih aset, urgensi, deskripsi, dan foto, lalu klik **Kirim Laporan**.
-6. Jika membutuhkan barang yang belum ada, buka **Pengadaan → Ajukan Pengadaan** dan tunggu persetujuan.
+5. Jika proyektor di ruangan rusak, buka **Laporan Kerusakan â†’ Buat Laporan**, pilih aset, urgensi, deskripsi, dan foto, lalu klik **Kirim Laporan**.
+6. Jika membutuhkan barang yang belum ada, buka **Pengadaan â†’ Ajukan Pengadaan** dan tunggu persetujuan.
 
 ### 4.5 Petugas Teknis - penanganan servis
 
 **Akses yang dimiliki**
 
 - Dashboard
-- **Data Aset** dan **Unit** — lihat saja
+- **Data Aset** dan **Unit** â€” lihat saja
 - **Laporan Kerusakan**: buat, lihat, **Mulai Proses**, **Selesaikan**
 - **Jadwal Pemeliharaan**: lihat dan **Catat realisasi**
 - Tidak melihat menu **Kategori**, **Unit**, **Peminjaman**, **Pengadaan**, **Penghapusan**, **Laporan**, dan **Audit Log**
@@ -262,7 +255,7 @@ Bab ini menjelaskan akses tiap peran dalam bahasa sehari-hari, lalu memberi cont
 4. Buka **Jadwal Pemeliharaan**. Pada jadwal yang jatuh tempo, klik ikon **Catat realisasi**, isi tanggal, lalu **Simpan**.
 5. Jika menemukan kerusakan baru saat servis, klik **Buat Laporan** sendiri.
 
-### 4.6 Superadmin — pemilik sistem
+### 4.6 Superadmin â€” pemilik sistem
 
 **Akses yang dimiliki**
 
@@ -275,9 +268,9 @@ Bab ini menjelaskan akses tiap peran dalam bahasa sehari-hari, lalu memberi cont
 
 **Contoh skenario**
 
-1. Login sebagai `superadmin@localhost`. Ada pegawai baru, buka **User Management → New User**, isi nama/email/password, pilih role Petugas Unit, lalu **Create User**.
+1. Login sebagai `superadmin@localhost`. Ada pegawai baru, buka **User Management â†’ New User**, isi nama/email/password, pilih role Petugas Unit, lalu **Create User**.
 2. Untuk menyesuaikan penyetuju peminjaman, buka **Alur Persetujuan**, ubah peran/judul langkah, lalu **Simpan Alur**.
-3. Setelah menambah permission baru di kode, buka **Permissions → Scan → Add all missing**.
+3. Setelah menambah permission baru di kode, buka **Permissions â†’ Scan â†’ Add all missing**.
 4. Periksa **Audit Log** untuk memastikan tidak ada aktivitas mencurigakan.
 
 ### 4.7 Rantai lengkap dalam satu cerita
@@ -310,8 +303,8 @@ Keduanya mengikuti pola yang sama:
 1. Buka menu **Kategori** atau **Unit**.
 2. Klik **Kategori Baru** / **Unit Baru**.
 3. Isi field yang wajib (`Nama Kategori` atau `Nama Unit`), lalu klik **Simpan Kategori** / **Simpan Unit**.
-4. Untuk mengubah, buka dropdown **Aksi** → **Edit**, ubah data, lalu klik **Simpan Perubahan**.
-5. Untuk menghapus, dropdown **Aksi** → **Hapus**, lalu konfirmasi **Ya** pada modal.
+4. Untuk mengubah, buka dropdown **Aksi** â†’ **Edit**, ubah data, lalu klik **Simpan Perubahan**.
+5. Untuk menghapus, dropdown **Aksi** â†’ **Hapus**, lalu konfirmasi **Ya** pada modal.
 
 Unit dipakai sebagai pengganti Lokasi/Ruangan. Aset/ruangan yang bisa dipinjam dicatat sebagai **Data Aset** dan diberi Unit. Pencarian memakai placeholder `Cari kategori...` atau `Cari unit...`.
 
@@ -364,7 +357,7 @@ Kamera hanya bekerja di *secure context* (`https://` atau `http://localhost`). J
 2. Pada langkah Anda, klik **Setujui** atau **Tolak**, isi `Catatan keputusan (opsional)` bila perlu, lalu konfirmasi.
 3. Setelah lengkap disetujui, admin melakukan **Serah Terima** (modal `Serah terima aset` -> isi **Kondisi Keluar** per barang -> **Ya**). Saat pengembalian, isi **Kondisi Masuk** per barang.
 4. Saat dikembalikan, klik **Kembalikan**, isi `Kondisi saat kembali` pada modal `Catat pengembalian`, lalu **Simpan Pengembalian**.
-5. Pemilik pengajuan bisa **Batalkan** saat status masih `Menunggu Persetujuan` (modal → **Ya**).
+5. Pemilik pengajuan bisa **Batalkan** saat status masih `Menunggu Persetujuan` (modal â†’ **Ya**).
 
 Filter daftar: `Status` dan pencarian `Cari keperluan...`.
 
@@ -418,7 +411,7 @@ flowchart TD
 
 1. Buka **Laporan Kerusakan**, klik **Buat Laporan**.
 2. Pilih `Aset`, `Tingkat Urgensi`, isi `Deskripsi Kerusakan`, dan opsional `Foto Lampiran` lewat **Pilih Foto** (maks. 2 MB). Klik **Kirim Laporan**.
-3. Admin menugaskan petugas lewat **Tugaskan Petugas** (modal `Tugaskan petugas teknis` → **Tugaskan**).
+3. Admin menugaskan petugas lewat **Tugaskan Petugas** (modal `Tugaskan petugas teknis` â†’ **Tugaskan**).
 4. Petugas teknis klik **Mulai Proses** saat status `menunggu`, lalu **Selesaikan**. Isi `Tindakan Perbaikan` (wajib), `Biaya (Rp)`, dan `Suku Cadang`, lalu **Simpan Penyelesaian**.
 5. **Batalkan** tersedia untuk pelapor (permission `maintenance-report.cancel`).
 6. Filter daftar: `Status`, `Urgensi`, checkbox `Hanya tugas saya` (petugas), dan pencarian `Cari aset atau deskripsi...`.
@@ -478,8 +471,8 @@ flowchart TD
 2. Isi `Nama Usulan` dan `Alasan / Dasar Usulan`.
 3. Isi minimal satu barang: `Nama Barang`, `Jumlah`, `Kategori Aset`, `Lokasi Aset`, `Estimasi Harga Satuan`, `Catatan`. Tambah barang dengan **Tambah Barang**.
 4. Klik **Kirim Usulan**. Jumlah barang menentukan banyaknya aset yang dibuat saat penerimaan.
-5. Admin → pimpinan menyetujui lewat tombol **Setujui** / **Tolak** dengan `Catatan keputusan (opsional)`.
-6. Setelah disetujui, admin klik **Terima Barang** (modal konfirmasi → **Ya**).
+5. Admin â†’ pimpinan menyetujui lewat tombol **Setujui** / **Tolak** dengan `Catatan keputusan (opsional)`.
+6. Setelah disetujui, admin klik **Terima Barang** (modal konfirmasi â†’ **Ya**).
 
 Filter: `Status` dan `Cari usulan...`.
 
@@ -491,7 +484,7 @@ Filter: `Status` dan `Cari usulan...`.
 
 1. Buka **Penghapusan Aset**, klik **Ajukan Penghapusan**.
 2. Pilih `Aset`, isi `Alasan Penghapusan`, dan opsional `Bukti Pendukung` lewat **Pilih Berkas** (foto/PDF, maks. 4 MB). Klik **Kirim Usulan**.
-3. Admin → pimpinan menyetujui lewat **Setujui** / **Tolak**.
+3. Admin â†’ pimpinan menyetujui lewat **Setujui** / **Tolak**.
 4. Setelah disetujui, admin klik **Realisasikan**. Isi `Metode` (`Dijual` / `Dihibahkan` / `Dimusnahkan`), `Tanggal Realisasi`, dan opsional `Dokumen`, lalu **Simpan**.
 
 Filter: `Status` dan `Cari alasan...`.
@@ -536,9 +529,9 @@ Halaman **Audit Log** bersifat read-only. Filter `Pengguna` (`Semua pengguna`), 
 
 ### 5.12 Manajemen platform (superadmin)
 
-- **User Management**: **New User** → isi `Name`, `Email`, `Password`, `Confirm Password`, `Roles` → **Create User**. Edit lewat dropdown **Edit** → **Save Changes**; hapus lewat **Delete** → konfirmasi **Yes**.
-- **Role Management**: **New Role** → isi `Role Name`, centang permission (tersedia **Select all**, **Clear**, `Select group`) → **Create Role**. Role `super-admin` tidak bisa dihapus/diubah namanya.
-- **Permissions**: **New Permission** → isi `Permission Name` (contoh `posts.create`) → **Create Permission**. Tombol **Scan** membuka `Permission Scanner` untuk membandingkan permission di database dengan kode; tersedia **Add all missing (n)** dan **Add** per baris.
+- **User Management**: **New User** â†’ isi `Name`, `Email`, `Password`, `Confirm Password`, `Roles` â†’ **Create User**. Edit lewat dropdown **Edit** â†’ **Save Changes**; hapus lewat **Delete** â†’ konfirmasi **Yes**.
+- **Role Management**: **New Role** â†’ isi `Role Name`, centang permission (tersedia **Select all**, **Clear**, `Select group`) â†’ **Create Role**. Role `super-admin` tidak bisa dihapus/diubah namanya.
+- **Permissions**: **New Permission** â†’ isi `Permission Name` (contoh `posts.create`) â†’ **Create Permission**. Tombol **Scan** membuka `Permission Scanner` untuk membandingkan permission di database dengan kode; tersedia **Add all missing (n)** dan **Add** per baris.
 
 ![User management](public/images/panduan/30-user-management.jpg)
 ![Role management](public/images/panduan/31-role-management.jpg)
@@ -564,7 +557,7 @@ Menu ini dipakai admin untuk mengelola data siswa/mahasiswa sekaligus akun login
 1. Buka **Siswa & Mahasiswa**.
 2. Klik **Tambah Data** untuk membuat data siswa + akun login otomatis. Email wajib diisi.
 3. Klik **Import CSV** untuk impor massal. Kolom wajib: student_number, 
-ame, email.
+ame, email, phone (template CSV tersedia di halaman import).
 4. Pada tabel, kolom **Akun Login** menunjukkan status akun (Aktif, Menunggu aktivasi, atau Belum ada).
 5. Dari menu aksi baris (ikon titik tiga):
    - **Edit**: ubah data siswa.
@@ -576,6 +569,7 @@ Catatan:
 - Password default tidak ditampilkan di sistem; admin menyampaikan ke mahasiswa secara langsung.
 - Akun hasil registrasi mandiri masuk sebagai **Menunggu aktivasi** sampai admin mengaktifkannya.
 - Pendaftaran mandiri mengirim notifikasi ke admin/super-admin (lonceng, dan email jika SMTP aktif).
+- Nomor HP wajib diisi saat registrasi, tambah/edit siswa, dan import CSV.
 
 ![Data Siswa & Mahasiswa](public/images/panduan/42-siswa-mahasiswa.jpg)
 
@@ -587,7 +581,7 @@ Catatan:
 | Scan QR menampilkan URL penuh bukan kode | Normal. Label QR memang berisi URL; scanner menormalisasi URL menjadi kode inventaris. Input manual `INV-00042` tetap diterima. |
 | Menu berubah setelah mengubah role | Jalankan `php artisan permission:cache-reset`, lalu logout/login ulang. |
 | Menu Platform/Role/Permission/Alur Persetujuan tidak muncul di akun Admin IT | Normal. Fitur sensitif ini hanya untuk Super Admin. Admin IT tetap bisa kelola User Management. |
-| Mengubah Alur Persetujuan tidak memengaruhi pengadaan/penghapusan | UI alur saat ini mengatur modul `peminjaman`. Alur `pengadaan` dan `penghapusan` mengikuti alur bawaan/konfigurasi sistem. |
+| Alur tidak sesuai harapan | Cek menu **Alur Persetujuan** (super-admin): pastikan memilih kombinasi **Modul** + **Jenis Unit** yang benar. Jenis unit ditentukan oleh flag Unit Universitas pada master Unit. |
 | Ikon tab masih Laravel | Periksa `public/favicon.ico` dan `public/apple-touch-icon.png` di server. Nilai `.env` hanya memengaruhi judul tab (`VITE_APP_NAME`), bukan ikon. |
 | Filter laporan tidak berubah | Klik tombol **Terapkan** setelah mengubah filter. |
 | Data tampilan kosong di dashboard | Panel hanya tampil bila pengguna memiliki permission dan datanya tersedia. |
@@ -601,3 +595,52 @@ Catatan:
 - Notifikasi in-app (lonceng) selalu aktif. Email opsional: set SARPRAS_NOTIFY_EMAIL=true dan isi konfigurasi MAIL_* di .env. Untuk Gmail gunakan App Password.
 - Password awal default akun siswa/mahasiswa: sarpras123$ (tidak ditampilkan di UI; admin menyampaikan langsung). Akun baru wajib ganti password saat login pertama.
 - Registrasi mandiri membuat akun berstatus menunggu aktivasi; admin mengaktifkan dari menu **Siswa & Mahasiswa**.
+
+## 7. Revisi terbaru (perbaikan paket)
+
+Bagian ini merangkum perbaikan yang baru diterapkan. Gambar *before* bisa diisi screenshot kondisi lama; gambar *after* diisi screenshot kondisi baru (placeholder sudah disediakan di public/images/panduan/revisi/).
+
+### 7.1 Gating aksi UI sesuai hak akses
+- Tombol aksi (tambah/edit/hapus/scan/ekspor/dll.) disembunyikan bila pengguna tidak punya permission; route backend tetap dilindungi middleware can:.
+
+| Before | After |
+|---|---|
+| ![Before gating aksi](public/images/panduan/revisi/before-gating-aksi.svg) | ![After gating aksi](public/images/panduan/revisi/after-gating-aksi.svg) |
+
+### 7.2 Alur persetujuan 6 kombinasi (modul × jenis unit)
+- Super Admin dapat mengatur alur per modul dan jenis unit (Unit Biasa / Unit Universitas).
+- Unit punya flag **Unit Universitas** (beda alur saja, akses data tetap sama).
+
+| Before | After |
+|---|---|
+| ![Before alur persetujuan](public/images/panduan/revisi/before-alur-persetujuan.svg) | ![After alur persetujuan](public/images/panduan/revisi/after-alur-persetujuan.svg) |
+
+### 7.3 Nilai aset hanya di ekspor laporan
+- Kolom Nilai/Nilai Perolehan ditampilkan pada file ekspor laporan aset (CSV/XLSX/PDF), bukan di tabel web laporan.
+
+| Before | After |
+|---|---|
+| ![Before nilai laporan](public/images/panduan/revisi/before-nilai-laporan.svg) | ![After nilai laporan](public/images/panduan/revisi/after-nilai-laporan.svg) |
+
+### 7.4 Nomor HP wajib (siswa/registrasi/import)
+- No. HP wajib pada tambah/edit siswa, registrasi mandiri, dan import CSV siswa.
+
+| Before | After |
+|---|---|
+| ![Before phone siswa](public/images/panduan/revisi/before-phone-siswa.svg) | ![After phone siswa](public/images/panduan/revisi/after-phone-siswa.svg) |
+
+### 7.5 Atribut tambahan per kategori aset
+- Kategori Tanah/Lahan, Bangunan/Gedung, Ruangan punya field tambahan opsional (disimpan di atribut aset). Kategori dibuat/diatur lewat menu Kategori.
+
+| Before | After |
+|---|---|
+| ![Before atribut aset](public/images/panduan/revisi/before-atribut-aset.svg) | ![After atribut aset](public/images/panduan/revisi/after-atribut-aset.svg) |
+
+### 7.6 Notifikasi & konfirmasi aktivasi akun
+- Registrasi mandiri siswa mengirim notifikasi in-app ke admin/super-admin (lonceng). Email aktual hanya terkirim jika SMTP aktif (SARPRAS_NOTIFY_EMAIL=true dan MAIL_* benar).
+- Placeholder screenshot (ganti dengan screenshot asli):
+
+| Tampilan notifikasi in-app | Konfirmasi/aktivasi akun (email atau UI) |
+|---|---|
+| ![Notifikasi in-app](public/images/panduan/revisi/notifikasi-inapp.svg) | ![Konfirmasi aktivasi akun](public/images/panduan/revisi/konfirmasi-aktivasi-akun.svg) |
+

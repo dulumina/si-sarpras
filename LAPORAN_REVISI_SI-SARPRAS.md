@@ -1,4 +1,4 @@
-# Laporan Revisi SI-Sarpras
+﻿# Laporan Revisi SI-Sarpras
 
 Dokumen ini merangkum revisi yang sudah dikerjakan pada SI-Sarpras, lengkap dengan perbandingan tampilan **sebelum** dan **sesudah**.
 
@@ -220,3 +220,78 @@ Dokumen ini merangkum revisi yang sudah dikerjakan pada SI-Sarpras, lengkap deng
 - Akun registrasi mandiri **tidak langsung aktif** sampai admin mengaktifkan di menu Siswa & Mahasiswa.
 - Untuk Gmail, `MAIL_PASSWORD` wajib memakai **Google App Password** (bukan password login biasa).
 - File `.env` berisi kredensial; jangan di-commit ke repository.
+
+---
+
+## 10. Revisi Paket Lanjutan (alur, gating, data aset, siswa)
+
+### 10.1 Gating aksi UI sesuai hak akses
+**Sebelum**
+- Tombol aksi (tambah/edit/hapus/scan) bisa tampil meski user tidak punya permission; baru ditolak saat request.
+
+**Sesudah**
+- Tombol aksi disembunyikan bila user tidak punya permission/role yang sesuai. Proteksi route (can: middleware) tetap dipertahankan.
+
+| Sebelum | Sesudah |
+|---|---|
+| ![Sebelum - Gating aksi](public/images/panduan/revisi/before-gating-aksi.svg) | ![Sesudah - Gating aksi](public/images/panduan/revisi/after-gating-aksi.svg) |
+
+### 10.2 Alur persetujuan 6 kombinasi (modul × jenis unit)
+**Sebelum**
+- Alur persetujuan hanya 1 per modul; belum ada pembedaan Unit Universitas vs Unit Biasa.
+
+**Sesudah**
+- 6 kombinasi alur: (Peminjaman/Pengadaan/Penghapusan) × (Unit Biasa/Unit Universitas).
+- Unit punya flag **Unit Universitas** (beda alur saja, akses data sama).
+- Super Admin mengatur lewat menu **Alur Persetujuan** (pilih modul + jenis unit).
+- Default Unit Universitas: Admin IT → Pimpinan. Default Unit Biasa: sesuai alur sebelumnya.
+
+| Sebelum | Sesudah |
+|---|---|
+| ![Sebelum - Alur persetujuan](public/images/panduan/revisi/before-alur-persetujuan.svg) | ![Sesudah - Alur persetujuan](public/images/panduan/revisi/after-alur-persetujuan.svg) |
+
+### 10.3 Nilai aset hanya di ekspor laporan
+**Sebelum**
+- Nilai perolehan tampil di tabel web laporan aset.
+
+**Sesudah**
+- Nilai perolehan **hanya tampil di file ekspor** laporan aset (CSV/XLSX/PDF), tidak di tabel web.
+
+| Sebelum | Sesudah |
+|---|---|
+| ![Sebelum - Nilai laporan](public/images/panduan/revisi/before-nilai-laporan.svg) | ![Sesudah - Nilai laporan](public/images/panduan/revisi/after-nilai-laporan.svg) |
+
+### 10.4 Nomor HP wajib (siswa/registrasi/import)
+**Sebelum**
+- No. HP opsional/tidak wajib saat tambah/edit/import/registrasi siswa.
+
+**Sesudah**
+- No. HP **wajib** pada tambah/edit siswa, registrasi mandiri, dan import CSV (kolom phone).
+
+| Sebelum | Sesudah |
+|---|---|
+| ![Sebelum - Phone siswa](public/images/panduan/revisi/before-phone-siswa.svg) | ![Sesudah - Phone siswa](public/images/panduan/revisi/after-phone-siswa.svg) |
+
+### 10.5 Atribut tambahan per kategori aset
+**Sebelum**
+- Form aset belum punya field tambahan khusus kategori Tanah/Bangunan/Ruangan.
+
+**Sesudah**
+- Kategori **Tanah/Lahan, Bangunan/Gedung, Ruangan** menampilkan field tambahan opsional (disimpan ke ssets.attributes).
+- Kategori Ruangan dikelola lewat menu Kategori (bukan digabung ke Tanah).
+
+| Sebelum | Sesudah |
+|---|---|
+| ![Sebelum - Atribut aset](public/images/panduan/revisi/before-atribut-aset.svg) | ![Sesudah - Atribut aset](public/images/panduan/revisi/after-atribut-aset.svg) |
+
+### 10.6 Notifikasi / konfirmasi aktivasi akun
+- Registrasi mandiri mengirim notifikasi in-app ke admin/super-admin. Email aktual terkirim hanya jika SMTP aktif.
+- Placeholder screenshot (ganti dengan screenshot asli):
+
+| Notifikasi in-app | Konfirmasi/aktivasi akun (email atau UI) |
+|---|---|
+| ![Notifikasi in-app](public/images/panduan/revisi/notifikasi-inapp.svg) | ![Konfirmasi aktivasi akun](public/images/panduan/revisi/konfirmasi-aktivasi-akun.svg) |
+
+### 10.7 Perbaikan bug
+- Export PDF laporan: perbaikan return type/response pada ReportController (CSV/XLSX tidak terdampak).
+
