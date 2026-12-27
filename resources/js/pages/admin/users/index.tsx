@@ -4,7 +4,7 @@ import {
     MoreOutlined,
     UserAddOutlined,
 } from '@ant-design/icons';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Button, Dropdown, Modal, Space, Tag, Typography } from 'antd';
 import type { MenuProps } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
@@ -44,6 +44,10 @@ export default function UserIndex({
     perPage,
     search,
 }: Props) {
+    const { auth } = usePage<{ auth: { user: { roles: string[] } } }>().props;
+    const roles = auth.user.roles ?? [];
+    const canManage = roles.includes('admin') || roles.includes('super-admin');
+
     const columns: ColumnsType<User> = [
         {
             title: 'Name',
@@ -93,52 +97,41 @@ export default function UserIndex({
             dataIndex: 'created_at',
             key: 'created_at',
         },
-        {
-            title: 'Actions',
-            key: 'actions',
-            width: 60,
-            render: (_, record) => {
-                const items: MenuProps['items'] = [
-                    {
-                        key: 'edit',
-                        icon: <EditOutlined />,
-                        label: 'Ubah',
-                        onClick: () => router.get(edit(record.id).url),
-                    },
-                    { type: 'divider' },
-                    {
-                        key: 'delete',
-                        icon: <DeleteOutlined />,
-                        label: 'Hapus',
-                        danger: true,
-                        onClick: () =>
-                            Modal.confirm({
-                                title: 'Hapus user',
-                                content: `Are you sure you want to delete "${record.name}"?`,
-                                okText: 'Hapus',
-                                cancelText: 'Batal',
-                                okType: 'danger',
-                                onOk: () =>
-                                    router.delete(destroy(record.id).url),
-                            }),
-                    },
-                ];
-
-                return (
-                    <Dropdown
-                        menu={{ items }}
-                        trigger={['click']}
-                        placement="bottomRight"
-                    >
-                        <Button
-                            type="text"
-                            icon={<MoreOutlined />}
-                            size="small"
-                        />
-                    </Dropdown>
-                );
-            },
-        },
+        ...(canManage
+            ? [
+                  {
+                      title: 'Actions',
+                      key: 'actions',
+                      width: 60,
+                      render: (_: unknown, record: User) => {
+                          const items: MenuProps['items'] = [
+                              { key: 'edit', icon: <EditOutlined />, label: 'Ubah', onClick: () => router.get(edit(record.id).url) },
+                              { type: 'divider' },
+                              {
+                                  key: 'delete',
+                                  icon: <DeleteOutlined />,
+                                  label: 'Hapus',
+                                  danger: true,
+                                  onClick: () =>
+                                      Modal.confirm({
+                                          title: 'Hapus user',
+                                          content: `Yakin ingin menghapus "${record.name}"?`,
+                                          okText: 'Hapus',
+                                          cancelText: 'Batal',
+                                          okType: 'danger',
+                                          onOk: () => router.delete(destroy(record.id).url),
+                                      }),
+                              },
+                          ];
+                          return (
+                              <Dropdown menu={{ items }} trigger={['click']} placement="bottomRight">
+                                  <Button type="text" icon={<MoreOutlined />} size="small" />
+                              </Dropdown>
+                          );
+                      },
+                  } as ColumnsType<User>[number],
+              ]
+            : []),
     ];
 
     const navigate = (params: Record<string, any>) => {
@@ -157,15 +150,13 @@ export default function UserIndex({
                 title="Manajemen User"
                 description="Kelola akun pengguna dan atur role yang melekat pada tiap akun."
                 actions={
-                    <Link href={create().url}>
-                        <Button
-                            type="primary"
-                            icon={<UserAddOutlined />}
-                            size="large"
-                        >
-                            User Baru
-                        </Button>
-                    </Link>
+                    canManage ? (
+                        <Link href={create().url}>
+                            <Button type="primary" icon={<UserAddOutlined />} size="large">
+                                User Baru
+                            </Button>
+                        </Link>
+                    ) : undefined
                 }
             />
             <Panel bodyClassName="p-4 sm:p-6">

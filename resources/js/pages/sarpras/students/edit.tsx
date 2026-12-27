@@ -60,8 +60,8 @@ export default function StudentEdit({ student }: Props) {
                         <Form.Item label="Email" required validateStatus={errors.email ? 'error' : ''} help={errors.email} className="!mb-0">
                             <Input type="email" value={data.email} onChange={(e) => setData('email', e.target.value)} size="large" />
                         </Form.Item>
-                        <Form.Item label="No. HP" validateStatus={errors.phone ? 'error' : ''} help={errors.phone} className="!mb-0">
-                            <Input value={data.phone} onChange={(e) => setData('phone', e.target.value)} size="large" />
+                        <Form.Item label="No. HP" required validateStatus={errors.phone ? 'error' : ''} help={errors.phone} className="!mb-0">
+                            <Input placeholder="mis. 08123456789" value={data.phone} onChange={(e) => setData('phone', e.target.value)} size="large" />
                         </Form.Item>
                         <Form.Item label="Aktif" className="!mb-0">
                             <Switch checked={data.is_active} onChange={(v) => setData('is_active', v)} />

@@ -13,7 +13,7 @@ use Spatie\Permission\Models\Role;
 class RoleController extends Controller
 {
     /** @var list<string> */
-    private const HIDDEN_ROLES = ['staf', 'dosen', 'auditor'];
+    private const HIDDEN_ROLES = ['auditor'];
 
     private function ensureSuperAdmin(Request $request): void
     {

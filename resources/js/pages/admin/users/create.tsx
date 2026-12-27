@@ -13,7 +13,7 @@ interface Props {
     units: { id: number; name: string }[];
 }
 
-const UNIT_REQUIRED_ROLES = ['petugas-teknis', 'kaprodi'];
+const UNIT_REQUIRED_ROLES = ['kaprodi', 'pegawai'];
 
 export default function UserCreate({ availableRoles, units }: Props) {
     const { message } = App.useApp();
@@ -132,7 +132,7 @@ export default function UserCreate({ availableRoles, units }: Props) {
                         <Form.Item
                             label="Unit"
                             validateStatus={errors.unit_id ? 'error' : ''}
-                            help={errors.unit_id ?? 'Wajib dipilih untuk role Petugas Teknis / Pimpinan Unit.'}
+                            help={errors.unit_id ?? 'Wajib dipilih untuk role Pimpinan Unit / Petugas Unit.'}
                             required
                         >
                             <Select

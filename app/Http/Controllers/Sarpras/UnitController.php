@@ -28,6 +28,7 @@ class UnitController extends Controller
                 'name' => $unit->name,
                 'description' => $unit->description,
                 'is_active' => $unit->is_active,
+                'is_university_unit' => $unit->is_university_unit,
                 'assets_count' => $unit->assets_count,
                 'created_at' => $unit->created_at->format('Y-m-d H:i:s'),
             ]);
@@ -57,6 +58,7 @@ class UnitController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255|unique:units,name',
             'description' => 'nullable|string|max:1000',
+            'is_university_unit' => 'boolean',
         ]);
 
         Unit::create($validated);
@@ -74,6 +76,7 @@ class UnitController extends Controller
                 'id' => $unit->id,
                 'name' => $unit->name,
                 'description' => $unit->description,
+                'is_university_unit' => $unit->is_university_unit,
             ],
         ]);
     }
@@ -86,6 +89,7 @@ class UnitController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255|unique:units,name,'.$unit->id,
             'description' => 'nullable|string|max:1000',
+            'is_university_unit' => 'boolean',
         ]);
 
         $unit->update($validated);

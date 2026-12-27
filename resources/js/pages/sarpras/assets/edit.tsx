@@ -28,12 +28,14 @@ interface Props {
         condition: string;
         status: string;
         notes: string | null;
+        attributes?: Record<string, string | null>;
     };
     categories: { id: number; name: string }[];
     units: { id: number; name: string }[];
     unit_locked?: boolean;
     conditions: Option[];
     statuses: Option[];
+    category_fields?: Record<string, Record<string, string>>;
 }
 
 export default function AssetEdit({
@@ -43,6 +45,7 @@ export default function AssetEdit({
     unit_locked = false,
     conditions,
     statuses,
+    category_fields = {},
 }: Props) {
     const { message } = App.useApp();
     const { data, setData, put, processing, errors } = useForm({
@@ -62,7 +65,10 @@ export default function AssetEdit({
         condition: asset.condition,
         status: asset.status,
         notes: asset.notes,
+        attributes: (asset.attributes ?? {}) as Record<string, string>,
     });
+
+    const extraFields = data.category_id ? category_fields[data.category_id] ?? {} : {};
 
     const onFinish = () => {
         put(update(asset.id).url, {
@@ -127,9 +133,17 @@ export default function AssetEdit({
                                     showSearch
                                     optionFilterProp="label"
                                     value={data.category_id ?? undefined}
-                                    onChange={(value) =>
-                                        setData('category_id', value ?? null)
-                                    }
+                                    onChange={(value) => {
+                                        const next = value ?? null;
+                                        const allowed = next ? category_fields[next] ?? {} : {};
+                                        setData((current) => ({
+                                            ...current,
+                                            category_id: next,
+                                            attributes: Object.fromEntries(
+                                                Object.keys(allowed).map((key) => [key, (current.attributes as Record<string, string>)?.[key] ?? '']),
+                                            ),
+                                        }));
+                                    }}
                                     options={categories.map((c) => ({
                                         value: c.id,
                                         label: c.name,
@@ -162,6 +176,28 @@ export default function AssetEdit({
                             </Form.Item>
                         </div>
                     </Panel>
+
+                    {Object.keys(extraFields).length > 0 && (
+                        <Panel title="Info Tambahan Kategori" description="Field opsional sesuai kategori aset.">
+                            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                                {Object.entries(extraFields).map(([key, label]) => (
+                                    <Form.Item
+                                        key={key}
+                                        label={label}
+                                        validateStatus={(errors as Record<string, string>)[`attributes.${key}`] ? 'error' : ''}
+                                        help={(errors as Record<string, string>)[`attributes.${key}`]}
+                                        className="!mb-0"
+                                    >
+                                        <Input
+                                            value={(data.attributes as Record<string, string>)[key] ?? ''}
+                                            onChange={(e) => setData('attributes', { ...(data.attributes as Record<string, string>), [key]: e.target.value })}
+                                            size="large"
+                                        />
+                                    </Form.Item>
+                                ))}
+                            </div>
+                        </Panel>
+                    )}
 
                     <Panel title="Spesifikasi">
                         <div className="grid grid-cols-1 gap-6 md:grid-cols-3">

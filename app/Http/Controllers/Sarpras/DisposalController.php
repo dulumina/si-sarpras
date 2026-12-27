@@ -115,10 +115,9 @@ class DisposalController extends Controller
             return back()->withErrors(['asset_id' => 'Aset ini sudah memiliki usulan penghapusan yang sedang berjalan.']);
         }
 
-        $steps = ApprovalFlow::query()
-            ->where('module', 'disposal')
-            ->where('is_active', true)
-            ->value('steps') ?? [];
+        $steps = ApprovalFlow::stepsFor('disposal', [
+            Asset::query()->whereKey($validated['asset_id'])->value('unit_id'),
+        ]);
 
         if (empty($steps)) {
             return back()->withErrors(['asset_id' => 'Alur persetujuan penghapusan belum dikonfigurasi.']);

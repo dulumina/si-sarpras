@@ -74,13 +74,14 @@ export default function Register() {
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="phone">No. HP <span className="text-muted-foreground">(opsional)</span></Label>
+                                <Label htmlFor="phone">No. HP</Label>
                                 <Input
                                     id="phone"
                                     type="text"
+                                    required
                                     tabIndex={5}
                                     name="phone"
-                                    placeholder="Opsional"
+                                    placeholder="08123456789"
                                 />
                                 <InputError message={errors.phone} />
                             </div>

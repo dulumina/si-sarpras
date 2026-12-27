@@ -4,7 +4,7 @@ import {
     MoreOutlined,
     TagsOutlined,
 } from '@ant-design/icons';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Button, Dropdown, Modal, Tag } from 'antd';
 import type { MenuProps } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
@@ -42,6 +42,12 @@ export default function CategoryIndex({
     perPage,
     search,
 }: Props) {
+    const { auth } = usePage<{ auth: { user: { permissions: string[] } } }>().props;
+    const permissions = auth.user.permissions ?? [];
+    const canCreate = permissions.includes('category.create');
+    const canEdit = permissions.includes('category.edit');
+    const canDelete = permissions.includes('category.delete');
+
     const columns: ColumnsType<Category> = [
         {
             title: 'Nama',
@@ -79,52 +85,59 @@ export default function CategoryIndex({
             key: 'created_at',
             width: 160,
         },
-        {
-            title: 'Aksi',
-            key: 'actions',
-            width: 60,
-            render: (_, record) => {
-                const items: MenuProps['items'] = [
-                    {
-                        key: 'edit',
-                        icon: <EditOutlined />,
-                        label: 'Edit',
-                        onClick: () => router.get(edit(record.id).url),
-                    },
-                    { type: 'divider' },
-                    {
-                        key: 'delete',
-                        icon: <DeleteOutlined />,
-                        label: 'Hapus',
-                        danger: true,
-                        onClick: () =>
-                            Modal.confirm({
-                                title: 'Hapus kategori',
-                                content: `Yakin ingin menghapus "${record.name}"? Kategori yang masih dipakai aset akan dinonaktifkan.`,
-                                okText: 'Ya',
-                                cancelText: 'Batal',
-                                okType: 'danger',
-                                onOk: () =>
-                                    router.delete(destroy(record.id).url),
-                            }),
-                    },
-                ];
+        ...(canEdit || canDelete
+            ? [
+                  {
+                      title: 'Aksi',
+                      key: 'actions',
+                      width: 60,
+                      render: (_: unknown, record: Category) => {
+                          const items: MenuProps['items'] = [
+                              ...(canEdit
+                                  ? [
+                                        {
+                                            key: 'edit',
+                                            icon: <EditOutlined />,
+                                            label: 'Edit',
+                                            onClick: () => router.get(edit(record.id).url),
+                                        },
+                                    ]
+                                  : []),
+                              ...(canEdit && canDelete ? [{ type: 'divider' as const }] : []),
+                              ...(canDelete
+                                  ? [
+                                        {
+                                            key: 'delete',
+                                            icon: <DeleteOutlined />,
+                                            label: 'Hapus',
+                                            danger: true,
+                                            onClick: () =>
+                                                Modal.confirm({
+                                                    title: 'Hapus kategori',
+                                                    content: `Yakin ingin menghapus "${record.name}"? Kategori yang masih dipakai aset akan dinonaktifkan.`,
+                                                    okText: 'Ya',
+                                                    cancelText: 'Batal',
+                                                    okType: 'danger',
+                                                    onOk: () => router.delete(destroy(record.id).url),
+                                                }),
+                                        },
+                                    ]
+                                  : []),
+                          ];
 
-                return (
-                    <Dropdown
-                        menu={{ items }}
-                        trigger={['click']}
-                        placement="bottomRight"
-                    >
-                        <Button
-                            type="text"
-                            icon={<MoreOutlined />}
-                            size="small"
-                        />
-                    </Dropdown>
-                );
-            },
-        },
+                          if (items.length === 0) {
+                              return null;
+                          }
+
+                          return (
+                              <Dropdown menu={{ items }} trigger={['click']} placement="bottomRight">
+                                  <Button type="text" icon={<MoreOutlined />} size="small" />
+                              </Dropdown>
+                          );
+                      },
+                  } as ColumnsType<Category>[number],
+              ]
+            : []),
     ];
 
     const navigate = (params: Record<string, any>) => {
@@ -143,15 +156,13 @@ export default function CategoryIndex({
                 title="Kategori Aset"
                 description="Kelola kategori untuk mengelompokkan aset inventaris."
                 actions={
-                    <Link href={create().url}>
-                        <Button
-                            type="primary"
-                            icon={<TagsOutlined />}
-                            size="large"
-                        >
-                            Kategori Baru
-                        </Button>
-                    </Link>
+                    canCreate ? (
+                        <Link href={create().url}>
+                            <Button type="primary" icon={<TagsOutlined />} size="large">
+                                Kategori Baru
+                            </Button>
+                        </Link>
+                    ) : undefined
                 }
             />
             <Panel bodyClassName="p-4 sm:p-6">

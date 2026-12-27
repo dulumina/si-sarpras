@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['name', 'description', 'is_active'])]
+#[Fillable(['name', 'description', 'is_active', 'is_university_unit'])]
 class Unit extends Model
 {
     /** @use HasFactory<UnitFactory> */
@@ -33,6 +33,7 @@ class Unit extends Model
     {
         return [
             'is_active' => 'boolean',
+            'is_university_unit' => 'boolean',
         ];
     }
 }

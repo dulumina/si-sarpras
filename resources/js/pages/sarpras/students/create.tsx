@@ -101,12 +101,13 @@ export default function StudentCreate() {
                         </Form.Item>
                         <Form.Item
                             label="No. HP"
+                            required
                             validateStatus={errors.phone ? 'error' : ''}
                             help={errors.phone}
                             className="!mb-0"
                         >
                             <Input
-                                placeholder="opsional"
+                                placeholder="mis. 08123456789"
                                 value={data.phone}
                                 onChange={(e) => setData('phone', e.target.value)}
                                 size="large"

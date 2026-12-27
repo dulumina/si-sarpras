@@ -5,7 +5,7 @@ import {
     LeftOutlined,
     PlusOutlined,
 } from '@ant-design/icons';
-import { Head, router } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { Badge, Button, Space, Tag, Tooltip, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import {
@@ -36,6 +36,9 @@ interface Props {
 }
 
 export default function PermissionScan({ scanResults }: Props) {
+    const { auth } = usePage<{ auth: { user: { roles: string[] } } }>().props;
+    const isSuperAdmin = (auth.user.roles ?? []).includes('super-admin');
+
     const handleAddMissing = (name: string) => {
         router.post(store().url, { name });
     };
@@ -89,14 +92,16 @@ export default function PermissionScan({ scanResults }: Props) {
                             <Tooltip title="Missing from database">
                                 <CloseCircleOutlined className="text-lg text-red-500" />
                             </Tooltip>
-                            <Button
-                                size="small"
-                                type="primary"
-                                icon={<PlusOutlined />}
-                                onClick={() => handleAddMissing(record.name)}
-                            >
-                                Add
-                            </Button>
+                            {isSuperAdmin && (
+                                <Button
+                                    size="small"
+                                    type="primary"
+                                    icon={<PlusOutlined />}
+                                    onClick={() => handleAddMissing(record.name)}
+                                >
+                                    Add
+                                </Button>
+                            )}
                         </Space>
                     )}
                 </Space>
@@ -159,15 +164,17 @@ export default function PermissionScan({ scanResults }: Props) {
                         >
                             Kembali
                         </Button>
-                        <Button
-                            type="primary"
-                            icon={<PlusOutlined />}
-                            size="large"
-                            disabled={missingCount === 0}
-                            onClick={handleAddAllMissing}
-                        >
-                            Tambahkan yang belum ada ({missingCount})
-                        </Button>
+                        {isSuperAdmin && (
+                            <Button
+                                type="primary"
+                                icon={<PlusOutlined />}
+                                size="large"
+                                disabled={missingCount === 0}
+                                onClick={handleAddAllMissing}
+                            >
+                                Tambahkan yang belum ada ({missingCount})
+                            </Button>
+                        )}
                     </>
                 }
             />

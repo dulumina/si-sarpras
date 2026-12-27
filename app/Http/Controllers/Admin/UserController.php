@@ -14,7 +14,7 @@ use Spatie\Permission\Models\Role;
 class UserController extends Controller
 {
     /** @var list<string> */
-    private const HIDDEN_ROLES = ['staf', 'dosen', 'auditor'];
+    private const HIDDEN_ROLES = ['auditor'];
 
     /**
      * @return list<string>
@@ -62,7 +62,7 @@ class UserController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $roles = $request->input('roles', []);
-        $unitRequired = collect($roles)->intersect(['petugas-teknis', 'kaprodi'])->isNotEmpty();
+        $unitRequired = collect($roles)->intersect(['kaprodi', 'pegawai'])->isNotEmpty();
 
         $request->validate([
             'name' => 'required|string|max:255',
@@ -148,7 +148,7 @@ class UserController extends Controller
         $this->ensureCanManageTarget($request, $user);
 
         $roles = $request->input('roles', []);
-        $unitRequired = collect($roles)->intersect(['petugas-teknis', 'kaprodi'])->isNotEmpty();
+        $unitRequired = collect($roles)->intersect(['kaprodi', 'pegawai'])->isNotEmpty();
 
         $request->validate([
             'roles' => 'array',

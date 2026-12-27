@@ -5,7 +5,7 @@ import {
     RadarChartOutlined,
     SearchOutlined,
 } from '@ant-design/icons';
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { App, Button, Empty, Form, Input, Modal, Popconfirm, Tag } from 'antd';
 import { useMemo, useState } from 'react';
 import {
@@ -30,6 +30,8 @@ interface Props {
 
 export default function PermissionIndex({ permissions }: Props) {
     const { message } = App.useApp();
+    const { auth } = usePage<{ auth: { user: { roles: string[] } } }>().props;
+    const isSuperAdmin = (auth.user.roles ?? []).includes('super-admin');
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [query, setQuery] = useState('');
     const { data, setData, post, processing, errors, reset } = useForm({
@@ -78,23 +80,16 @@ export default function PermissionIndex({ permissions }: Props) {
                 title="Permission"
                 description={`${permissions.length} permission terdaftar, dikelompokkan berdasarkan fitur.`}
                 actions={
-                    <>
-                        <Button
-                            icon={<RadarChartOutlined />}
-                            size="large"
-                            onClick={() => router.get(scan().url)}
-                        >
-                            Pindai
-                        </Button>
-                        <Button
-                            type="primary"
-                            icon={<PlusOutlined />}
-                            size="large"
-                            onClick={() => setIsModalOpen(true)}
-                        >
-                            Tambah Permission
-                        </Button>
-                    </>
+                    isSuperAdmin ? (
+                        <>
+                            <Button icon={<RadarChartOutlined />} size="large" onClick={() => router.get(scan().url)}>
+                                Pindai
+                            </Button>
+                            <Button type="primary" icon={<PlusOutlined />} size="large" onClick={() => setIsModalOpen(true)}>
+                                Tambah Permission
+                            </Button>
+                        </>
+                    ) : undefined
                 }
             />
 
@@ -144,25 +139,23 @@ export default function PermissionIndex({ permissions }: Props) {
                                                 <div className="truncate text-sm text-foreground">{permissionLabel(item.name)}</div>
                                                 <code className="truncate text-[11px] text-muted-foreground">{item.name}</code>
                                             </div>
-                                            <Popconfirm
-                                                title="Hapus permission"
-                                                description={`Hapus permission "${permissionLabel(item.name)}"?`}
-                                                onConfirm={() =>
-                                                    router.delete(
-                                                        destroy(item.id).url,
-                                                    )
-                                                }
-                                                okText="Hapus"
-                                                cancelText="Batal"
-                                            >
-                                                <Button
-                                                    danger
-                                                    type="text"
-                                                    size="small"
-                                                    icon={<DeleteOutlined />}
-                                                    className="opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"
-                                                />
-                                            </Popconfirm>
+                                            {isSuperAdmin && (
+                                                <Popconfirm
+                                                    title="Hapus permission"
+                                                    description={`Hapus permission "${permissionLabel(item.name)}"?`}
+                                                    onConfirm={() => router.delete(destroy(item.id).url)}
+                                                    okText="Hapus"
+                                                    cancelText="Batal"
+                                                >
+                                                    <Button
+                                                        danger
+                                                        type="text"
+                                                        size="small"
+                                                        icon={<DeleteOutlined />}
+                                                        className="opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"
+                                                    />
+                                                </Popconfirm>
+                                            )}
                                         </li>
                                     ))}
                                 </ul>

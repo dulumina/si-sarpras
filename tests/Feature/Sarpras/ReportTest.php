@@ -11,6 +11,7 @@ use App\Models\Disposal;
 use App\Models\LoanRequest;
 use App\Models\MaintenanceReport;
 use App\Models\Procurement;
+use App\Models\Unit;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 
@@ -290,4 +291,77 @@ test('asset report can be exported as csv', function () {
         ->and($response->streamedContent())->toContain('Ruangan Unit')
         ->toContain('Nama Barang')
         ->toContain('Laptop Laboratorium');
+});
+
+test('unit-scoped users only see their own unit data in reports', function () {
+    $ownUnit = Unit::factory()->create();
+    $otherUnit = Unit::factory()->create();
+    $user = roleUser('kaprodi', ['report.view']);
+    $user->update(['unit_id' => $ownUnit->id]);
+
+    $ownAsset = Asset::factory()->create(['unit_id' => $ownUnit->id, 'name' => 'Aset Unit Sendiri']);
+    $otherAsset = Asset::factory()->create(['unit_id' => $otherUnit->id, 'name' => 'Aset Unit Lain']);
+
+    $ownLoan = LoanRequest::factory()->create(['borrowed_at' => '2026-11-05 08:00', 'due_at' => '2026-11-10 00:00']);
+    $ownLoan->items()->create(['asset_id' => $ownAsset->id]);
+    $otherLoan = LoanRequest::factory()->create(['borrowed_at' => '2026-11-06 08:00', 'due_at' => '2026-11-10 00:00']);
+    $otherLoan->items()->create(['asset_id' => $otherAsset->id]);
+
+    MaintenanceReport::factory()->create(['asset_id' => $ownAsset->id, 'created_at' => '2026-11-05 09:00']);
+    MaintenanceReport::factory()->create(['asset_id' => $otherAsset->id, 'created_at' => '2026-11-06 09:00']);
+
+    $ownProcurement = Procurement::factory()->create(['title' => 'Pengadaan Unit Sendiri', 'created_at' => '2026-11-05 09:00']);
+    $ownProcurement->items()->create(['name' => 'Item', 'quantity' => 1, 'unit_price' => 1000, 'unit_id' => $ownUnit->id]);
+    $otherProcurement = Procurement::factory()->create(['title' => 'Pengadaan Unit Lain', 'created_at' => '2026-11-06 09:00']);
+    $otherProcurement->items()->create(['name' => 'Item', 'quantity' => 1, 'unit_price' => 1000, 'unit_id' => $otherUnit->id]);
+
+    Disposal::factory()->create(['asset_id' => $ownAsset->id, 'reason' => 'Rusak unit sendiri', 'created_at' => '2026-11-05 09:00']);
+    Disposal::factory()->create(['asset_id' => $otherAsset->id, 'reason' => 'Rusak unit lain', 'created_at' => '2026-11-06 09:00']);
+
+    $this->actingAs($user)
+        ->get(route('reports.loans', ['from' => '2026-11-01', 'to' => '2026-11-30']))
+        ->assertOk()
+        ->assertInertia(fn ($assert) => $assert->has('rows', 1)->where('summary.total', 1));
+
+    $this->actingAs($user)
+        ->get(route('reports.maintenance', ['from' => '2026-11-01', 'to' => '2026-11-30', 'unit_id' => $otherUnit->id]))
+        ->assertOk()
+        ->assertInertia(fn ($assert) => $assert
+            ->has('rows', 1)
+            ->where('unit_id', $ownUnit->id)
+            ->has('units', 1));
+
+    $this->actingAs($user)
+        ->get(route('reports.governance', ['from' => '2026-11-01', 'to' => '2026-11-30']))
+        ->assertOk()
+        ->assertInertia(fn ($assert) => $assert
+            ->has('procurements', 1)
+            ->where('procurements.0.title', 'Pengadaan Unit Sendiri')
+            ->has('disposals', 1)
+            ->where('disposals.0.reason', 'Rusak unit sendiri'));
+
+    $this->actingAs($user)
+        ->get(route('reports.assets', ['unit_id' => $otherUnit->id]))
+        ->assertOk()
+        ->assertInertia(fn ($assert) => $assert
+            ->has('rows', 1)
+            ->where('rows.0.name', 'Aset Unit Sendiri')
+            ->where('filters.unit_id', $ownUnit->id)
+            ->has('units', 1));
+
+    $this->actingAs(sarprasUser(['report.view']))
+        ->get(route('reports.assets', ['unit_id' => $otherUnit->id]))
+        ->assertOk()
+        ->assertInertia(fn ($assert) => $assert->has('rows', 1)->where('rows.0.name', 'Aset Unit Lain'));
+});
+
+test('asset report export includes acquisition value', function () {
+    $user = sarprasUser(['report.view']);
+    $unit = Unit::factory()->create(['name' => 'Lab Nilai']);
+    Asset::factory()->create(['name' => 'PC Nilai', 'unit_id' => $unit->id, 'acquisition_cost' => 1500000, 'condition' => AssetCondition::Baik, 'status' => AssetStatus::Aktif]);
+
+    $response = $this->actingAs($user)->get(route('reports.assets', ['export' => 'csv']));
+
+    $response->assertOk();
+    expect($response->streamedContent())->toContain('Nilai (Rp)')->toContain('Rp 1.500.000');
 });

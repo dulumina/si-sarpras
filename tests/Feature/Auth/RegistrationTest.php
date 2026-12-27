@@ -67,6 +67,7 @@ test('registered student can login after activation then must change password', 
         'student_number' => 'STD-00099',
         'name' => 'Siswa Baru',
         'email' => 'siswa@example.com',
+        'phone' => '081200000099',
     ])->assertRedirect(route('login'));
 
     $student = Student::query()->where('student_number', 'STD-00099')->firstOrFail();
@@ -107,12 +108,14 @@ test('registration rejects duplicate NIS/NIM or email', function () {
         'student_number' => 'STD-00042',
         'name' => 'Lain',
         'email' => 'lain@example.com',
+        'phone' => '081200000001',
     ])->assertSessionHasErrors('student_number');
 
     $this->post(route('register.store'), [
         'student_number' => 'STD-00043',
         'name' => 'Lain',
         'email' => 'budi@example.com',
+        'phone' => '081200000002',
     ])->assertSessionHasErrors('email');
 
     $this->assertGuest();
@@ -120,7 +123,7 @@ test('registration rejects duplicate NIS/NIM or email', function () {
 
 test('registration requires student data and email', function () {
     $this->post(route('register.store'), [])
-        ->assertSessionHasErrors(['student_number', 'name', 'email']);
+        ->assertSessionHasErrors(['student_number', 'name', 'email', 'phone']);
 
     $this->assertGuest();
 });

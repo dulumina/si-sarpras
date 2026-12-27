@@ -28,6 +28,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
     'condition',
     'status',
     'notes',
+    'attributes',
 ])]
 #[ObservedBy(AssetObserver::class)]
 class Asset extends Model
@@ -108,6 +109,7 @@ class Asset extends Model
             'acquisition_year' => 'integer',
             'acquisition_date' => 'date',
             'acquisition_cost' => 'decimal:2',
+            'attributes' => 'array',
         ];
     }
 }

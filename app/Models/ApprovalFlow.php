@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
-#[Fillable(['module', 'name', 'steps', 'is_active'])]
+#[Fillable(['module', 'unit_scope', 'name', 'steps', 'is_active'])]
 class ApprovalFlow extends Model
 {
     protected function casts(): array
@@ -14,6 +14,26 @@ class ApprovalFlow extends Model
             'steps' => 'array',
             'is_active' => 'boolean',
         ];
+    }
+
+    /**
+     * Resolve the active approval steps for a module based on the units involved.
+     *
+     * @param  list<int>  $unitIds
+     * @return list<array{role: string, title: string}>
+     */
+    public static function stepsFor(string $module, array $unitIds): array
+    {
+        $scope = filled($unitIds) && Unit::query()
+            ->whereIn('id', $unitIds)
+            ->where('is_university_unit', true)
+            ->exists() ? 'university' : 'regular';
+
+        return static::query()
+            ->where('module', $module)
+            ->where('unit_scope', $scope)
+            ->where('is_active', true)
+            ->value('steps') ?? [];
     }
 
     /**

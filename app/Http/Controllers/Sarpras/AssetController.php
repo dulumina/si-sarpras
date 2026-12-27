@@ -24,6 +24,33 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AssetController extends Controller
 {
+    /** @var array<string, array<string, string>> */
+    private const EXTRA_FIELDS = [
+        'tanah' => [
+            'luas' => 'Luas Tanah (m²)',
+            'status_hak' => 'Status Hak',
+            'nomor_sertifikat' => 'Nomor Sertifikat',
+        ],
+        'bangunan' => [
+            'luas' => 'Luas Bangunan (m²)',
+            'jumlah_lantai' => 'Jumlah Lantai',
+        ],
+        'ruangan' => [
+            'luas' => 'Luas Ruangan (m²)',
+            'kapasitas' => 'Kapasitas (orang)',
+            'lantai' => 'Lantai',
+        ],
+    ];
+
+    /** @var array<string, string> */
+    private const CATEGORY_KEYWORDS = [
+        'tanah' => 'tanah',
+        'lahan' => 'tanah',
+        'bangunan' => 'bangunan',
+        'gedung' => 'bangunan',
+        'ruangan' => 'ruangan',
+    ];
+
     /**
      * Display a listing of the assets.
      */
@@ -103,7 +130,7 @@ class AssetController extends Controller
         }
 
         $this->authorizeUnitInput($request);
-        $validated = $request->validate($this->rules());
+        $validated = $this->prepareAttributes($request, $request->validate($this->rules($request)));
 
         if ($request->user()->isUnitScoped()) {
             $validated['unit_id'] = $request->user()->unit_id;
@@ -186,6 +213,14 @@ class AssetController extends Controller
                 'condition' => $asset->condition->label(),
                 'status' => $asset->status->label(),
                 'notes' => $asset->notes,
+                'extra_attributes' => collect($this->extraFieldsForName($asset->category?->name ?? ''))
+                    ->filter(fn (string $label, string $key) => filled($asset->attributes[$key] ?? null))
+                    ->map(fn (string $label, string $key) => [
+                        'label' => $label,
+                        'value' => $asset->attributes[$key],
+                    ])
+                    ->values()
+                    ->all(),
                 'created_at' => $asset->created_at->format('Y-m-d H:i:s'),
             ],
             'images' => $images,
@@ -220,6 +255,7 @@ class AssetController extends Controller
                 'condition' => $asset->condition->value,
                 'status' => $asset->status->value,
                 'notes' => $asset->notes,
+                'attributes' => $asset->attributes ?? [],
             ],
             ...$this->formOptions(),
         ]);
@@ -232,7 +268,7 @@ class AssetController extends Controller
     {
         $this->authorizeAssetUnit($asset);
         $this->authorizeUnitInput($request);
-        $validated = $request->validate($this->rules($asset));
+        $validated = $this->prepareAttributes($request, $request->validate($this->rules($request, $asset)));
 
         if ($request->user()->isUnitScoped()) {
             $validated['unit_id'] = $asset->unit_id;
@@ -549,7 +585,7 @@ class AssetController extends Controller
      *
      * @return array<string, mixed>
      */
-    private function rules(?Asset $asset = null): array
+    private function rules(Request $request, ?Asset $asset = null): array
     {
         $uniqueInventoryCode = $asset
             ? 'unique:assets,inventory_code,'.$asset->id
@@ -557,7 +593,7 @@ class AssetController extends Controller
 
         $codeRule = $asset ? 'required' : 'nullable';
 
-        return [
+        $rules = [
             'inventory_code' => $codeRule.'|string|max:255|'.$uniqueInventoryCode,
             'name' => 'required|string|max:255',
             'category_id' => 'nullable|integer|exists:categories,id',
@@ -572,6 +608,61 @@ class AssetController extends Controller
             'status' => ['required', Rule::enum(AssetStatus::class)],
             'notes' => 'nullable|string|max:5000',
         ];
+
+        foreach (array_keys($this->extraFieldsForCategory($request->input('category_id') ?? $asset?->category_id)) as $key) {
+            $rules['attributes.'.$key] = ['nullable', 'string', 'max:255'];
+        }
+
+        return $rules;
+    }
+
+    /**
+     * Keep only the extra fields allowed for the selected category.
+     *
+     * @param  array<string, mixed>  $validated
+     * @return array<string, mixed>
+     */
+    private function prepareAttributes(Request $request, array $validated): array
+    {
+        $allowed = array_keys($this->extraFieldsForCategory($validated['category_id'] ?? null));
+        $attributes = collect($validated['attributes'] ?? [])
+            ->only($allowed)
+            ->filter(fn ($value) => filled($value))
+            ->all();
+
+        $validated['attributes'] = $attributes ?: null;
+
+        return $validated;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function extraFieldsForCategory(mixed $categoryId): array
+    {
+        if (! $categoryId) {
+            return [];
+        }
+
+        return $this->extraFieldsForName((string) Category::whereKey($categoryId)->value('name'));
+    }
+
+    /**
+     * Static extra fields by category name keyword.
+     *
+     * @return array<string, string>
+     */
+    private function extraFieldsForName(string $categoryName): array
+    {
+        $haystack = strtolower($categoryName);
+
+        foreach (self::CATEGORY_KEYWORDS as $keyword => $group) {
+            if (str_contains($haystack, $keyword)) {
+                return self::EXTRA_FIELDS[$group];
+            }
+        }
+
+        return [];
     }
 
     /**
@@ -590,6 +681,10 @@ class AssetController extends Controller
             'locked_unit_id' => $user->isUnitScoped() ? $user->unit_id : null,
             'conditions' => AssetCondition::options(),
             'statuses' => AssetStatus::options(),
+            'category_fields' => Category::orderBy('name')->get(['id', 'name'])
+                ->mapWithKeys(fn (Category $category) => [$category->id => $this->extraFieldsForName($category->name)])
+                ->filter()
+                ->all(),
         ];
     }
 
@@ -646,6 +741,7 @@ class AssetController extends Controller
             'condition' => 'Kondisi',
             'status' => 'Status',
             'notes' => 'Catatan',
+            'attributes' => 'Info Tambahan',
         ];
 
         $lines = [];
@@ -665,6 +761,9 @@ class AssetController extends Controller
             } elseif ($field === 'status') {
                 $old = AssetStatus::tryFrom((string) $old)?->label() ?? $old;
                 $new = AssetStatus::tryFrom((string) $new)?->label() ?? $new;
+            } elseif ($field === 'attributes') {
+                $old = $this->formatAttributes($old);
+                $new = $this->formatAttributes($new);
             }
 
             $lines[$field] = sprintf(
@@ -676,5 +775,16 @@ class AssetController extends Controller
         }
 
         return $lines;
+    }
+
+    private function formatAttributes(mixed $value): string
+    {
+        if (! is_array($value) || $value === []) {
+            return '-';
+        }
+
+        return collect($value)
+            ->map(fn ($v, $k) => $k.': '.$v)
+            ->implode(', ');
     }
 }

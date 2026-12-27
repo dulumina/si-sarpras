@@ -10,7 +10,7 @@ use App\Models\User;
 function procurementFlow(array $steps): ApprovalFlow
 {
     return ApprovalFlow::updateOrCreate(
-        ['module' => 'procurement'],
+        ['module' => 'procurement', 'unit_scope' => 'regular'],
         ['name' => 'Alur Persetujuan Pengadaan', 'steps' => $steps, 'is_active' => true],
     );
 }

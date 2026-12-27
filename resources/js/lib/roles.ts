@@ -12,7 +12,7 @@
     auditor: 'Auditor',
 };
 
-export const HIDDEN_ROLE_NAMES = ['staf', 'dosen', 'auditor'];
+export const HIDDEN_ROLE_NAMES = ['auditor'];
 
 export function roleLabel(name: string): string {
     return ROLE_LABELS[name] ?? name.replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());

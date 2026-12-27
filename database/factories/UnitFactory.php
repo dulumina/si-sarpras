@@ -21,6 +21,7 @@ class UnitFactory extends Factory
             'name' => fake()->unique()->company(),
             'description' => fake()->optional()->sentence(),
             'is_active' => true,
+            'is_university_unit' => false,
         ];
     }
 }

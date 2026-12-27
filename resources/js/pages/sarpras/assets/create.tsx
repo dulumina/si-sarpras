@@ -19,6 +19,7 @@ interface Props {
     locked_unit_id?: number | null;
     conditions: Option[];
     statuses: Option[];
+    category_fields?: Record<string, Record<string, string>>;
 }
 
 export default function AssetCreate({
@@ -28,6 +29,7 @@ export default function AssetCreate({
     locked_unit_id = null,
     conditions,
     statuses,
+    category_fields = {},
 }: Props) {
     const { message } = App.useApp();
     const { data, setData, post, processing, errors } = useForm({
@@ -44,7 +46,10 @@ export default function AssetCreate({
         condition: 'baik',
         status: 'aktif',
         notes: '' as string | null,
+        attributes: {} as Record<string, string>,
     });
+
+    const extraFields = data.category_id ? category_fields[data.category_id] ?? {} : {};
 
     const onFinish = () => {
         post(store().url, {
@@ -108,9 +113,17 @@ export default function AssetCreate({
                                     showSearch
                                     optionFilterProp="label"
                                     value={data.category_id ?? undefined}
-                                    onChange={(value) =>
-                                        setData('category_id', value ?? null)
-                                    }
+                                    onChange={(value) => {
+                                        const next = value ?? null;
+                                        const allowed = next ? category_fields[next] ?? {} : {};
+                                        setData((current) => ({
+                                            ...current,
+                                            category_id: next,
+                                            attributes: Object.fromEntries(
+                                                Object.keys(allowed).map((key) => [key, current.attributes?.[key] ?? '']),
+                                            ),
+                                        }));
+                                    }}
                                     options={categories.map((c) => ({
                                         value: c.id,
                                         label: c.name,
@@ -143,6 +156,28 @@ export default function AssetCreate({
                             </Form.Item>
                         </div>
                     </Panel>
+
+                    {Object.keys(extraFields).length > 0 && (
+                        <Panel title="Info Tambahan Kategori" description="Field opsional sesuai kategori aset.">
+                            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                                {Object.entries(extraFields).map(([key, label]) => (
+                                    <Form.Item
+                                        key={key}
+                                        label={label}
+                                        validateStatus={(errors as Record<string, string>)[`attributes.${key}`] ? 'error' : ''}
+                                        help={(errors as Record<string, string>)[`attributes.${key}`]}
+                                        className="!mb-0"
+                                    >
+                                        <Input
+                                            value={data.attributes[key] ?? ''}
+                                            onChange={(e) => setData('attributes', { ...data.attributes, [key]: e.target.value })}
+                                            size="large"
+                                        />
+                                    </Form.Item>
+                                ))}
+                            </div>
+                        </Panel>
+                    )}
 
                     <Panel title="Spesifikasi">
                         <div className="grid grid-cols-1 gap-6 md:grid-cols-3">

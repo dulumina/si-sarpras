@@ -84,7 +84,7 @@ test('student can be updated and linked account is synced', function () {
         'name' => 'Nama Baru',
         'class_name' => 'XI-B',
         'email' => 'baru@example.com',
-        'phone' => null,
+        'phone' => '081299999999',
         'is_active' => false,
     ])->assertRedirect(route('students.index'));
 
@@ -116,7 +116,10 @@ test('student can be deleted with linked account', function () {
 test('students can be imported from csv and accounts are created', function () {
     $this->seed(RoleAndPermissionSeeder::class);
     $user = sarprasUser(['student.create']);
-    $csv = "student_number,name,class_name,email,phone\nSTD-00001,Budi,XII-A,budi@example.com,0812\nSTD-00002,Siti,XII-B,siti@example.com,\n";
+    $csv = 'student_number,name,class_name,email,phone
+STD-00001,Budi,XII-A,budi@example.com,0812
+STD-00002,Siti,XII-B,siti@example.com,0813
+';
     $file = UploadedFile::fake()->createWithContent('students.csv', $csv);
 
     $response = $this->actingAs($user)->post(route('students.import'), [
@@ -139,7 +142,9 @@ test('student import upserts by student number and syncs account', function () {
     $student = Student::factory()->create(['student_number' => 'STD-00001', 'name' => 'Lama', 'email' => 'lama@example.com']);
     User::factory()->create(['student_id' => $student->id, 'email' => 'lama@example.com', 'name' => 'Lama']);
 
-    $csv = "student_number,name,class_name,email,phone\nSTD-00001,Baru,XII-A,baru@example.com,\n";
+    $csv = 'student_number,name,class_name,email,phone
+STD-00001,Baru,XII-A,baru@example.com,081299999999
+';
     $file = UploadedFile::fake()->createWithContent('students.csv', $csv);
 
     $this->actingAs($user)->post(route('students.import'), ['file' => $file]);

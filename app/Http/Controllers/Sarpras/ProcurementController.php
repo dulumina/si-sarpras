@@ -105,10 +105,10 @@ class ProcurementController extends Controller
             'items.*.notes' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $steps = ApprovalFlow::query()
-            ->where('module', 'procurement')
-            ->where('is_active', true)
-            ->value('steps') ?? [];
+        $steps = ApprovalFlow::stepsFor(
+            'procurement',
+            collect($validated['items'])->pluck('unit_id')->filter()->values()->all(),
+        );
 
         if (empty($steps)) {
             return back()->withErrors(['items' => 'Alur persetujuan pengadaan belum dikonfigurasi.']);

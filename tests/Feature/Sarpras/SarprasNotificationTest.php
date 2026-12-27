@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Notification;
 function notificationFlow(array $steps): ApprovalFlow
 {
     return ApprovalFlow::updateOrCreate(
-        ['module' => 'loan'],
+        ['module' => 'loan', 'unit_scope' => 'regular'],
         ['name' => 'Alur Persetujuan Peminjaman', 'steps' => $steps, 'is_active' => true],
     );
 }

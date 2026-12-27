@@ -25,10 +25,11 @@ test('non super-admin cannot edit approval flow', function () {
     $this->actingAs($user)->get(route('approval_flow.edit'))->assertForbidden();
 });
 
-test('approval flow edit page renders current steps', function () {
+test('approval flow edit page renders all module scopes', function () {
     $user = superAdminUser();
     ApprovalFlow::create([
         'module' => 'loan',
+        'unit_scope' => 'regular',
         'name' => 'Alur Persetujuan Peminjaman',
         'steps' => [['role' => 'admin', 'title' => 'Verifikasi Admin Sarpras']],
         'is_active' => true,
@@ -38,45 +39,49 @@ test('approval flow edit page renders current steps', function () {
 
     $response->assertOk()->assertInertia(fn ($assert) => $assert
         ->component('sarpras/approval-flow/edit')
-        ->where('flow.name', 'Alur Persetujuan Peminjaman')
-        ->has('flow.steps', 1)
+        ->has('flows.loan.regular.steps', 1)
+        ->has('modules')
+        ->has('scopes')
         ->has('roles')
     );
 });
 
-test('approval flow edit page creates empty flow when missing', function () {
+test('approval flow edit page creates missing flow combinations', function () {
     $user = superAdminUser();
     Role::firstOrCreate(['name' => 'admin']);
 
-    $response = $this->actingAs($user)->get(route('approval_flow.edit'));
+    $this->actingAs($user)->get(route('approval_flow.edit'))->assertOk();
 
-    $response->assertOk();
-    expect(ApprovalFlow::where('module', 'loan')->exists())->toBeTrue();
+    expect(ApprovalFlow::query()->count())->toBe(6);
 });
 
-test('approval flow can be updated', function () {
+test('approval flow can be updated per module and scope', function () {
     $user = superAdminUser();
     Role::firstOrCreate(['name' => 'admin']);
     Role::firstOrCreate(['name' => 'pimpinan']);
 
     $response = $this->actingAs($user)->put(route('approval_flow.update'), [
-        'name' => 'Alur Persetujuan Peminjaman',
+        'module' => 'loan',
+        'unit_scope' => 'university',
+        'name' => 'Alur Peminjaman Unit Universitas',
         'steps' => [
-            ['role' => 'admin', 'title' => 'Verifikasi Admin Sarpras'],
+            ['role' => 'admin', 'title' => 'Verifikasi Admin IT'],
             ['role' => 'pimpinan', 'title' => 'Persetujuan Pimpinan'],
         ],
     ]);
 
     $response->assertRedirect(route('approval_flow.edit'));
-    $flow = ApprovalFlow::where('module', 'loan')->first();
-    expect($flow->steps)->toHaveCount(2);
-    expect($flow->steps[0]['role'])->toBe('admin');
+    $flow = ApprovalFlow::where('module', 'loan')->where('unit_scope', 'university')->first();
+    expect($flow->steps)->toHaveCount(2)
+        ->and($flow->steps[0]['role'])->toBe('admin');
 });
 
 test('approval flow rejects unknown roles', function () {
     $user = superAdminUser();
 
     $response = $this->actingAs($user)->put(route('approval_flow.update'), [
+        'module' => 'loan',
+        'unit_scope' => 'regular',
         'name' => 'Alur',
         'steps' => [
             ['role' => 'tidak-ada', 'title' => 'Langkah'],
@@ -90,6 +95,8 @@ test('approval flow requires at least one step', function () {
     $user = superAdminUser();
 
     $response = $this->actingAs($user)->put(route('approval_flow.update'), [
+        'module' => 'loan',
+        'unit_scope' => 'regular',
         'name' => 'Alur',
         'steps' => [],
     ]);

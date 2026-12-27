@@ -11,7 +11,7 @@ use App\Models\User;
 function disposalFlow(array $steps): ApprovalFlow
 {
     return ApprovalFlow::updateOrCreate(
-        ['module' => 'disposal'],
+        ['module' => 'disposal', 'unit_scope' => 'regular'],
         ['name' => 'Alur Persetujuan Penghapusan', 'steps' => $steps, 'is_active' => true],
     );
 }

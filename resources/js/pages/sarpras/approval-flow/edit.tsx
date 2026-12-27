@@ -1,6 +1,7 @@
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
 import { Head, useForm } from '@inertiajs/react';
 import { App, Button, Form, Input, Select } from 'antd';
+import { useMemo, useState } from 'react';
 import {
     edit,
     update,
@@ -14,22 +15,47 @@ interface Step {
     title: string;
 }
 
+interface Flow {
+    name: string;
+    steps: Step[];
+}
+
 interface Props {
-    flow: {
-        name: string;
-        steps: Step[];
-    };
+    flows: Record<string, Record<string, Flow>>;
+    modules: Record<string, string>;
+    scopes: Record<string, string>;
     roles: string[];
 }
 
-export default function ApprovalFlowEdit({ flow, roles }: Props) {
+export default function ApprovalFlowEdit({ flows, modules, scopes, roles }: Props) {
     const { message } = App.useApp();
-    const { data, setData, put, processing, errors } = useForm({
-        name: flow.name,
-        steps: flow.steps.length
-            ? flow.steps
-            : [{ role: '', title: '' }],
+    const [module, setModule] = useState<string>(Object.keys(modules)[0] ?? 'loan');
+    const [scope, setScope] = useState<string>(Object.keys(scopes)[0] ?? 'regular');
+
+    const selected = useMemo<Flow>(
+        () => flows[module]?.[scope] ?? { name: '', steps: [{ role: '', title: '' }] },
+        [flows, module, scope],
+    );
+
+    const { data, setData, put, processing, errors, clearErrors } = useForm({
+        module,
+        unit_scope: scope,
+        name: selected.name,
+        steps: selected.steps.length ? selected.steps : [{ role: '', title: '' }],
     });
+
+    const switchFlow = (nextModule: string, nextScope: string) => {
+        const flow = flows[nextModule]?.[nextScope] ?? { name: '', steps: [{ role: '', title: '' }] };
+        setModule(nextModule);
+        setScope(nextScope);
+        clearErrors();
+        setData({
+            module: nextModule,
+            unit_scope: nextScope,
+            name: flow.name,
+            steps: flow.steps.length ? flow.steps : [{ role: '', title: '' }],
+        });
+    };
 
     const stepErrors = Object.entries(errors)
         .filter(([key]) => key.startsWith('steps'))
@@ -61,33 +87,50 @@ export default function ApprovalFlowEdit({ flow, roles }: Props) {
 
     return (
         <div className="mx-auto w-full max-w-5xl space-y-6">
-            <Head title="Alur Persetujuan Peminjaman" />
+            <Head title="Alur Persetujuan" />
             <PageHeader
                 eyebrow="Sarana Prasarana"
-                title="Alur Persetujuan Peminjaman"
-                description="Tentukan urutan langkah dan peran pemeriksa pengajuan peminjaman."
+                title="Alur Persetujuan"
+                description="Atur urutan persetujuan per modul dan jenis unit (Unit Biasa / Unit Universitas)."
             />
 
             <Form layout="vertical" onFinish={onFinish}>
-                <Panel title="Pengaturan alur">
-                    <div className="space-y-6">
-                        <Form.Item
-                            label="Nama Alur"
-                            required
-                            validateStatus={errors.name ? 'error' : ''}
-                            help={errors.name}
-                            className="!mb-0"
-                        >
-                            <Input
-                                placeholder="mis. Alur Persetujuan Peminjaman"
-                                value={data.name}
-                                onChange={(e) =>
-                                    setData('name', e.target.value)
-                                }
+                <Panel title="Pilih Alur">
+                    <div className="grid gap-6 sm:grid-cols-2">
+                        <Form.Item label="Modul" className="!mb-0">
+                            <Select
+                                value={data.module}
+                                onChange={(value) => switchFlow(value, data.unit_scope)}
+                                options={Object.entries(modules).map(([value, label]) => ({ value, label }))}
+                                size="large"
+                            />
+                        </Form.Item>
+                        <Form.Item label="Jenis Unit" className="!mb-0">
+                            <Select
+                                value={data.unit_scope}
+                                onChange={(value) => switchFlow(data.module, value)}
+                                options={Object.entries(scopes).map(([value, label]) => ({ value, label }))}
                                 size="large"
                             />
                         </Form.Item>
                     </div>
+                </Panel>
+
+                <Panel title="Pengaturan alur" className="mt-6">
+                    <Form.Item
+                        label="Nama Alur"
+                        required
+                        validateStatus={errors.name ? 'error' : ''}
+                        help={errors.name}
+                        className="!mb-0"
+                    >
+                        <Input
+                            placeholder="mis. Alur Persetujuan Peminjaman"
+                            value={data.name}
+                            onChange={(e) => setData('name', e.target.value)}
+                            size="large"
+                        />
+                    </Form.Item>
                 </Panel>
 
                 <Panel
@@ -97,10 +140,7 @@ export default function ApprovalFlowEdit({ flow, roles }: Props) {
                 >
                     <div className="space-y-4">
                         {data.steps.map((step, index) => (
-                            <div
-                                key={index}
-                                className="flex flex-col gap-3 sm:flex-row sm:items-start"
-                            >
+                            <div key={index} className="flex flex-col gap-3 sm:flex-row sm:items-start">
                                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border text-sm font-semibold">
                                     {index + 1}
                                 </div>
@@ -109,23 +149,14 @@ export default function ApprovalFlowEdit({ flow, roles }: Props) {
                                     showSearch
                                     optionFilterProp="label"
                                     value={step.role || undefined}
-                                    onChange={(value) =>
-                                        setStep(index, { role: value })
-                                    }
-                                    options={roles.map((role) => ({
-                                        value: role,
-                                        label: roleLabel(role),
-                                    }))}
+                                    onChange={(value) => setStep(index, { role: value })}
+                                    options={roles.map((role) => ({ value: role, label: roleLabel(role) }))}
                                     className="w-full sm:w-56"
                                 />
                                 <Input
-                                    placeholder="Judul langkah, mis. Verifikasi Admin Sarpras"
+                                    placeholder="Judul langkah, mis. Verifikasi Admin IT"
                                     value={step.title}
-                                    onChange={(e) =>
-                                        setStep(index, {
-                                            title: e.target.value,
-                                        })
-                                    }
+                                    onChange={(e) => setStep(index, { title: e.target.value })}
                                 />
                                 <Button
                                     icon={<DeleteOutlined />}
@@ -142,12 +173,7 @@ export default function ApprovalFlowEdit({ flow, roles }: Props) {
                                 ))}
                             </div>
                         )}
-                        <Button
-                            type="dashed"
-                            icon={<PlusOutlined />}
-                            onClick={addStep}
-                            className="w-full"
-                        >
+                        <Button type="dashed" icon={<PlusOutlined />} onClick={addStep} className="w-full">
                             Tambah Langkah
                         </Button>
                     </div>
@@ -157,12 +183,7 @@ export default function ApprovalFlowEdit({ flow, roles }: Props) {
                     <Button size="large" href={edit().url}>
                         Batal
                     </Button>
-                    <Button
-                        type="primary"
-                        htmlType="submit"
-                        loading={processing}
-                        size="large"
-                    >
+                    <Button type="primary" htmlType="submit" loading={processing} size="large">
                         Simpan Alur
                     </Button>
                 </div>

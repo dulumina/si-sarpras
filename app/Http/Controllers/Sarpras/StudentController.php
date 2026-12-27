@@ -74,7 +74,7 @@ class StudentController extends Controller
             'name' => 'required|string|max:255',
             'class_name' => 'nullable|string|max:100',
             'email' => 'required|email|max:255|unique:students,email|unique:users,email',
-            'phone' => 'nullable|string|max:30',
+            'phone' => 'required|string|max:30',
         ]);
 
         $student = DB::transaction(function () use ($validated): Student {
@@ -119,7 +119,7 @@ class StudentController extends Controller
             'name' => 'required|string|max:255',
             'class_name' => 'nullable|string|max:100',
             'email' => ['required', 'email', 'max:255', Rule::unique('students', 'email')->ignore($student->id), Rule::unique('users', 'email')->ignore($student->user?->id)],
-            'phone' => 'nullable|string|max:30',
+            'phone' => 'required|string|max:30',
             'is_active' => 'boolean',
         ]);
 
@@ -246,7 +246,7 @@ class StudentController extends Controller
         }
 
         $header = array_map(fn ($h) => strtolower(trim((string) $h)), $header);
-        $required = ['student_number', 'name', 'email'];
+        $required = ['student_number', 'name', 'email', 'phone'];
         foreach ($required as $column) {
             if (! in_array($column, $header, true)) {
                 fclose($handle);
@@ -278,9 +278,10 @@ class StudentController extends Controller
                 $number = $data['student_number'] ?? '';
                 $name = $data['name'] ?? '';
                 $email = $data['email'] ?? '';
-                if ($number === '' || $name === '' || $email === '') {
+                $phone = $data['phone'] ?? '';
+                if ($number === '' || $name === '' || $email === '' || $phone === '') {
                     $skipped++;
-                    $errors[] = "Baris {$rowNum}: student_number, name, dan email wajib diisi.";
+                    $errors[] = "Baris {$rowNum}: student_number, name, email, dan phone wajib diisi.";
 
                     continue;
                 }
@@ -299,7 +300,7 @@ class StudentController extends Controller
                     'name' => $name,
                     'class_name' => ($data['class_name'] ?? null) ?: null,
                     'email' => $email,
-                    'phone' => ($data['phone'] ?? null) ?: null,
+                    'phone' => $phone,
                     'is_active' => true,
                 ];
 

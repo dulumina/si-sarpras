@@ -61,6 +61,7 @@ interface Props {
         condition: string;
         status: string;
         notes: string | null;
+        extra_attributes: { label: string; value: string }[];
         created_at: string;
     };
     images: AssetImage[];
@@ -164,11 +165,13 @@ export default function AssetShow({ asset, images, histories, maintenance }: Pro
                 title={asset.name}
                 description={asset.inventory_code ?? undefined}
                 actions={
-                    <Link href={edit(asset.id).url}>
-                        <Button icon={<EditOutlined />} size="large">
-                            Edit Aset
-                        </Button>
-                    </Link>
+                    canEdit ? (
+                        <Link href={edit(asset.id).url}>
+                            <Button icon={<EditOutlined />} size="large">
+                                Edit Aset
+                            </Button>
+                        </Link>
+                    ) : undefined
                 }
             />
 
@@ -315,13 +318,18 @@ export default function AssetShow({ asset, images, histories, maintenance }: Pro
                 )}
             </Panel>
 
-            <Panel title="Catatan">
-                <p className="text-sm text-foreground">
-                    {asset.notes ?? 'Tidak ada catatan.'}
-                </p>
-                <p className="mt-4 text-xs text-muted-foreground">
-                    Dicatat pada {asset.created_at}
-                </p>
+            <Panel title="Catatan & Info Tambahan">
+                {asset.extra_attributes.length > 0 && (
+                    <Descriptions column={{ xs: 1, sm: 2, md: 3 }} size="small" className="!mb-4">
+                        {asset.extra_attributes.map((item) => (
+                            <Descriptions.Item key={item.label} label={item.label}>
+                                {item.value}
+                            </Descriptions.Item>
+                        ))}
+                    </Descriptions>
+                )}
+                <p className="text-sm text-foreground">{asset.notes ?? 'Tidak ada catatan.'}</p>
+                <p className="mt-4 text-xs text-muted-foreground">Dicatat pada {asset.created_at}</p>
             </Panel>
 
             <Panel title="Riwayat perawatan">

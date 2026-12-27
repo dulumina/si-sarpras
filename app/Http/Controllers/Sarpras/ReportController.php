@@ -34,12 +34,14 @@ class ReportController extends Controller
         [$from, $to] = $this->period($request);
         $status = $request->string('status')->toString();
         $late = $request->boolean('late');
+        $unitId = $this->scopedUnitId($request);
 
         $rows = LoanRequest::query()
             ->with('user:id,name')
             ->withCount('items')
             ->whereBetween('borrowed_at', [$from, $to->copy()->endOfDay()])
             ->when($status, fn ($query) => $query->where('status', $status))
+            ->when($unitId, fn ($query) => $query->whereHas('items.asset', fn ($asset) => $asset->where('unit_id', $unitId)))
             ->orderBy('borrowed_at')
             ->get()
             ->map(fn (LoanRequest $loan) => [
@@ -90,7 +92,7 @@ class ReportController extends Controller
     {
         [$from, $to] = $this->period($request);
         $status = $request->string('status')->toString();
-        $unitId = $request->integer('unit_id') ?: null;
+        $unitId = $this->scopedUnitId($request) ?? ($request->integer('unit_id') ?: null);
 
         $rows = MaintenanceReport::query()
             ->with([
@@ -142,7 +144,7 @@ class ReportController extends Controller
             'status' => $status,
             'unit_id' => $unitId ? (int) $unitId : '',
             'statuses' => MaintenanceStatus::options(),
-            'units' => Unit::query()->orderBy('name')->get(['id', 'name']),
+            'units' => Unit::query()->when($unitId, fn ($q) => $q->whereKey($unitId))->orderBy('name')->get(['id', 'name']),
             'summary' => [
                 'total' => $rows->count(),
                 'asset_total' => $rows->pluck('asset_id')->filter()->unique()->count(),
@@ -174,10 +176,12 @@ class ReportController extends Controller
     public function governance(Request $request): Response|StreamedResponse
     {
         [$from, $to] = $this->period($request);
+        $unitId = $this->scopedUnitId($request);
 
         $procurements = Procurement::query()
             ->with(['user:id,name', 'items:id,procurement_id,quantity,unit_price'])
             ->whereBetween('created_at', [$from, $to->copy()->endOfDay()])
+            ->when($unitId, fn ($query) => $query->whereHas('items', fn ($item) => $item->where('unit_id', $unitId)))
             ->orderBy('created_at')
             ->get()
             ->map(fn (Procurement $procurement) => [
@@ -194,6 +198,7 @@ class ReportController extends Controller
         $disposals = Disposal::query()
             ->with(['user:id,name', 'asset:id,inventory_code,name'])
             ->whereBetween('created_at', [$from, $to->copy()->endOfDay()])
+            ->when($unitId, fn ($query) => $query->whereHas('asset', fn ($asset) => $asset->where('unit_id', $unitId)))
             ->orderBy('created_at')
             ->get()
             ->map(fn (Disposal $disposal) => [
@@ -267,7 +272,7 @@ class ReportController extends Controller
         ]);
 
         $categoryId = isset($filters['category_id']) ? (int) $filters['category_id'] : null;
-        $unitId = isset($filters['unit_id']) ? (int) $filters['unit_id'] : null;
+        $unitId = $this->scopedUnitId($request) ?? (isset($filters['unit_id']) ? (int) $filters['unit_id'] : null);
 
         $rows = Asset::query()
             ->with(['category:id,name', 'unit:id,name'])
@@ -287,6 +292,7 @@ class ReportController extends Controller
                 'condition' => ['value' => $asset->condition->value, 'label' => $asset->condition->label()],
                 'status' => ['value' => $asset->status->value, 'label' => $asset->status->label()],
                 'image_count' => $asset->images_count,
+                'acquisition_cost' => $asset->acquisition_cost,
             ]);
 
         $export = $request->string('export')->toString();
@@ -300,18 +306,21 @@ class ReportController extends Controller
                     'baik' => $g->where('condition.value', AssetCondition::Baik->value)->count(),
                     'kurang_baik' => $g->where('condition.value', AssetCondition::KurangBaik->value)->count(),
                     'rusak' => $g->where('condition.value', AssetCondition::Rusak->value)->count(),
+                    'total_cost' => $g->sum('acquisition_cost'),
                 ])
                 ->sortBy([['unit', 'asc'], ['name', 'asc']])
                 ->values();
 
             $title = 'LAPORAN SARPRAS';
+            $grandTotal = 'Rp '.number_format((float) $grouped->sum('total_cost'), 0, ',', '.');
 
             if ($export === 'csv') {
                 return $this->csv('laporan-aset.csv', [
-                    'NO', 'Ruangan Unit', 'Nama Barang', 'Jumlah', 'Baik', 'Kurang Baik', 'Rusak',
+                    'NO', 'Ruangan Unit', 'Nama Barang', 'Jumlah', 'Baik', 'Kurang Baik', 'Rusak', 'Nilai (Rp)',
                 ], $grouped->map(fn (array $r, int $i) => [
                     $i + 1, $r['unit'], $r['name'], $r['jumlah'], $r['baik'], $r['kurang_baik'], $r['rusak'],
-                ]));
+                    'Rp '.number_format((float) $r['total_cost'], 0, ',', '.'),
+                ])->push(['', '', 'TOTAL', '', '', '', '', $grandTotal]));
             }
 
             if ($export === 'xlsx') {
@@ -324,7 +333,7 @@ class ReportController extends Controller
         return Inertia::render('sarpras/reports/assets', [
             'rows' => $rows,
             'categories' => Category::query()->orderBy('name')->get(['id', 'name']),
-            'units' => Unit::query()->orderBy('name')->get(['id', 'name']),
+            'units' => Unit::query()->when($unitId, fn ($q) => $q->whereKey($unitId))->orderBy('name')->get(['id', 'name']),
             'statuses' => AssetStatus::options(),
             'conditions' => AssetCondition::options(),
             'filters' => [
@@ -348,6 +357,16 @@ class ReportController extends Controller
             'missing_code' => $rows->filter(fn (array $row) => blank($row['inventory_code']))->values(),
             'missing_photo' => $rows->where('image_count', 0)->values(),
         ]);
+    }
+
+    /**
+     * Unit a unit-scoped user is restricted to, or null for global access.
+     */
+    private function scopedUnitId(Request $request): ?int
+    {
+        $user = $request->user();
+
+        return $user->isUnitScoped() ? $user->unit_id : null;
     }
 
     /**
@@ -503,7 +522,7 @@ class ReportController extends Controller
             $xmlRows = '<row r="1">'.$cell(0, 1, $title).'</row>';
             $xmlRows .= '<row r="2"></row>';
             $xmlRows .= '<row r="3">'
-                .$cell(0, 3, 'NO').$cell(1, 3, 'Ruangan Unit').$cell(2, 3, 'Nama Barang').$cell(3, 3, 'Jumlah').$cell(4, 3, 'Kondisi')
+                .$cell(0, 3, 'NO').$cell(1, 3, 'Ruangan Unit').$cell(2, 3, 'Nama Barang').$cell(3, 3, 'Jumlah').$cell(4, 3, 'Kondisi').$cell(7, 3, 'Nilai (Rp)')
                 .'</row>';
             $xmlRows .= '<row r="4">'
                 .$cell(0, 4, '').$cell(1, 4, '').$cell(2, 4, '').$cell(3, 4, '').$cell(4, 4, 'Baik').$cell(5, 4, 'Kurang Baik').$cell(6, 4, 'Rusak')
@@ -519,9 +538,15 @@ class ReportController extends Controller
                     .$cell(4, $rowNum, $row['baik'])
                     .$cell(5, $rowNum, $row['kurang_baik'])
                     .$cell(6, $rowNum, $row['rusak'])
+                    .$cell(7, $rowNum, 'Rp '.number_format((float) $row['total_cost'], 0, ',', '.'))
                     .'</row>';
                 $rowNum++;
             }
+
+            $xmlRows .= '<row r="'.$rowNum.'">'
+                .$cell(2, $rowNum, 'TOTAL')
+                .$cell(7, $rowNum, 'Rp '.number_format((float) $rows->sum('total_cost'), 0, ',', '.'))
+                .'</row>';
 
             $sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
                 .'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
@@ -552,7 +577,7 @@ class ReportController extends Controller
      *
      * @param  Collection<int, array<string, mixed>>  $rows
      */
-    private function printableAssetReport(string $title, Collection $rows): \Illuminate\Http\Response
+    private function printableAssetReport(string $title, Collection $rows): StreamedResponse
     {
         $esc = fn ($v) => htmlspecialchars((string) ($v ?? ''), ENT_QUOTES, 'UTF-8');
         $body = '';
@@ -565,22 +590,29 @@ class ReportController extends Controller
                 .'<td>'.$esc($row['baik']).'</td>'
                 .'<td>'.$esc($row['kurang_baik']).'</td>'
                 .'<td>'.$esc($row['rusak']).'</td>'
+                .'<td>'.$esc('Rp '.number_format((float) $row['total_cost'], 0, ',', '.')).'</td>'
                 .'</tr>';
         }
+
+        $body .= '<tr><td></td><td></td><td><strong>TOTAL</strong></td><td></td><td></td><td></td><td></td>'
+            .'<td><strong>'.$esc('Rp '.number_format((float) $rows->sum('total_cost'), 0, ',', '.')).'</strong></td></tr>';
 
         $html = '<!doctype html><html lang="id"><head><meta charset="utf-8"><title>'.$esc($title).'</title>'
             .'<style>body{font-family:Arial,sans-serif;font-size:12px;margin:24px}h1{font-size:18px;margin:0 0 12px;text-align:center}'
             .'table{width:100%;border-collapse:collapse}th,td{border:1px solid #000;padding:6px 8px;text-align:left;vertical-align:top}'
             .'th{background:#f2f2f2;text-align:center}td:first-child,td:nth-child(4),td:nth-child(5),td:nth-child(6),td:nth-child(7){text-align:center}'
+            .'td:nth-child(8){text-align:right}'
             .'@media print{body{margin:0}}</style></head><body>'
             .'<h1>'.$esc($title).'</h1>'
             .'<table><thead>'
-            .'<tr><th rowspan="2">NO</th><th rowspan="2">Ruangan Unit</th><th rowspan="2">Nama Barang</th><th rowspan="2">Jumlah</th><th colspan="3">Kondisi</th></tr>'
+            .'<tr><th rowspan="2">NO</th><th rowspan="2">Ruangan Unit</th><th rowspan="2">Nama Barang</th><th rowspan="2">Jumlah</th><th colspan="3">Kondisi</th><th rowspan="2">Nilai (Rp)</th></tr>'
             .'<tr><th>Baik</th><th>Kurang Baik</th><th>Rusak</th></tr>'
             .'</thead><tbody>'.$body.'</tbody></table>'
             .'<script>window.onload=function(){window.print()}</script></body></html>';
 
-        return response($html, 200, ['Content-Type' => 'text/html; charset=UTF-8']);
+        return response()->stream(function () use ($html): void {
+            echo $html;
+        }, 200, ['Content-Type' => 'text/html; charset=UTF-8']);
     }
 
     /**
@@ -589,7 +621,7 @@ class ReportController extends Controller
      * @param  array<int, string>  $headings
      * @param  Collection<int, array<int, mixed>>  $rows
      */
-    private function printable(string $title, array $headings, Collection $rows): \Illuminate\Http\Response
+    private function printable(string $title, array $headings, Collection $rows): StreamedResponse
     {
         $esc = fn ($v) => htmlspecialchars((string) ($v ?? ''), ENT_QUOTES, 'UTF-8');
         $head = '';
@@ -612,7 +644,9 @@ class ReportController extends Controller
             .'<h1>'.$esc($title).'</h1><table><thead><tr>'.$head.'</tr></thead><tbody>'.$body.'</tbody></table>'
             .'<script>window.onload=function(){window.print()}</script></body></html>';
 
-        return response($html, 200, ['Content-Type' => 'text/html; charset=UTF-8']);
+        return response()->stream(function () use ($html): void {
+            echo $html;
+        }, 200, ['Content-Type' => 'text/html; charset=UTF-8']);
     }
 
     /**

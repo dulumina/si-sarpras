@@ -138,45 +138,45 @@ class RoleAndPermissionSeeder extends Seeder
             'maintenance-schedule.view', 'maintenance-schedule.execute',
         ]);
 
-        // Default multi-step approval flow for loan requests
-        ApprovalFlow::updateOrCreate(
-            ['module' => 'loan'],
-            [
-                'name' => 'Alur Persetujuan Peminjaman',
-                'steps' => [
-                    ['role' => 'pegawai', 'title' => 'Verifikasi Petugas Unit'],
-                    ['role' => 'kaprodi', 'title' => 'Persetujuan Pimpinan Unit'],
-                    ['role' => 'pimpinan', 'title' => 'Persetujuan Pimpinan'],
-                ],
-                'is_active' => true,
-            ],
-        );
+        // Default approval flows: 3 modules x 2 unit scopes
+        $flows = [
+            ['module' => 'loan', 'unit_scope' => 'regular', 'name' => 'Alur Persetujuan Peminjaman - Unit Biasa', 'steps' => [
+                ['role' => 'pegawai', 'title' => 'Verifikasi Petugas Unit'],
+                ['role' => 'kaprodi', 'title' => 'Persetujuan Pimpinan Unit'],
+                ['role' => 'pimpinan', 'title' => 'Persetujuan Pimpinan'],
+            ]],
+            ['module' => 'procurement', 'unit_scope' => 'regular', 'name' => 'Alur Persetujuan Pengadaan - Unit Biasa', 'steps' => [
+                ['role' => 'kaprodi', 'title' => 'Persetujuan Pimpinan Unit'],
+                ['role' => 'pimpinan', 'title' => 'Persetujuan Pimpinan'],
+            ]],
+            ['module' => 'disposal', 'unit_scope' => 'regular', 'name' => 'Alur Persetujuan Penghapusan - Unit Biasa', 'steps' => [
+                ['role' => 'kaprodi', 'title' => 'Persetujuan Pimpinan Unit'],
+                ['role' => 'pimpinan', 'title' => 'Persetujuan Pimpinan'],
+            ]],
+            ['module' => 'loan', 'unit_scope' => 'university', 'name' => 'Alur Persetujuan Peminjaman - Unit Universitas', 'steps' => [
+                ['role' => 'admin', 'title' => 'Verifikasi Admin IT'],
+                ['role' => 'pimpinan', 'title' => 'Persetujuan Pimpinan'],
+            ]],
+            ['module' => 'procurement', 'unit_scope' => 'university', 'name' => 'Alur Persetujuan Pengadaan - Unit Universitas', 'steps' => [
+                ['role' => 'admin', 'title' => 'Verifikasi Admin IT'],
+                ['role' => 'pimpinan', 'title' => 'Persetujuan Pimpinan'],
+            ]],
+            ['module' => 'disposal', 'unit_scope' => 'university', 'name' => 'Alur Persetujuan Penghapusan - Unit Universitas', 'steps' => [
+                ['role' => 'admin', 'title' => 'Verifikasi Admin IT'],
+                ['role' => 'pimpinan', 'title' => 'Persetujuan Pimpinan'],
+            ]],
+        ];
 
-        // Default multi-step approval flow for procurement requests
-        ApprovalFlow::updateOrCreate(
-            ['module' => 'procurement'],
-            [
-                'name' => 'Alur Persetujuan Pengadaan',
-                'steps' => [
-                    ['role' => 'kaprodi', 'title' => 'Persetujuan Pimpinan Unit'],
-                    ['role' => 'pimpinan', 'title' => 'Persetujuan Pimpinan'],
+        foreach ($flows as $flow) {
+            ApprovalFlow::updateOrCreate(
+                ['module' => $flow['module'], 'unit_scope' => $flow['unit_scope']],
+                [
+                    'name' => $flow['name'],
+                    'steps' => $flow['steps'],
+                    'is_active' => true,
                 ],
-                'is_active' => true,
-            ],
-        );
-
-        // Default multi-step approval flow for asset disposals
-        ApprovalFlow::updateOrCreate(
-            ['module' => 'disposal'],
-            [
-                'name' => 'Alur Persetujuan Penghapusan',
-                'steps' => [
-                    ['role' => 'kaprodi', 'title' => 'Persetujuan Pimpinan Unit'],
-                    ['role' => 'pimpinan', 'title' => 'Persetujuan Pimpinan'],
-                ],
-                'is_active' => true,
-            ],
-        );
+            );
+        }
 
         // Hapus akun auditor (role disembunyikan; audit log tetap aman).
         User::role('auditor')->get()->each->delete();

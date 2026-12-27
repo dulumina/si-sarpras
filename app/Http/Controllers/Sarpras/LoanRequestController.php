@@ -151,10 +151,7 @@ class LoanRequestController extends Controller
             return back()->withErrors(['asset_ids' => "Jadwal bentrok dengan peminjaman lain: {$names}."]);
         }
 
-        $steps = ApprovalFlow::query()
-            ->where('module', 'loan')
-            ->where('is_active', true)
-            ->value('steps') ?? [];
+        $steps = ApprovalFlow::stepsFor('loan', $assets->pluck('unit_id')->filter()->values()->all());
 
         if (empty($steps)) {
             return back()->withErrors(['asset_ids' => 'Alur persetujuan peminjaman belum dikonfigurasi.']);

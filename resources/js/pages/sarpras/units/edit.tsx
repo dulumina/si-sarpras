@@ -1,5 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
-import { App, Button, Form, Input } from 'antd';
+import { App, Button, Checkbox, Form, Input } from 'antd';
 import {
     index,
     update,
@@ -12,6 +12,7 @@ interface Props {
         id: number;
         name: string;
         description: string | null;
+        is_university_unit: boolean;
     };
 }
 
@@ -20,6 +21,7 @@ export default function UnitEdit({ unit }: Props) {
     const { data, setData, put, processing, errors } = useForm({
         name: unit.name,
         description: unit.description,
+        is_university_unit: unit.is_university_unit,
     });
 
     const onFinish = () => {
@@ -70,6 +72,14 @@ export default function UnitEdit({ unit }: Props) {
                                 }
                                 rows={3}
                             />
+                        </Form.Item>
+                        <Form.Item className="!mb-0">
+                            <Checkbox
+                                checked={data.is_university_unit}
+                                onChange={(e) => setData('is_university_unit', e.target.checked)}
+                            >
+                                Unit Universitas (alur persetujuan tanpa verifikasi Petugas/Pimpinan Unit)
+                            </Checkbox>
                         </Form.Item>
                     </div>
                 </Panel>
