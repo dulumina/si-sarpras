@@ -1,4 +1,4 @@
-﻿# Laporan Revisi SI-Sarpras
+# Laporan Revisi SI-Sarpras
 
 Dokumen ini merangkum revisi yang sudah dikerjakan pada SI-Sarpras, lengkap dengan perbandingan tampilan **sebelum** dan **sesudah**.
 
@@ -234,21 +234,21 @@ Dokumen ini merangkum revisi yang sudah dikerjakan pada SI-Sarpras, lengkap deng
 
 | Sebelum | Sesudah |
 |---|---|
-| ![Sebelum - Gating aksi](public/images/panduan/revisi/before-gating-aksi.svg) | ![Sesudah - Gating aksi](public/images/panduan/revisi/after-gating-aksi.svg) |
+| ![Sebelum - Gating aksi](public/images/panduan/revisi/before-gating-aksi.svg) | ![Sesudah - Gating aksi](public/images/panduan/revisi/after-gating-aksi.png) |
 
-### 10.2 Alur persetujuan 6 kombinasi (modul × jenis unit)
+### 10.2 Alur persetujuan 6 kombinasi (modul � jenis unit)
 **Sebelum**
 - Alur persetujuan hanya 1 per modul; belum ada pembedaan Unit Universitas vs Unit Biasa.
 
 **Sesudah**
-- 6 kombinasi alur: (Peminjaman/Pengadaan/Penghapusan) × (Unit Biasa/Unit Universitas).
+- 6 kombinasi alur: (Peminjaman/Pengadaan/Penghapusan) � (Unit Biasa/Unit Universitas).
 - Unit punya flag **Unit Universitas** (beda alur saja, akses data sama).
 - Super Admin mengatur lewat menu **Alur Persetujuan** (pilih modul + jenis unit).
-- Default Unit Universitas: Admin IT → Pimpinan. Default Unit Biasa: sesuai alur sebelumnya.
+- Default Unit Universitas: Admin IT ? Pimpinan. Default Unit Biasa: sesuai alur sebelumnya.
 
 | Sebelum | Sesudah |
 |---|---|
-| ![Sebelum - Alur persetujuan](public/images/panduan/revisi/before-alur-persetujuan.svg) | ![Sesudah - Alur persetujuan](public/images/panduan/revisi/after-alur-persetujuan.svg) |
+| ![Sebelum - Alur persetujuan](public/images/panduan/revisi/before-alur-persetujuan.svg) | ![Sesudah - Alur persetujuan](public/images/panduan/revisi/after-alur-persetujuan.png) |
 
 ### 10.3 Nilai aset hanya di ekspor laporan
 **Sebelum**
@@ -259,7 +259,7 @@ Dokumen ini merangkum revisi yang sudah dikerjakan pada SI-Sarpras, lengkap deng
 
 | Sebelum | Sesudah |
 |---|---|
-| ![Sebelum - Nilai laporan](public/images/panduan/revisi/before-nilai-laporan.svg) | ![Sesudah - Nilai laporan](public/images/panduan/revisi/after-nilai-laporan.svg) |
+| ![Sebelum - Nilai laporan](public/images/panduan/revisi/before-nilai-laporan.svg) | ![Sesudah - Nilai laporan](public/images/panduan/revisi/after-nilai-laporan.png) |
 
 ### 10.4 Nomor HP wajib (siswa/registrasi/import)
 **Sebelum**
@@ -270,7 +270,7 @@ Dokumen ini merangkum revisi yang sudah dikerjakan pada SI-Sarpras, lengkap deng
 
 | Sebelum | Sesudah |
 |---|---|
-| ![Sebelum - Phone siswa](public/images/panduan/revisi/before-phone-siswa.svg) | ![Sesudah - Phone siswa](public/images/panduan/revisi/after-phone-siswa.svg) |
+| ![Sebelum - Phone siswa](public/images/panduan/revisi/before-phone-siswa.svg) | ![Sesudah - Phone siswa](public/images/panduan/revisi/after-phone-siswa.png) |
 
 ### 10.5 Atribut tambahan per kategori aset
 **Sebelum**
@@ -282,15 +282,15 @@ Dokumen ini merangkum revisi yang sudah dikerjakan pada SI-Sarpras, lengkap deng
 
 | Sebelum | Sesudah |
 |---|---|
-| ![Sebelum - Atribut aset](public/images/panduan/revisi/before-atribut-aset.svg) | ![Sesudah - Atribut aset](public/images/panduan/revisi/after-atribut-aset.svg) |
+| ![Sebelum - Atribut aset](public/images/panduan/revisi/before-atribut-aset.svg) | ![Sesudah - Atribut aset](public/images/panduan/revisi/after-atribut-aset.png) |
 
 ### 10.6 Notifikasi / konfirmasi aktivasi akun
 - Registrasi mandiri mengirim notifikasi in-app ke admin/super-admin. Email aktual terkirim hanya jika SMTP aktif.
-- Placeholder screenshot (ganti dengan screenshot asli):
+- Screenshot notifikasi in-app (nyata) dan wadah untuk konfirmasi email/aktivasi (ganti dengan screenshot asli):
 
 | Notifikasi in-app | Konfirmasi/aktivasi akun (email atau UI) |
 |---|---|
-| ![Notifikasi in-app](public/images/panduan/revisi/notifikasi-inapp.svg) | ![Konfirmasi aktivasi akun](public/images/panduan/revisi/konfirmasi-aktivasi-akun.svg) |
+| ![Notifikasi in-app](public/images/panduan/revisi/notifikasi-inapp.png) | ![Konfirmasi aktivasi akun](public/images/panduan/revisi/konfirmasi-aktivasi-akun.svg) |
 
 ### 10.7 Perbaikan bug
 - Export PDF laporan: perbaikan return type/response pada ReportController (CSV/XLSX tidak terdampak).
