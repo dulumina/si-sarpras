@@ -19,7 +19,7 @@ class UserController extends Controller
     private function assignableRoles(Request $request): array
     {
         return Role::query()
-            ->when(! $request->user()->hasRole('super-admin'), fn ($q) => $q->where('name', '!=', 'super-admin'))
+            ->where('name', '!=', 'super-admin')
             ->orderBy('name')
             ->pluck('name')
             ->all();

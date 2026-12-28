@@ -58,7 +58,15 @@ test('auditor role is visible and assignable without a unit', function () {
 
     $this->actingAs($admin)->get(route('admin.users.create'))
         ->assertOk()
-        ->assertInertia(fn ($assert) => $assert->has('availableRoles', 2));
+        ->assertInertia(fn ($assert) => $assert->where('availableRoles', ['auditor']));
+
+    $this->actingAs($admin)->post(route('admin.users.store'), [
+        'name' => 'Super Admin Baru',
+        'email' => 'superadmin-baru@example.com',
+        'password' => 'password123',
+        'password_confirmation' => 'password123',
+        'roles' => ['super-admin'],
+    ])->assertForbidden();
 
     $this->actingAs($admin)->post(route('admin.users.store'), [
         'name' => 'Auditor Baru',

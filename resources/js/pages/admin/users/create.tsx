@@ -128,28 +128,28 @@ export default function UserCreate({ availableRoles, units }: Props) {
                             size="large"
                         />
                     </Form.Item>
-                    {unitRequired && (
-                        <Form.Item
-                            label="Unit"
-                            validateStatus={errors.unit_id ? 'error' : ''}
-                            help={errors.unit_id ?? 'Wajib dipilih untuk role Pimpinan Unit / Petugas Unit.'}
-                            required
-                        >
-                            <Select
-                                allowClear
-                                placeholder="Pilih unit"
-                                value={data.unit_id ?? undefined}
-                                onChange={(value) => setData('unit_id', value ?? null)}
-                                options={units.map((unit) => ({
-                                    label: unit.name,
-                                    value: unit.id,
-                                }))}
-                                size="large"
-                                showSearch
-                                optionFilterProp="label"
-                            />
-                        </Form.Item>
-                    )}
+                    <Form.Item
+                        label="Unit"
+                        validateStatus={errors.unit_id ? 'error' : ''}
+                        help={errors.unit_id ?? (unitRequired
+                            ? 'Wajib dipilih untuk role Pimpinan Unit / Petugas Unit.'
+                            : 'Opsional; wajib untuk role Pimpinan Unit / Petugas Unit.')}
+                        required={unitRequired}
+                    >
+                        <Select
+                            allowClear
+                            placeholder="Pilih unit"
+                            value={data.unit_id ?? undefined}
+                            onChange={(value) => setData('unit_id', value ?? null)}
+                            options={units.map((unit) => ({
+                                label: unit.name,
+                                value: unit.id,
+                            }))}
+                            size="large"
+                            showSearch
+                            optionFilterProp="label"
+                        />
+                    </Form.Item>
                     <div className="mt-8 flex flex-col-reverse gap-2 border-t border-border pt-6 sm:flex-row sm:justify-end">
                         <Button size="large" href={index().url}>
                             Batal
