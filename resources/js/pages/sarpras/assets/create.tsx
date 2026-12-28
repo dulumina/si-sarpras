@@ -20,6 +20,7 @@ interface Props {
     conditions: Option[];
     statuses: Option[];
     category_fields?: Record<string, Record<string, string>>;
+    category_spec_type?: Record<string, string>;
 }
 
 export default function AssetCreate({
@@ -30,6 +31,7 @@ export default function AssetCreate({
     conditions,
     statuses,
     category_fields = {},
+    category_spec_type = {},
 }: Props) {
     const { message } = App.useApp();
     const { data, setData, post, processing, errors } = useForm({
@@ -50,6 +52,9 @@ export default function AssetCreate({
     });
 
     const extraFields = data.category_id ? category_fields[data.category_id] ?? {} : {};
+    const hideGenericSpecs = ['tanah', 'bangunan'].includes(
+        category_spec_type[data.category_id ?? ''] ?? '',
+    );
 
     const onFinish = () => {
         post(store().url, {
@@ -116,9 +121,13 @@ export default function AssetCreate({
                                     onChange={(value) => {
                                         const next = value ?? null;
                                         const allowed = next ? category_fields[next] ?? {} : {};
+                                        const clearSpecs = ['tanah', 'bangunan'].includes(category_spec_type[next ?? ''] ?? '');
                                         setData((current) => ({
                                             ...current,
                                             category_id: next,
+                                            brand: clearSpecs ? null : current.brand,
+                                            model: clearSpecs ? null : current.model,
+                                            serial_number: clearSpecs ? null : current.serial_number,
                                             attributes: Object.fromEntries(
                                                 Object.keys(allowed).map((key) => [key, current.attributes?.[key] ?? '']),
                                             ),
@@ -179,7 +188,7 @@ export default function AssetCreate({
                         </Panel>
                     )}
 
-                    <Panel title="Spesifikasi">
+                    {!hideGenericSpecs && <Panel title="Spesifikasi">
                         <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
                             <Form.Item
                                 label="Merek"
@@ -227,7 +236,7 @@ export default function AssetCreate({
                                 />
                             </Form.Item>
                         </div>
-                    </Panel>
+                    </Panel>}
 
                     <Panel title="Perolehan">
                         <div className="grid grid-cols-1 gap-6 md:grid-cols-3">

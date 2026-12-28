@@ -4,6 +4,7 @@ namespace App\Notifications\Sarpras;
 
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\Str;
 
 abstract class SarprasNotification extends Notification
 {
@@ -47,7 +48,7 @@ abstract class SarprasNotification extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject('Notifikasi SI-Sarpras')
+            ->subject('SI-Sarpras: '.Str::limit($this->message, 70))
             ->line($this->message)
             ->action('Lihat detail', url($this->url));
     }

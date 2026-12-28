@@ -10,7 +10,7 @@ class StudentSelfRegistered extends SarprasNotification
     public function __construct(User $user, Student $student)
     {
         parent::__construct(
-            message: "Mahasiswa baru mendaftar: {$student->name} ({$student->student_number}, {$student->email}). Aktifkan akunnya di menu Siswa & Mahasiswa dan sampaikan password awal secara langsung.",
+            message: "Mahasiswa baru mendaftar: {$student->name} ({$student->student_number}, {$student->email}). Aktifkan akunnya di menu Mahasiswa dan sampaikan password awal secara langsung.",
             url: route('students.index', ['search' => $student->student_number]),
             type: 'student-self-registered',
             context: [

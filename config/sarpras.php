@@ -68,7 +68,7 @@ return [
     |
     */
 
-    'timezone' => env('SARPRAS_TIMEZONE', 'Asia/Jakarta'),
+    'timezone' => env('SARPRAS_TIMEZONE', 'Asia/Makassar'),
 
     /*
     |--------------------------------------------------------------------------
@@ -80,6 +80,6 @@ return [
     |
     */
 
-    'notify_email' => (bool) env('SARPRAS_NOTIFY_EMAIL', false),
+    'notify_email' => (bool) env('SARPRAS_NOTIFY_EMAIL', true),
 
 ];

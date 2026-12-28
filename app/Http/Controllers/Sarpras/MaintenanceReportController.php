@@ -17,6 +17,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class MaintenanceReportController extends Controller
 {
@@ -34,7 +35,8 @@ class MaintenanceReportController extends Controller
         $mine = $request->boolean('mine');
 
         $reports = MaintenanceReport::query()
-            ->with(['asset:id,inventory_code,name', 'reporter:id,name', 'assignee:id,name'])
+            ->with(['asset:id,inventory_code,name,unit_id', 'reporter:id,name', 'assignee:id,name'])
+            ->when($request->user()->isUnitScoped(), fn ($query) => $query->whereHas('asset', fn ($asset) => $asset->where('unit_id', $request->user()->unit_id)))
             ->when($search, function ($query, $search) {
                 $query->where(function ($query) use ($search) {
                     $query->where('description', 'like', "%{$search}%")
@@ -82,6 +84,7 @@ class MaintenanceReportController extends Controller
         return Inertia::render('sarpras/maintenance-reports/create', [
             'assets' => Asset::query()
                 ->where('status', '!=', AssetStatus::Dihapus->value)
+                ->when(request()->user()->isUnitScoped(), fn ($query) => $query->where('unit_id', request()->user()->unit_id))
                 ->orderBy('name')
                 ->get(['id', 'inventory_code', 'name', 'status'])
                 ->map(fn (Asset $asset) => [
@@ -101,7 +104,9 @@ class MaintenanceReportController extends Controller
             'asset_id' => [
                 'required',
                 'integer',
-                Rule::exists('assets', 'id')->whereNot('status', AssetStatus::Dihapus->value),
+                Rule::exists('assets', 'id')
+                    ->whereNot('status', AssetStatus::Dihapus->value)
+                    ->when($request->user()->isUnitScoped(), fn ($query) => $query->where('unit_id', $request->user()->unit_id)),
             ],
             'urgency' => ['required', Rule::enum(MaintenanceUrgency::class)],
             'description' => ['required', 'string', 'max:5000'],
@@ -116,13 +121,12 @@ class MaintenanceReportController extends Controller
             ]);
         }
 
-        $photoPath = $photo?->store('maintenance-reports', 'public');
-
         $report = $this->maintenance->createReport([
             'asset_id' => $validated['asset_id'],
             'urgency' => $validated['urgency'],
             'description' => $validated['description'],
-            'photo_path' => $photoPath,
+            'photo_data' => $photo?->get(),
+            'photo_mime' => $photo?->getMimeType(),
         ], $request->user());
 
         return redirect()
@@ -136,10 +140,11 @@ class MaintenanceReportController extends Controller
     public function show(Request $request, MaintenanceReport $maintenanceReport): Response
     {
         $maintenanceReport->load([
-            'asset:id,inventory_code,name,status,condition',
+            'asset:id,inventory_code,name,status,condition,unit_id',
             'reporter:id,name',
             'assignee:id,name',
         ]);
+        abort_unless($this->canAccessReport($request, $maintenanceReport), 404);
 
         $user = $request->user();
         $isOpen = $maintenanceReport->status->isOpen();
@@ -167,9 +172,11 @@ class MaintenanceReportController extends Controller
                     'label' => $maintenanceReport->status->label(),
                 ],
                 'description' => $maintenanceReport->description,
-                'photo_url' => $maintenanceReport->photo_path
-                    ? Storage::disk('public')->url($maintenanceReport->photo_path)
-                    : null,
+                'photo_url' => filled($maintenanceReport->photo_data)
+                    ? route('maintenance-reports.photo', $maintenanceReport)
+                    : ($maintenanceReport->photo_path
+                        ? Storage::disk('public')->url($maintenanceReport->photo_path)
+                        : null),
                 'action_taken' => $maintenanceReport->action_taken,
                 'cost' => $maintenanceReport->cost,
                 'spare_parts' => $maintenanceReport->spare_parts,
@@ -192,6 +199,7 @@ class MaintenanceReportController extends Controller
      */
     public function assign(Request $request, MaintenanceReport $maintenanceReport): RedirectResponse
     {
+        abort_unless($this->canAccessReport($request, $maintenanceReport), 404);
         abort_unless($maintenanceReport->status->isOpen(), 409, 'Laporan sudah ditutup.');
 
         $validated = $request->validate([
@@ -216,6 +224,7 @@ class MaintenanceReportController extends Controller
      */
     public function start(Request $request, MaintenanceReport $maintenanceReport): RedirectResponse
     {
+        abort_unless($this->canAccessReport($request, $maintenanceReport), 404);
         abort_unless($maintenanceReport->status === MaintenanceStatus::Pending, 409, 'Laporan tidak dapat diproses.');
 
         $this->maintenance->start($maintenanceReport, $request->user());
@@ -228,6 +237,7 @@ class MaintenanceReportController extends Controller
      */
     public function complete(Request $request, MaintenanceReport $maintenanceReport): RedirectResponse
     {
+        abort_unless($this->canAccessReport($request, $maintenanceReport), 404);
         abort_unless($maintenanceReport->status->isOpen(), 409, 'Laporan sudah ditutup.');
 
         $validated = $request->validate([
@@ -246,6 +256,7 @@ class MaintenanceReportController extends Controller
      */
     public function cancel(Request $request, MaintenanceReport $maintenanceReport): RedirectResponse
     {
+        abort_unless($this->canAccessReport($request, $maintenanceReport), 404);
         abort_unless($maintenanceReport->status->isOpen(), 409, 'Laporan sudah ditutup.');
 
         $user = $request->user();
@@ -259,5 +270,31 @@ class MaintenanceReportController extends Controller
         $this->maintenance->cancel($maintenanceReport, $user);
 
         return back()->with('success', 'Laporan kerusakan dibatalkan.');
+    }
+
+    /**
+     * Serve the report photo stored in the database.
+     */
+    public function photo(Request $request, MaintenanceReport $maintenanceReport): SymfonyResponse
+    {
+        abort_unless($this->canAccessReport($request, $maintenanceReport), 404);
+        abort_if(blank($maintenanceReport->photo_data), 404);
+
+        return response($maintenanceReport->photo_data, 200)
+            ->header('Content-Type', $maintenanceReport->photo_mime ?: 'image/jpeg')
+            ->header('Cache-Control', 'private, max-age=3600');
+    }
+
+    private function canAccessReport(Request $request, MaintenanceReport $maintenanceReport): bool
+    {
+        $user = $request->user();
+
+        if (! $user->isUnitScoped()) {
+            return true;
+        }
+
+        $maintenanceReport->loadMissing('asset:id,unit_id');
+
+        return (int) $maintenanceReport->asset?->unit_id === (int) $user->unit_id;
     }
 }

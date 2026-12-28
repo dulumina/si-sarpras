@@ -47,7 +47,7 @@ class LoanRequestController extends Controller
         $user = $request->user();
 
         $loans = LoanRequest::query()
-            ->with('user:id,name')
+            ->with(['user:id,name', 'items:id,loan_request_id,condition_out'])
             ->withCount('items')
             ->when($search, function ($query, $search) {
                 $query->where('purpose', 'like', "%{$search}%");
@@ -73,6 +73,7 @@ class LoanRequestController extends Controller
                 'item_count' => $loan->items_count,
                 'borrowed_at' => $loan->borrowed_at->format('d/m/Y H:i'),
                 'due_at' => $loan->due_at->format('d/m/Y H:i'),
+                'condition_out' => $loan->items->pluck('condition_out')->filter()->map(fn ($c) => $c->label())->unique()->implode(', ') ?: '-',
                 'status' => ['value' => $loan->status->value, 'label' => $loan->status->label()],
             ]);
 
@@ -279,12 +280,13 @@ class LoanRequestController extends Controller
         $this->authorizeLoanUnit($request, $loanRequest);
         abort_unless($loanRequest->status === LoanStatus::Approved, 409, 'Hanya pengajuan disetujui yang dapat diserahterimakan.');
 
-        $validated = $request->validate([
-            'conditions' => ['nullable', 'array'],
-            'conditions.*' => [Rule::enum(AssetCondition::class)],
-        ]);
-
         $loanRequest->loadMissing('items.asset');
+        $assetItemIds = $loanRequest->items->filter(fn ($item) => $item->asset !== null)->pluck('id')->all();
+
+        $validated = $request->validate([
+            'conditions' => ['required', 'array', ...($assetItemIds ? ['required_array_keys:'.implode(',', $assetItemIds)] : [])],
+            'conditions.*' => ['required', Rule::enum(AssetCondition::class)],
+        ]);
 
         $unavailable = $loanRequest->items
             ->map(fn ($item) => $item->asset)

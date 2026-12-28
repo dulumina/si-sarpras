@@ -21,7 +21,7 @@ export default function Register() {
                     <>
                         <div className="grid gap-6">
                             <div className="grid gap-2">
-                                <Label htmlFor="student_number">NIS / NIM <span className="text-destructive">*</span></Label>
+                                <Label htmlFor="student_number">NIM <span className="text-destructive">*</span></Label>
                                 <Input
                                     id="student_number"
                                     type="text"
@@ -29,7 +29,7 @@ export default function Register() {
                                     autoFocus
                                     tabIndex={1}
                                     name="student_number"
-                                    placeholder="Masukkan NIS/NIM"
+                                    placeholder="Masukkan NIM"
                                 />
                                 <InputError message={errors.student_number} className="mt-2" />
                             </div>
@@ -74,7 +74,7 @@ export default function Register() {
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="phone">No. HP</Label>
+                                <Label htmlFor="phone">No. HP <span className="text-destructive">*</span></Label>
                                 <Input
                                     id="phone"
                                     type="text"
@@ -87,7 +87,7 @@ export default function Register() {
                             </div>
 
                             <p className="text-sm text-muted-foreground">
-                                Akun menunggu aktivasi admin di menu Siswa &amp; Mahasiswa. Setelah aktif, hubungi admin untuk mendapatkan password awal, lalu ganti password saat login pertama.
+                                Akun menunggu aktivasi admin di menu Mahasiswa. Setelah aktif, hubungi admin untuk mendapatkan password awal, lalu ganti password saat login pertama.
                             </p>
 
                             <Button type="submit" className="mt-2 w-full" tabIndex={6} data-test="register-user-button">
@@ -110,6 +110,6 @@ export default function Register() {
 }
 
 Register.layout = {
-    title: 'Daftar Siswa & Mahasiswa',
+    title: 'Daftar Mahasiswa',
     description: 'Isi data untuk membuat akun peminjaman sarpras. Email wajib sebagai username login.',
 };

@@ -60,7 +60,7 @@ export default function StudentIndex({
 
     const columns: ColumnsType<Student> = [
         {
-            title: 'NIS / Nomor Induk',
+            title: 'NIM / Nomor Induk',
             dataIndex: 'student_number',
             key: 'student_number',
             width: 160,
@@ -191,11 +191,11 @@ export default function StudentIndex({
 
     return (
         <div className="mx-auto w-full max-w-7xl space-y-6">
-            <Head title="Data Siswa & Mahasiswa" />
+            <Head title="Data Mahasiswa" />
             <PageHeader
                 eyebrow="Sarana Prasarana"
-                title="Data Siswa & Mahasiswa"
-                description="Kelola data siswa/mahasiswa dan import massal dari CSV."
+                title="Data Mahasiswa"
+                description="Kelola data mahasiswa dan import massal dari CSV."
                 actions={canCreate ? (
                     <Space>
                         <Link href={importForm().url}>
@@ -231,7 +231,7 @@ export default function StudentIndex({
                     onSearchChange={(s) =>
                         navigate({ page: 1, perPage, search: s })
                     }
-                    searchPlaceholder="Cari nama / NIS / kelas..."
+                    searchPlaceholder="Cari nama / NIM / kelas..."
                 />
             </Panel>
         </div>
@@ -241,6 +241,6 @@ export default function StudentIndex({
 StudentIndex.layout = () => ({
     breadcrumbs: [
         { title: 'Sarana Prasarana', href: '#' },
-        { title: 'Siswa & Mahasiswa', href: index().url },
+        { title: 'Mahasiswa', href: index().url },
     ],
 });

@@ -296,11 +296,11 @@ test('handover is blocked while an asset is under repair', function () {
         'approval_steps' => [['role' => 'admin', 'title' => 'Verifikasi Admin']],
     ]);
     $asset = Asset::factory()->create(['status' => AssetStatus::DalamPerbaikan]);
-    $loan->items()->create(['asset_id' => $asset->id]);
+    $item = $loan->items()->create(['asset_id' => $asset->id]);
 
     $this->actingAs(sarprasUser(['loan.approve']))
         ->from(route('loans.show', $loan))
-        ->post(route('loans.handover', $loan))
+        ->post(route('loans.handover', $loan), ['conditions' => [$item->id => 'baik']])
         ->assertSessionHasErrors('assets');
 
     expect($loan->fresh()->status)->toBe(LoanStatus::Approved);

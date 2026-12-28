@@ -33,11 +33,11 @@ export default function StudentImport() {
 
     return (
         <div className="mx-auto w-full max-w-4xl space-y-6">
-            <Head title="Import Siswa/Mahasiswa" />
+            <Head title="Import Mahasiswa" />
             <PageHeader
-                eyebrow="Sarana Prasarana / Siswa & Mahasiswa"
+                eyebrow="Sarana Prasarana / Mahasiswa"
                 title="Import Data (CSV)"
-                description="Unggah file CSV untuk menambah atau memperbarui data siswa/mahasiswa berdasarkan NIS/NIM."
+                description="Unggah file CSV untuk menambah atau memperbarui data mahasiswa berdasarkan NIM."
                 actions={
                     <Button icon={<DownloadOutlined />} href={template().url}>
                         Unduh Template
@@ -51,7 +51,7 @@ export default function StudentImport() {
                         type="info"
                         showIcon
                         message="Format kolom"
-                        description="Header wajib: student_number, name, email, phone. Opsional: class_name. Baris dengan NIS yang sama akan diperbarui. Akun login otomatis dibuat/aktif dengan password awal default (admin sampaikan ke mahasiswa secara langsung)."
+                        description="Header wajib: student_number, name, email, phone. Opsional: class_name. Baris dengan NIM yang sama akan diperbarui. Akun login otomatis dibuat/aktif dengan password awal default (admin sampaikan ke mahasiswa secara langsung)."
                     />
                     <Form layout="vertical" onFinish={onFinish}>
                         <Form.Item
@@ -93,7 +93,7 @@ export default function StudentImport() {
 StudentImport.layout = () => ({
     breadcrumbs: [
         { title: 'Sarana Prasarana', href: '#' },
-        { title: 'Siswa & Mahasiswa', href: index().url },
+        { title: 'Mahasiswa', href: index().url },
         { title: 'Import', href: '#' },
     ],
 });

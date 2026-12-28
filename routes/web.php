@@ -65,6 +65,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('assets/{asset}', 'destroy')->name('assets.destroy')->middleware('can:asset.delete');
         Route::post('assets/{asset}/images', 'storeImage')->name('assets.images.store')->middleware('can:asset.edit');
         Route::delete('assets/{asset}/images/{imageId}', 'destroyImage')->name('assets.images.destroy')->middleware('can:asset.edit');
+        Route::get('assets/{asset}/images/{imageId}/file', 'imageFile')->name('assets.images.file')->middleware('can:asset.view');
     });
 
     // Sarpras: students
@@ -129,6 +130,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('maintenance-reports/create', 'create')->name('maintenance-reports.create')->middleware('can:maintenance-report.create');
         Route::post('maintenance-reports', 'store')->name('maintenance-reports.store')->middleware('can:maintenance-report.create');
         Route::get('maintenance-reports/{maintenanceReport}', 'show')->name('maintenance-reports.show')->middleware('can:maintenance-report.view');
+        Route::get('maintenance-reports/{maintenanceReport}/photo', 'photo')->name('maintenance-reports.photo')->middleware('can:maintenance-report.view');
         Route::patch('maintenance-reports/{maintenanceReport}/assign', 'assign')->name('maintenance-reports.assign')->middleware('can:maintenance-report.assign');
         Route::patch('maintenance-reports/{maintenanceReport}/start', 'start')->name('maintenance-reports.start')->middleware('can:maintenance-report.process');
         Route::patch('maintenance-reports/{maintenanceReport}/complete', 'complete')->name('maintenance-reports.complete')->middleware('can:maintenance-report.process');

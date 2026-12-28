@@ -30,7 +30,8 @@ class MaintenanceScheduleController extends Controller
         $state = $request->get('state', '');
 
         $schedules = MaintenanceSchedule::query()
-            ->with(['asset:id,inventory_code,name', 'assignee:id,name'])
+            ->with(['asset:id,inventory_code,name,unit_id', 'assignee:id,name'])
+            ->when($request->user()->isUnitScoped(), fn ($query) => $query->whereHas('asset', fn ($asset) => $asset->where('unit_id', $request->user()->unit_id)))
             ->when($search, function ($query, $search) {
                 $query->where(function ($query) use ($search) {
                     $query->where('title', 'like', "%{$search}%")
@@ -102,6 +103,8 @@ class MaintenanceScheduleController extends Controller
      */
     public function edit(MaintenanceSchedule $maintenanceSchedule): Response
     {
+        abort_unless($this->canAccessSchedule(request(), $maintenanceSchedule), 404);
+
         return Inertia::render('sarpras/maintenance-schedules/edit', [
             'schedule' => [
                 'id' => $maintenanceSchedule->id,
@@ -122,6 +125,7 @@ class MaintenanceScheduleController extends Controller
      */
     public function update(Request $request, MaintenanceSchedule $maintenanceSchedule): RedirectResponse
     {
+        abort_unless($this->canAccessSchedule($request, $maintenanceSchedule), 404);
         $maintenanceSchedule->update($this->validated($request));
 
         return redirect()
@@ -134,6 +138,7 @@ class MaintenanceScheduleController extends Controller
      */
     public function destroy(MaintenanceSchedule $maintenanceSchedule): RedirectResponse
     {
+        abort_unless($this->canAccessSchedule(request(), $maintenanceSchedule), 404);
         if ($maintenanceSchedule->last_performed_at !== null) {
             $maintenanceSchedule->update(['is_active' => false]);
 
@@ -154,6 +159,7 @@ class MaintenanceScheduleController extends Controller
      */
     public function complete(Request $request, MaintenanceSchedule $maintenanceSchedule): RedirectResponse
     {
+        abort_unless($this->canAccessSchedule($request, $maintenanceSchedule), 404);
         $validated = $request->validate([
             'performed_at' => ['nullable', 'date'],
         ]);
@@ -168,13 +174,28 @@ class MaintenanceScheduleController extends Controller
      *
      * @return array<string, mixed>
      */
+    private function canAccessSchedule(Request $request, MaintenanceSchedule $maintenanceSchedule): bool
+    {
+        $user = $request->user();
+
+        if (! $user->isUnitScoped()) {
+            return true;
+        }
+
+        $maintenanceSchedule->loadMissing('asset:id,unit_id');
+
+        return (int) $maintenanceSchedule->asset?->unit_id === (int) $user->unit_id;
+    }
+
     private function validated(Request $request): array
     {
         return $request->validate([
             'asset_id' => [
                 'required',
                 'integer',
-                Rule::exists('assets', 'id')->whereNot('status', AssetStatus::Dihapus->value),
+                Rule::exists('assets', 'id')
+                    ->whereNot('status', AssetStatus::Dihapus->value)
+                    ->when($request->user()->isUnitScoped(), fn ($query) => $query->where('unit_id', $request->user()->unit_id)),
             ],
             'assigned_to' => ['nullable', 'integer', 'exists:users,id'],
             'title' => ['required', 'string', 'max:255'],
@@ -213,20 +234,21 @@ class MaintenanceScheduleController extends Controller
      */
     private function formOptions(): array
     {
+        $user = request()->user();
+
         return [
             'assets' => Asset::query()
+                ->where('status', '!=', AssetStatus::Dihapus->value)
+                ->when($user?->isUnitScoped(), fn ($query) => $query->where('unit_id', $user->unit_id))
                 ->orderBy('name')
-                ->get(['id', 'inventory_code', 'name'])
+                ->get(['id', 'inventory_code', 'name', 'status'])
                 ->map(fn (Asset $asset) => [
                     'value' => $asset->id,
                     'label' => "{$asset->inventory_code} · {$asset->name}",
                 ]),
-            'technicians' => $this->maintenance->technicians()
-                ->map(fn (User $technician) => [
-                    'value' => $technician->id,
-                    'label' => $technician->name,
-                ]),
             'frequencies' => MaintenanceFrequency::options(),
+            'technicians' => $this->maintenance->technicians()
+                ->map(fn (User $technician) => ['value' => $technician->id, 'label' => $technician->name]),
         ];
     }
 }

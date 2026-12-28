@@ -38,8 +38,11 @@ class DisposalController extends Controller
         $perPage = (int) $request->get('perPage', 10);
         $status = $request->get('status', '');
 
+        $user = $request->user();
+
         $disposals = Disposal::query()
-            ->with(['user:id,name', 'asset:id,inventory_code,name'])
+            ->with(['user:id,name', 'asset:id,inventory_code,name,unit_id'])
+            ->when($user->isUnitScoped(), fn ($query) => $query->whereHas('asset', fn ($asset) => $asset->where('unit_id', $user->unit_id)))
             ->when($search, function ($query, $search) {
                 $query->where('reason', 'like', "%{$search}%");
             })
@@ -145,6 +148,7 @@ class DisposalController extends Controller
      */
     public function show(Request $request, Disposal $disposal): Response
     {
+        $this->authorizeDisposalUnit($request, $disposal);
         $disposal->load([
             'user:id,name',
             'asset:id,inventory_code,name,status',
@@ -209,6 +213,8 @@ class DisposalController extends Controller
      */
     public function approve(Request $request, Disposal $disposal): RedirectResponse
     {
+        $this->authorizeDisposalUnit($request, $disposal);
+
         return $this->decide($request, $disposal, ApprovalDecision::Approved);
     }
 
@@ -217,6 +223,8 @@ class DisposalController extends Controller
      */
     public function reject(Request $request, Disposal $disposal): RedirectResponse
     {
+        $this->authorizeDisposalUnit($request, $disposal);
+
         return $this->decide($request, $disposal, ApprovalDecision::Rejected);
     }
 
@@ -225,6 +233,7 @@ class DisposalController extends Controller
      */
     public function complete(Request $request, Disposal $disposal): RedirectResponse
     {
+        $this->authorizeDisposalUnit($request, $disposal);
         abort_unless($disposal->status === DisposalStatus::Approved, 409, 'Hanya usulan disetujui yang dapat direalisasikan.');
 
         $disposal->loadMissing('asset');
@@ -331,6 +340,16 @@ class DisposalController extends Controller
     /**
      * Send a notification unless the actor is the recipient.
      */
+    private function authorizeDisposalUnit(Request $request, Disposal $disposal): void
+    {
+        $user = $request->user();
+        if (! $user->isUnitScoped()) {
+            return;
+        }
+        $disposal->loadMissing('asset:id,unit_id');
+        abort_unless((int) $disposal->asset?->unit_id === (int) $user->unit_id, 404);
+    }
+
     private function notify(?User $recipient, Notification $notification, ?User $actor = null): void
     {
         if (! $recipient || $actor?->is($recipient)) {

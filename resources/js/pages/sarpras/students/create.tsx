@@ -19,21 +19,21 @@ export default function StudentCreate() {
 
     const onFinish = () => {
         post(store().url, {
-            onSuccess: () => message.success('Data siswa dan akun login berhasil dibuat.'),
+            onSuccess: () => message.success('Akun mahasiswa berhasil dibuat.'),
         });
     };
 
     return (
         <div className="mx-auto w-full max-w-5xl space-y-6">
-            <Head title="Tambah Siswa/Mahasiswa" />
+            <Head title="Tambah Mahasiswa" />
             <PageHeader
-                eyebrow="Sarana Prasarana / Siswa & Mahasiswa"
+                eyebrow="Sarana Prasarana / Mahasiswa"
                 title="Tambah Data"
-                description="Tambahkan data siswa/mahasiswa. Akun login dibuat otomatis."
+                description="Tambahkan data mahasiswa. Akun login dibuat otomatis."
             />
 
             <Form layout="vertical" onFinish={onFinish}>
-                <Panel title="Data siswa/mahasiswa">
+                <Panel title="Data mahasiswa">
                     <div className="mb-6">
                         <Alert
                             type="info"
@@ -44,7 +44,7 @@ export default function StudentCreate() {
                     </div>
                     <div className="grid gap-6 sm:grid-cols-2">
                         <Form.Item
-                            label="NIS / Nomor Induk"
+                            label="NIM / Nomor Induk"
                             required
                             validateStatus={errors.student_number ? 'error' : ''}
                             help={errors.student_number}
@@ -132,7 +132,7 @@ export default function StudentCreate() {
 StudentCreate.layout = () => ({
     breadcrumbs: [
         { title: 'Sarana Prasarana', href: '#' },
-        { title: 'Siswa & Mahasiswa', href: index().url },
+        { title: 'Mahasiswa', href: index().url },
         { title: 'Baru', href: '#' },
     ],
 });

@@ -65,6 +65,7 @@ interface Props {
         created_at: string;
     };
     images: AssetImage[];
+    hide_generic_specs?: boolean;
     histories: AssetHistoryItem[];
     maintenance: {
         reports: MaintenanceReportItem[];
@@ -127,14 +128,14 @@ function historyTimelineItem(history: AssetHistoryItem) {
                     </ul>
                 )}
                 <p className="mt-1 text-xs text-muted-foreground">
-                    {history.user} Ã‚Â· {history.created_at}
+                    {history.user} · {history.created_at}
                 </p>
             </div>
         ),
     };
 }
 
-export default function AssetShow({ asset, images, histories, maintenance }: Props) {
+export default function AssetShow({ asset, images, hide_generic_specs = false, histories, maintenance }: Props) {
     const { auth } = usePage().props;
     const canEdit = (auth.user.permissions as string[]).includes('asset.edit');
     const fileRef = useRef<HTMLInputElement>(null);
@@ -215,15 +216,19 @@ export default function AssetShow({ asset, images, histories, maintenance }: Pro
                     column={{ xs: 1, sm: 2, md: 3 }}
                     size="small"
                 >
-                    <Descriptions.Item label="Merek">
-                        {asset.brand ?? '-'}
-                    </Descriptions.Item>
-                    <Descriptions.Item label="Model">
-                        {asset.model ?? '-'}
-                    </Descriptions.Item>
-                    <Descriptions.Item label="Nomor Seri">
-                        {asset.serial_number ?? '-'}
-                    </Descriptions.Item>
+                    {!hide_generic_specs && (
+                        <>
+                            <Descriptions.Item label="Merek">
+                                {asset.brand ?? '-'}
+                            </Descriptions.Item>
+                            <Descriptions.Item label="Model">
+                                {asset.model ?? '-'}
+                            </Descriptions.Item>
+                            <Descriptions.Item label="Nomor Seri">
+                                {asset.serial_number ?? '-'}
+                            </Descriptions.Item>
+                        </>
+                    )}
                     <Descriptions.Item label="Tahun Perolehan">
                         {asset.acquisition_year ?? '-'}
                     </Descriptions.Item>
@@ -361,13 +366,13 @@ export default function AssetShow({ asset, images, histories, maintenance }: Pro
                                             {report.status}
                                         </Tag>
                                         <span className="text-muted-foreground">
-                                            {report.urgency} Ã‚Â· dilaporkan{' '}
+                                            {report.urgency} · dilaporkan{' '}
                                             {report.created_at}
                                             {report.assignee
-                                                ? ` Ã‚Â· petugas ${report.assignee}`
+                                                ? ` · petugas ${report.assignee}`
                                                 : ''}
                                             {report.completed_at
-                                                ? ` Ã‚Â· selesai ${report.completed_at}`
+                                                ? ` · selesai ${report.completed_at}`
                                                 : ''}
                                         </span>
                                     </li>
@@ -405,7 +410,7 @@ export default function AssetShow({ asset, images, histories, maintenance }: Pro
                                             ] ?? schedule.due_state}
                                         </Tag>
                                         <span className="text-muted-foreground">
-                                            {schedule.frequency} Ã‚Â· berikutnya{' '}
+                                            {schedule.frequency} · berikutnya{' '}
                                             {schedule.next_due_at}
                                         </span>
                                     </li>

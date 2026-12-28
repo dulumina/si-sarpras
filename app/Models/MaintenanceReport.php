@@ -18,6 +18,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'urgency',
     'description',
     'photo_path',
+    'photo_data',
+    'photo_mime',
     'status',
     'action_taken',
     'cost',

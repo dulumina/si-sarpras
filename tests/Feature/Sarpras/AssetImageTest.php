@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Storage;
 
 test('user with asset.edit permission can upload a photo', function () {
     Storage::fake('public');
-    $user = sarprasUser(['asset.edit']);
+    $user = sarprasUser(['asset.edit', 'asset.view']);
     $asset = Asset::factory()->create();
 
     $file = UploadedFile::fake()->image('foto.jpg', 400, 300);
@@ -17,8 +17,12 @@ test('user with asset.edit permission can upload a photo', function () {
     );
 
     $response->assertRedirect(route('assets.show', $asset));
-    Storage::disk('public')->assertExists("assets/{$asset->id}/{$file->hashName()}");
-    expect($asset->images()->count())->toBe(1);
+    $image = $asset->images()->firstOrFail();
+    expect($image->data)->toBe($file->get());
+    $this->actingAs($user)
+        ->get(route('assets.images.file', [$asset, $image]))
+        ->assertOk()
+        ->assertHeader('Content-Type', 'image/jpeg');
 });
 
 test('upload rejects invalid files', function () {

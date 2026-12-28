@@ -135,10 +135,10 @@ test('handing over a loan notifies the borrower', function () {
 
     $loan = LoanRequest::factory()->create(['status' => LoanStatus::Approved]);
     $asset = Asset::factory()->create();
-    $loan->items()->create(['asset_id' => $asset->id]);
+    $item = $loan->items()->create(['asset_id' => $asset->id]);
 
     $this->actingAs(sarprasUser(['loan.approve']))
-        ->post(route('loans.handover', $loan));
+        ->post(route('loans.handover', $loan), ['conditions' => [$item->id => 'baik']]);
 
     Notification::assertSentTo($loan->user, LoanHandedOver::class);
 });

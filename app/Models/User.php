@@ -40,7 +40,7 @@ class User extends Authenticatable
     }
 
     /**
-     * Student / mahasiswa master data linked to this account.
+     * Mahasiswa master data linked to this account.
      *
      * @return BelongsTo<Student, $this>
      */

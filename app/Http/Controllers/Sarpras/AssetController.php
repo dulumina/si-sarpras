@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AssetController extends Controller
@@ -169,7 +170,9 @@ class AssetController extends Controller
 
         $images = $asset->images()->get()->map(fn ($image) => [
             'id' => $image->id,
-            'url' => Storage::disk('public')->url($image->path),
+            'url' => filled($image->data)
+                ? route('assets.images.file', [$asset->id, $image->id])
+                : Storage::disk('public')->url($image->path),
         ]);
 
         $maintenanceReports = $asset->maintenanceReports()
@@ -224,6 +227,7 @@ class AssetController extends Controller
                 'created_at' => $asset->created_at->format('Y-m-d H:i:s'),
             ],
             'images' => $images,
+            'hide_generic_specs' => in_array($this->categoryGroupForName($asset->category?->name ?? ''), ['tanah', 'bangunan'], true),
             'histories' => $histories,
             'maintenance' => [
                 'reports' => $maintenanceReports,
@@ -559,11 +563,29 @@ class AssetController extends Controller
             'image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
 
-        $path = $request->file('image')->store("assets/{$asset->id}", 'public');
+        $file = $request->file('image');
 
-        $asset->images()->create(['path' => $path]);
+        $asset->images()->create([
+            'data' => $file->get(),
+            'mime' => $file->getMimeType(),
+        ]);
 
         return redirect()->route('assets.show', $asset)->with('success', 'Foto berhasil diunggah.');
+    }
+
+    /**
+     * Serve a photo stored in the database.
+     */
+    public function imageFile(Asset $asset, int $imageId): SymfonyResponse
+    {
+        $this->authorizeAssetUnit($asset);
+        $image = $asset->images()->whereKey($imageId)->firstOrFail();
+
+        abort_if(blank($image->data), 404);
+
+        return response($image->data, 200)
+            ->header('Content-Type', $image->mime ?: 'image/jpeg')
+            ->header('Cache-Control', 'private, max-age=3600');
     }
 
     /**
@@ -574,7 +596,10 @@ class AssetController extends Controller
         $this->authorizeAssetUnit($asset);
         $image = $asset->images()->whereKey($imageId)->firstOrFail();
 
-        Storage::disk('public')->delete($image->path);
+        if (blank($image->data) && filled($image->path)) {
+            Storage::disk('public')->delete($image->path);
+        }
+
         $image->delete();
 
         return redirect()->route('assets.show', $asset)->with('success', 'Foto berhasil dihapus.');
@@ -632,6 +657,10 @@ class AssetController extends Controller
 
         $validated['attributes'] = $attributes ?: null;
 
+        if (in_array($this->categoryGroupForName((string) Category::whereKey($validated['category_id'] ?? null)->value('name')), ['tanah', 'bangunan'], true)) {
+            $validated['brand'] = $validated['model'] = $validated['serial_number'] = null;
+        }
+
         return $validated;
     }
 
@@ -654,15 +683,22 @@ class AssetController extends Controller
      */
     private function extraFieldsForName(string $categoryName): array
     {
+        $group = $this->categoryGroupForName($categoryName);
+
+        return $group ? self::EXTRA_FIELDS[$group] : [];
+    }
+
+    private function categoryGroupForName(string $categoryName): ?string
+    {
         $haystack = strtolower($categoryName);
 
         foreach (self::CATEGORY_KEYWORDS as $keyword => $group) {
             if (str_contains($haystack, $keyword)) {
-                return self::EXTRA_FIELDS[$group];
+                return $group;
             }
         }
 
-        return [];
+        return null;
     }
 
     /**
@@ -683,6 +719,10 @@ class AssetController extends Controller
             'statuses' => AssetStatus::options(),
             'category_fields' => Category::orderBy('name')->get(['id', 'name'])
                 ->mapWithKeys(fn (Category $category) => [$category->id => $this->extraFieldsForName($category->name)])
+                ->filter()
+                ->all(),
+            'category_spec_type' => Category::orderBy('name')->get(['id', 'name'])
+                ->mapWithKeys(fn (Category $category) => [$category->id => $this->categoryGroupForName($category->name)])
                 ->filter()
                 ->all(),
         ];

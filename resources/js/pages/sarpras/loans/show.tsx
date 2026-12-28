@@ -186,7 +186,7 @@ export default function LoanShow({
                 <div className="text-xs opacity-60">Peran: {step.role}</div>
                 {step.approval && (
                     <div className="mt-1 text-sm">
-                        {step.approval.user} Â· {step.approval.decision} Â·{' '}
+                        {step.approval.user} · {step.approval.decision} ·{' '}
                         {step.approval.created_at}
                         {step.approval.note && (
                             <div className="opacity-70">
@@ -385,7 +385,7 @@ export default function LoanShow({
                         >
                             <span className="text-sm">{item.label}</span>
                             <Select
-                                placeholder="Kondisi saat keluar"
+                                placeholder="Kondisi saat keluar *"
                                 className="w-full sm:w-52"
                                 value={data.conditions[item.id]}
                                 onChange={(value) =>

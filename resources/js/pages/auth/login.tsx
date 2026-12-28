@@ -31,7 +31,7 @@ export default function Login({ status, canResetPassword, canRegister }: Props) 
                     <>
                         <div className="grid gap-6">
                             <div className="grid gap-2">
-                                <Label htmlFor="email">Email atau NIS/NIM</Label>
+                                <Label htmlFor="email">Email atau NIM</Label>
                                 <Input
                                     id="email"
                                     type="text"
@@ -40,7 +40,7 @@ export default function Login({ status, canResetPassword, canRegister }: Props) 
                                     autoFocus
                                     tabIndex={1}
                                     autoComplete="username"
-                                    placeholder="email@example.com atau NIS/NIM"
+                                    placeholder="email@example.com atau NIM"
                                 />
                                 <InputError message={errors.email} />
                             </div>
@@ -92,9 +92,9 @@ export default function Login({ status, canResetPassword, canRegister }: Props) 
 
                         {canRegister && (
                             <div className="text-center text-sm text-muted-foreground">
-                                Siswa & Mahasiswa belum punya akun?{' '}
+                                Mahasiswa belum punya akun?{' '}
                                 <TextLink href={register()} tabIndex={6}>
-                                    Daftar siswa &amp; mahasiswa
+                                    Daftar Mahasiswa
                                 </TextLink>
                             </div>
                         )}

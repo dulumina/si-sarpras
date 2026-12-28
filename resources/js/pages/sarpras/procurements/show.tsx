@@ -172,7 +172,7 @@ export default function ProcurementShow({
                 <div className="text-xs opacity-60">Peran: {step.role}</div>
                 {step.approval && (
                     <div className="mt-1 text-sm">
-                        {step.approval.user} Â· {step.approval.decision} Â·{' '}
+                        {step.approval.user} · {step.approval.decision} ·{' '}
                         {step.approval.created_at}
                         {step.approval.note && (
                             <div className="opacity-70">

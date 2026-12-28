@@ -17,7 +17,7 @@
   report: 'Laporan',
   role: 'Role',
   room: 'Ruangan',
-  student: 'Siswa & Mahasiswa',
+  student: 'Mahasiswa',
   unit: 'Unit',
   user: 'User',
 };

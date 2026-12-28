@@ -86,7 +86,7 @@ class StudentController extends Controller
 
         $this->notifyStudentActivated($student);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Data siswa dan akun login berhasil dibuat. Akun aktif dengan password awal default (sampaikan ke mahasiswa secara langsung).']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Akun mahasiswa berhasil dibuat. Akun aktif dengan password awal default (sampaikan ke mahasiswa secara langsung).']);
 
         return redirect()->route('students.index');
     }
@@ -163,7 +163,7 @@ class StudentController extends Controller
         $user = $student->user;
 
         if (! $user) {
-            Inertia::flash('toast', ['type' => 'error', 'message' => 'Siswa ini belum memiliki akun login.']);
+            Inertia::flash('toast', ['type' => 'error', 'message' => 'Mahasiswa ini belum memiliki akun login.']);
 
             return redirect()->back();
         }
@@ -223,7 +223,7 @@ class StudentController extends Controller
             fputcsv($handle, ['student_number', 'name', 'class_name', 'email', 'phone']);
             fputcsv($handle, ['STD-00001', 'Budi Santoso', 'XII-A', 'budi@example.com', '08123456789']);
             fclose($handle);
-        }, 'template-siswa.csv', ['Content-Type' => 'text/csv']);
+        }, 'template-mahasiswa.csv', ['Content-Type' => 'text/csv']);
     }
 
     /**
@@ -375,7 +375,7 @@ class StudentController extends Controller
         try {
             $user->notify(new StudentAccountActivated($user, $student));
         } catch (\Throwable $e) {
-            Log::warning('Gagal mengirim notifikasi aktivasi akun siswa: '.$e->getMessage());
+            Log::warning('Gagal mengirim notifikasi aktivasi akun mahasiswa: '.$e->getMessage());
         }
     }
 }

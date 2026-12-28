@@ -400,7 +400,7 @@ export default function AssetIndex({
                             />
                             {!cameraActive && !cameraError && (
                                 <p className="absolute inset-0 flex items-center justify-center text-sm text-white">
-                                    Menyiapkan kameraÃ¢â‚¬Â¦
+                                    Menyiapkan kamera…
                                 </p>
                             )}
                         </div>

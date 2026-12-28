@@ -23,6 +23,7 @@ interface Loan {
     item_count: number;
     borrowed_at: string;
     due_at: string;
+    condition_out: string;
     status: Option;
 }
 
@@ -91,6 +92,12 @@ export default function LoanIndex({
             dataIndex: 'due_at',
             key: 'due_at',
             width: 140,
+        },
+        {
+            title: 'Kondisi Keluar',
+            dataIndex: 'condition_out',
+            key: 'condition_out',
+            width: 130,
         },
         {
             title: 'Status',

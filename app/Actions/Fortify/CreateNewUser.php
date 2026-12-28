@@ -14,7 +14,7 @@ use Laravel\Fortify\Contracts\CreatesNewUsers;
 class CreateNewUser implements CreatesNewUsers
 {
     /**
-     * Validate and create a newly registered student / mahasiswa account.
+     * Validate and create a newly registered mahasiswa account.
      *
      * @param  array<string, string>  $input
      */

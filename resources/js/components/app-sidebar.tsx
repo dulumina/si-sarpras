@@ -325,7 +325,7 @@ export function AppSidebar({
                     icon: <GraduationCap size={16} />,
                     label: (
                         <Link href={studentIndex().url} prefetch>
-                            Siswa & Mahasiswa
+                            Mahasiswa
                         </Link>
                     ),
                 },

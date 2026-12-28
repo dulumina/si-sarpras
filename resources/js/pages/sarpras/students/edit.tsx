@@ -40,15 +40,15 @@ export default function StudentEdit({ student }: Props) {
         <div className="mx-auto w-full max-w-5xl space-y-6">
             <Head title={`Edit ${student.name}`} />
             <PageHeader
-                eyebrow="Sarana Prasarana / Siswa & Mahasiswa"
+                eyebrow="Sarana Prasarana / Mahasiswa"
                 title="Edit Data"
-                description="Perbarui data siswa/mahasiswa."
+                description="Perbarui data mahasiswa."
             />
 
             <Form layout="vertical" onFinish={onFinish}>
-                <Panel title="Data siswa/mahasiswa">
+                <Panel title="Data mahasiswa">
                     <div className="grid gap-6 sm:grid-cols-2">
-                        <Form.Item label="NIS / Nomor Induk" required validateStatus={errors.student_number ? 'error' : ''} help={errors.student_number} className="!mb-0">
+                        <Form.Item label="NIM / Nomor Induk" required validateStatus={errors.student_number ? 'error' : ''} help={errors.student_number} className="!mb-0">
                             <Input value={data.student_number} onChange={(e) => setData('student_number', e.target.value)} size="large" />
                         </Form.Item>
                         <Form.Item label="Nama" required validateStatus={errors.name ? 'error' : ''} help={errors.name} className="!mb-0">
@@ -81,7 +81,7 @@ export default function StudentEdit({ student }: Props) {
 StudentEdit.layout = (page: Props) => ({
     breadcrumbs: [
         { title: 'Sarana Prasarana', href: '#' },
-        { title: 'Siswa & Mahasiswa', href: index().url },
+        { title: 'Mahasiswa', href: index().url },
         { title: page.student.name, href: '#' },
     ],
 });
