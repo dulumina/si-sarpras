@@ -15,7 +15,9 @@ use App\Notifications\Sarpras\LoanStepApproved;
 use App\Notifications\Sarpras\LoanSubmitted;
 use App\Services\MaintenanceService;
 use Database\Seeders\RoleAndPermissionSeeder;
+use Illuminate\Mail\MailManager;
 use Illuminate\Support\Facades\Notification;
+use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
 
 function notificationFlow(array $steps): ApprovalFlow
 {
@@ -268,6 +270,14 @@ test('a loan of a university unit asset notifies admin via database and email', 
         LoanSubmitted::class,
         fn (LoanSubmitted $notification) => $notification->via($admin) === ['database', 'mail'],
     );
+});
+
+test('smtp transport can be built with the configured mail port', function () {
+    expect(config('mail.mailers.smtp.port'))->toBeInt();
+
+    $transport = app(MailManager::class)->createSymfonyTransport(config('mail.mailers.smtp'));
+
+    expect($transport)->toBeInstanceOf(EsmtpTransport::class);
 });
 
 test('notification bell refreshes via partial auth reload', function () {
