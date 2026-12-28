@@ -60,6 +60,20 @@ test('loan can be submitted with multiple assets', function () {
     expect($loan->approval_steps)->toBe([['role' => 'admin', 'title' => 'Verifikasi Admin']]);
 });
 
+test('loan creation form shows the unit of each asset and unit filter options', function () {
+    $user = sarprasUser(['loan.view', 'loan.create']);
+    $unit = Unit::factory()->create(['name' => 'Lab. Kimia']);
+    Asset::factory()->create(['name' => 'Proyektor', 'unit_id' => $unit->id]);
+
+    $this->actingAs($user)->get(route('loans.create'))
+        ->assertOk()
+        ->assertInertia(fn ($assert) => $assert
+            ->component('sarpras/loans/create')
+            ->has('units', 1)
+            ->where('assets.0.unit_id', $unit->id)
+            ->where('assets.0.unit', 'Lab. Kimia'));
+});
+
 test('loan submission requires at least one item', function () {
     $user = sarprasUser(['loan.create']);
     loanFlow([['role' => 'admin', 'title' => 'Verifikasi Admin']]);

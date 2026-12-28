@@ -96,7 +96,7 @@ class RoleAndPermissionSeeder extends Seeder
         $staffRole = Role::firstOrCreate(['name' => 'pegawai']);
         $staffRole->givePermissionTo([
             'category.view', 'unit.view', 'asset.view', 'asset.create', 'asset.edit',
-            'loan.view', 'loan.create',
+            'loan.view', 'loan.create', 'loan.approve',
             'maintenance-report.view', 'maintenance-report.create', 'maintenance-report.cancel',
             'procurement.view', 'procurement.create', 'disposal.view',
         ]);

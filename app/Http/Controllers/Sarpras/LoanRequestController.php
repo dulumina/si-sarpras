@@ -11,6 +11,7 @@ use App\Models\ApprovalFlow;
 use App\Models\Asset;
 use App\Models\LoanApproval;
 use App\Models\LoanRequest;
+use App\Models\Unit;
 use App\Models\User;
 use App\Notifications\Sarpras\LoanApproved;
 use App\Notifications\Sarpras\LoanCancelled;
@@ -96,13 +97,17 @@ class LoanRequestController extends Controller
     {
         return Inertia::render('sarpras/loans/create', [
             'assets' => Asset::query()
+                ->with('unit:id,name')
                 ->where('status', AssetStatus::Aktif->value)
                 ->orderBy('name')
-                ->get(['id', 'inventory_code', 'name'])
+                ->get(['id', 'inventory_code', 'name', 'unit_id'])
                 ->map(fn (Asset $asset) => [
                     'value' => $asset->id,
                     'label' => $asset->inventory_code ? "{$asset->inventory_code} - {$asset->name}" : $asset->name,
+                    'unit_id' => $asset->unit_id,
+                    'unit' => $asset->unit?->name,
                 ]),
+            'units' => Unit::orderBy('name')->get(['id', 'name']),
         ]);
     }
 

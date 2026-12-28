@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Head, useForm } from '@inertiajs/react';
 import { App, Button, DatePicker, Form, Input, Select } from 'antd';
 import dayjs from 'dayjs';
@@ -8,25 +9,38 @@ import {
 import PageHeader from '@/components/page-header';
 import Panel from '@/components/panel';
 
-interface Option {
+interface AssetOption {
     value: number;
     label: string;
+    unit_id: number | null;
+    unit: string | null;
 }
 
 interface Props {
-    assets: Option[];
+    assets: AssetOption[];
+    units: { id: number; name: string }[];
 }
 
 const DATETIME_FORMAT = 'YYYY-MM-DD HH:mm';
 
-export default function LoanCreate({ assets }: Props) {
+export default function LoanCreate({ assets, units }: Props) {
     const { message } = App.useApp();
+    const [unitId, setUnitId] = useState<number | null>(null);
     const { data, setData, post, processing, errors } = useForm({
         purpose: '',
         borrowed_at: '',
         due_at: '',
         asset_ids: [] as number[],
     });
+
+    const assetOptions =
+        unitId === null
+            ? assets
+            : assets.filter(
+                  (asset) =>
+                      asset.unit_id === unitId ||
+                      data.asset_ids.includes(asset.value),
+              );
 
     const onFinish = () => {
         post(store().url, {
@@ -124,6 +138,21 @@ export default function LoanCreate({ assets }: Props) {
                     description="Pilih minimal satu aset. Jadwal yang bertabrakan akan ditolak."
                     className="mt-6"
                 >
+                    <Form.Item label="Unit (opsional)" className="!mb-0">
+                        <Select
+                            allowClear
+                            placeholder="Semua unit"
+                            className="w-full"
+                            value={unitId ?? undefined}
+                            onChange={(value) => setUnitId(value ?? null)}
+                            options={units.map((unit) => ({
+                                value: unit.id,
+                                label: unit.name,
+                            }))}
+                            showSearch
+                            optionFilterProp="label"
+                        />
+                    </Form.Item>
                     <Form.Item
                         label="Aset"
                         required
@@ -133,14 +162,38 @@ export default function LoanCreate({ assets }: Props) {
                     >
                         <Select
                             mode="multiple"
-                            placeholder="Cari dan pilih aset yang tersedia"
+                            placeholder="Cari nama barang atau unit"
                             showSearch
-                            optionFilterProp="label"
+                            filterOption={(input, option) => {
+                                const asset = option as unknown as AssetOption;
+                                const query = input.toLowerCase();
+
+                                return (
+                                    (asset.label ?? '')
+                                        .toLowerCase()
+                                        .includes(query) ||
+                                    (asset.unit ?? '')
+                                        .toLowerCase()
+                                        .includes(query)
+                                );
+                            }}
+                            optionRender={(option) => {
+                                const asset = option.data as AssetOption;
+
+                                return (
+                                    <div className="flex flex-col">
+                                        <span>{asset.label}</span>
+                                        <span className="text-xs opacity-60">
+                                            Unit: {asset.unit ?? 'Tanpa unit'}
+                                        </span>
+                                    </div>
+                                );
+                            }}
                             value={data.asset_ids}
                             onChange={(value) =>
                                 setData('asset_ids', value)
                             }
-                            options={assets}
+                            options={assetOptions}
                         />
                     </Form.Item>
                 </Panel>

@@ -14,6 +14,7 @@ use App\Notifications\Sarpras\LoanRejected;
 use App\Notifications\Sarpras\LoanStepApproved;
 use App\Notifications\Sarpras\LoanSubmitted;
 use App\Services\MaintenanceService;
+use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Support\Facades\Notification;
 
 function notificationFlow(array $steps): ApprovalFlow
@@ -206,4 +207,31 @@ test('kaprodi notifications are limited to the unit of the loaned assets', funct
 
     Notification::assertSentTo($ownKaprodi, LoanSubmitted::class);
     Notification::assertNotSentTo($otherKaprodi, LoanSubmitted::class);
+});
+
+test('regular loan flow notifies and can be approved by pegawai', function () {
+    Notification::fake();
+    $this->seed(RoleAndPermissionSeeder::class);
+
+    $steps = [['role' => 'pegawai', 'title' => 'Verifikasi Petugas Unit']];
+    notificationFlow($steps);
+    $pegawai = roleUser('pegawai');
+    $borrower = sarprasUser(['loan.create']);
+    $asset = Asset::factory()->create();
+
+    $this->actingAs($borrower)->post(route('loans.store'), [
+        'purpose' => 'Peminjaman unit biasa',
+        'borrowed_at' => '2026-12-01 08:00',
+        'due_at' => '2026-12-03 08:00',
+        'asset_ids' => [$asset->id],
+    ])->assertRedirect();
+
+    Notification::assertSentTo($pegawai, LoanSubmitted::class);
+
+    $loan = LoanRequest::latest('id')->firstOrFail();
+
+    $this->actingAs($pegawai)->post(route('loans.approve', $loan))
+        ->assertRedirect(route('loans.show', $loan));
+
+    expect($loan->fresh()->status)->toBe(LoanStatus::Approved);
 });
