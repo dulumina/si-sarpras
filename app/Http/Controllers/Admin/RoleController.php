@@ -12,9 +12,6 @@ use Spatie\Permission\Models\Role;
 
 class RoleController extends Controller
 {
-    /** @var list<string> */
-    private const HIDDEN_ROLES = ['auditor'];
-
     private function ensureSuperAdmin(Request $request): void
     {
         abort_unless($request->user()->hasRole('super-admin'), 403);
@@ -32,7 +29,6 @@ class RoleController extends Controller
 
         $roles = Role::with('permissions')
             ->when(! $request->user()->hasRole('super-admin'), fn ($q) => $q->where('name', '!=', 'super-admin'))
-            ->whereNotIn('name', self::HIDDEN_ROLES)
             ->when($search, fn ($q) => $q->where('name', 'like', "%{$search}%"))
             ->paginate($perPage)
             ->through(fn ($role) => [

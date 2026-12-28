@@ -13,9 +13,6 @@ use Spatie\Permission\Models\Role;
 
 class UserController extends Controller
 {
-    /** @var list<string> */
-    private const HIDDEN_ROLES = ['auditor'];
-
     /**
      * @return list<string>
      */
@@ -23,7 +20,6 @@ class UserController extends Controller
     {
         return Role::query()
             ->when(! $request->user()->hasRole('super-admin'), fn ($q) => $q->where('name', '!=', 'super-admin'))
-            ->whereNotIn('name', self::HIDDEN_ROLES)
             ->orderBy('name')
             ->pluck('name')
             ->all();

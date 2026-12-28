@@ -485,7 +485,7 @@ export default function AssetIndex({
                             label: c.name,
                         }))}
                     />
-                    {permissions.includes('unit.view') && <Select
+                    <Select
                         placeholder="Unit"
                         allowClear
                         className="w-full"
@@ -505,7 +505,7 @@ export default function AssetIndex({
                             value: l.id,
                             label: l.name,
                         }))}
-                    />}
+                    />
                     <Select
                         placeholder="Kondisi"
                         allowClear

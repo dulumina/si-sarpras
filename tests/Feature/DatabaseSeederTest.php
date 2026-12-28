@@ -28,6 +28,15 @@ test('database seeder populates master data and role users idempotently', functi
         ->and(Asset::where('inventory_code', 'INV-00001')->firstOrFail()->unit->name)->toBe('RG PRODI S1');
 });
 
+test('seeding keeps existing auditor accounts', function () {
+    $this->seed(DatabaseSeeder::class);
+    $auditorId = User::where('email', 'auditor@localhost')->firstOrFail()->id;
+
+    $this->seed(DatabaseSeeder::class);
+
+    expect(User::find($auditorId))->not->toBeNull();
+});
+
 test('seeded superadmin can log in and reach the admin area', function () {
     $this->seed(DatabaseSeeder::class);
 

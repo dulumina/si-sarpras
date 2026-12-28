@@ -12,8 +12,6 @@
     auditor: 'Auditor',
 };
 
-export const HIDDEN_ROLE_NAMES = ['auditor'];
-
 export function roleLabel(name: string): string {
     return ROLE_LABELS[name] ?? name.replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 }
@@ -23,8 +21,6 @@ export function visibleRoles(
     canSeeSuperAdmin: boolean,
 ): string[] {
     return roles.filter(
-        (role) =>
-            !HIDDEN_ROLE_NAMES.includes(role) &&
-            (canSeeSuperAdmin || role !== 'super-admin'),
+        (role) => canSeeSuperAdmin || role !== 'super-admin',
     );
 }

@@ -178,9 +178,6 @@ class RoleAndPermissionSeeder extends Seeder
             );
         }
 
-        // Hapus akun auditor (role disembunyikan; audit log tetap aman).
-        User::role('auditor')->get()->each->delete();
-
         // Assign super-admin to the admin user
         $user = User::where('email', 'superadmin@localhost')->first();
         if ($user) {

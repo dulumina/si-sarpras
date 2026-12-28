@@ -46,3 +46,27 @@ test('pegawai requires a unit when creating and updating a user', function () {
 
     expect(User::where('email', 'teknis@example.com')->firstOrFail()->unit_id)->toBeNull();
 });
+
+test('auditor role is visible and assignable without a unit', function () {
+    $admin = User::factory()->create();
+    $admin->assignRole(Role::firstOrCreate(['name' => 'super-admin']));
+    Role::firstOrCreate(['name' => 'auditor']);
+
+    $this->actingAs($admin)->get(route('admin.roles.index'))
+        ->assertOk()
+        ->assertInertia(fn ($assert) => $assert->has('roles', 2));
+
+    $this->actingAs($admin)->get(route('admin.users.create'))
+        ->assertOk()
+        ->assertInertia(fn ($assert) => $assert->has('availableRoles', 2));
+
+    $this->actingAs($admin)->post(route('admin.users.store'), [
+        'name' => 'Auditor Baru',
+        'email' => 'auditor-baru@example.com',
+        'password' => 'password123',
+        'password_confirmation' => 'password123',
+        'roles' => ['auditor'],
+    ])->assertRedirect(route('admin.users.index'));
+
+    expect(User::where('email', 'auditor-baru@example.com')->firstOrFail()->hasRole('auditor'))->toBeTrue();
+});
