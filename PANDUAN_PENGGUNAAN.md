@@ -65,7 +65,7 @@ Catatan penting:
 
 - Menu sidebar hanya menampilkan modul yang permission *.view*-nya dimiliki pengguna. Grup yang tidak punya satu pun menu akan hilang.
 - Menu **Platform** hanya tampil untuk superadmin@localhost.
-- auditor hanya memiliki permission *.view*, cocok untuk membaca data dan laporan tanpa mengubah apa pun.
+- **Auditor** memiliki hak akses yang sama dengan **Mahasiswa**; tidak bisa membuka Audit Log maupun menu Laporan.
 - **Mahasiswa/siswa** hanya dapat melihat aset dan mengajukan/melihat peminjaman; tidak melihat Unit, User/Role/Permission, atau menu admin.
 - **Pegawai** yang punya unit_id hanya mengelola aset unitnya sendiri.
 - **Kaprodi** (bila dipakai di alur persetujuan) bertindak sesuai unitnya; super-admin/admin tetap akses semua.
@@ -99,7 +99,7 @@ Langkah penting:
 - Pemeriksa yang cocok dengan role langkah aktif dapat **Setujui** atau **Tolak**.
 - Jika disetujui dan masih ada langkah berikutnya, status tetap `pending` tetapi maju ke langkah berikutnya.
 - Jika langkah terakhir disetujui, status menjadi `approved`. Jika ditolak, status menjadi `rejected`.
-- Super Admin dapat mengubah urutan/role/judul langkah per kombinasi modul × jenis unit di menu **Alur Persetujuan**.
+- Super Admin dapat mengubah urutan/role/judul langkah per kombinasi modul ï¿½ jenis unit di menu **Alur Persetujuan**.
 
 **Diagram alur (contoh: Peminjaman, Unit Biasa)**
 
@@ -151,14 +151,14 @@ Bab ini menjelaskan akses tiap peran dalam bahasa sehari-hari, lalu memberi cont
 
 **Contoh skenario**
 
-1. Login sebagai `auditor@localhost`, buka **Data Aset**, lalu cek proyektor mana yang masih tersedia beserta kondisinya.
-2. Ruang rapat membutuhkan proyektor tambahan. Karena auditor tidak bisa mengajukan sendiri, auditor meminta pegawai membuat pengajuan.
+1. Login sebagai `mahasiswa@localhost`, buka **Data Aset**, lalu cek proyektor mana yang masih tersedia beserta kondisinya.
+2. Ruang rapat membutuhkan proyektor tambahan. Karena mahasiswa tidak bisa mengajukan pengadaan sendiri, mahasiswa meminta pegawai membuat pengajuan.
 3. **Pegawai** membuka **Pengadaan â†’ Ajukan Pengadaan**, mengisi nama usulan, alasan, dan barang, lalu klik **Kirim Usulan**.
 4. **Admin** membuka detail dan klik **Setujui** (langkah 1).
 5. **Pimpinan** membuka detail yang sama dan klik **Setujui** (langkah 2).
 6. **Admin** klik **Terima Barang**, sehingga aset baru muncul di **Data Aset**.
-7. Jika proyektor akan dipakai, **pegawai/admin** yang membuat **Ajukan Peminjaman**. Auditor memantau statusnya di menu **Peminjaman**.
-8. Di akhir periode, auditor membuka **Audit Log** dan **Laporan** untuk memastikan setiap pengadaan dan peminjaman tercatat serta disetujui berjenjang.
+7. Jika proyektor akan dipakai, **pegawai/admin** yang membuat **Ajukan Peminjaman**. Mahasiswa memantau statusnya di menu **Peminjaman**.
+8. Di akhir periode, **admin/pimpinan** membuka **Audit Log** dan **Laporan** untuk memastikan setiap pengadaan dan peminjaman tercatat serta disetujui berjenjang.
 
 ### 4.2 Admin IT - pengelola operasional
 
@@ -275,15 +275,15 @@ Bab ini menjelaskan akses tiap peran dalam bahasa sehari-hari, lalu memberi cont
 
 ### 4.7 Rantai lengkap dalam satu cerita
 
-Contoh "auditor membutuhkan barang" dari awal sampai akhir:
+Contoh "mahasiswa membutuhkan barang" dari awal sampai akhir:
 
-1. **Auditor** mengecek stok di **Data Aset**.
-2. **Auditor** meminta **pegawai** mengajukan **Pengadaan**.
+1. **Mahasiswa** mengecek stok di **Data Aset**.
+2. **Mahasiswa** meminta **pegawai** mengajukan **Pengadaan**.
 3. **Admin** menyetujui, **pimpinan** menyetujui, lalu **admin** klik **Terima Barang**.
 4. Aset baru tersedia. **Pegawai** mengajukan **Peminjaman** atas aset tersebut.
 5. **Admin** menyetujui, **pimpinan** menyetujui, lalu **admin** melakukan **Serah Terima**.
 6. Setelah dipakai, **admin** mencatat **Kembalikan**.
-7. **Auditor** memeriksa **Audit Log** dan **Laporan** sebagai bukti.
+7. **Admin/pimpinan** memeriksa **Audit Log** dan **Laporan** sebagai bukti.
 
 Setiap perpindahan status memiliki aktor berbeda. Tombol hanya muncul jika status dan permission cocok; tombol yang tidak terlihat berarti belum giliran atau bukan hak pengguna tersebut.
 
@@ -607,7 +607,7 @@ Bagian ini merangkum perbaikan yang baru diterapkan. Gambar *before* bisa diisi 
 |---|---|
 | ![Before gating aksi](public/images/panduan/revisi/before-gating-aksi.svg) | ![After gating aksi](public/images/panduan/revisi/after-gating-aksi.png) |
 
-### 7.2 Alur persetujuan 6 kombinasi (modul × jenis unit)
+### 7.2 Alur persetujuan 6 kombinasi (modul ï¿½ jenis unit)
 - Super Admin dapat mengatur alur per modul dan jenis unit (Unit Biasa / Unit Universitas).
 - Unit punya flag **Unit Universitas** (beda alur saja, akses data tetap sama).
 

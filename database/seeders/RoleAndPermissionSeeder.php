@@ -62,11 +62,6 @@ class RoleAndPermissionSeeder extends Seeder
                 ->all(),
         );
 
-        $auditorRole = Role::firstOrCreate(['name' => 'auditor']);
-        $auditorRole->givePermissionTo(
-            collect($permissions)->filter(fn (string $name) => str_ends_with($name, '.view'))->all(),
-        );
-
         $approverRole = Role::firstOrCreate(['name' => 'pimpinan']);
         $approverRole->givePermissionTo([
             'category.view', 'unit.view', 'asset.view',
@@ -125,11 +120,12 @@ class RoleAndPermissionSeeder extends Seeder
         ]);
 
         // Mahasiswa/i: lihat aset, ajukan peminjaman/pengembalian sarpras.
+        $mahasiswaPermissions = ['asset.view', 'loan.view', 'loan.create'];
         $mahasiswaRole = Role::firstOrCreate(['name' => 'mahasiswa']);
-        $mahasiswaRole->syncPermissions([
-            'asset.view',
-            'loan.view', 'loan.create',
-        ]);
+        $mahasiswaRole->syncPermissions($mahasiswaPermissions);
+
+        // Auditor mengikuti hak akses mahasiswa.
+        Role::firstOrCreate(['name' => 'auditor'])->syncPermissions($mahasiswaPermissions);
 
         $technicianRole = Role::firstOrCreate(['name' => 'petugas-teknis']);
         $technicianRole->givePermissionTo([

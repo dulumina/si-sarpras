@@ -15,12 +15,16 @@ test('users without permission cannot view the audit log', function () {
     $this->get(route('audit-logs.index'))->assertForbidden();
 });
 
-test('the auditor role can read the audit log', function () {
+test('the auditor role has the same permissions as mahasiswa and cannot read the audit log', function () {
     $this->seed(RoleAndPermissionSeeder::class);
 
     $auditor = roleUser('auditor');
+    $mahasiswa = roleUser('mahasiswa');
 
-    $this->actingAs($auditor)->get(route('audit-logs.index'))->assertOk();
+    expect($auditor->getAllPermissions()->pluck('name')->sort()->values()->all())
+        ->toBe($mahasiswa->getAllPermissions()->pluck('name')->sort()->values()->all());
+
+    $this->actingAs($auditor)->get(route('audit-logs.index'))->assertForbidden();
 });
 
 test('a successful write is recorded with its actor and subject', function () {
