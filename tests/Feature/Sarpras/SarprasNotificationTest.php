@@ -235,3 +235,53 @@ test('regular loan flow notifies and can be approved by pegawai', function () {
 
     expect($loan->fresh()->status)->toBe(LoanStatus::Approved);
 });
+
+test('a loan of a university unit asset notifies admin via database and email', function () {
+    Notification::fake();
+    config(['sarpras.notify_email' => true]);
+    $this->seed(RoleAndPermissionSeeder::class);
+
+    ApprovalFlow::updateOrCreate(
+        ['module' => 'loan', 'unit_scope' => 'university'],
+        [
+            'name' => 'Alur Persetujuan Peminjaman - Unit Universitas',
+            'steps' => [['role' => 'admin', 'title' => 'Verifikasi Admin IT']],
+            'is_active' => true,
+        ],
+    );
+
+    $admin = roleUser('admin', ['loan.approve']);
+    $borrower = sarprasUser(['loan.create']);
+    $asset = Asset::factory()->create([
+        'unit_id' => Unit::factory()->create(['is_university_unit' => true])->id,
+    ]);
+
+    $this->actingAs($borrower)->post(route('loans.store'), [
+        'purpose' => 'Peminjaman aset unit universitas',
+        'borrowed_at' => '2026-12-01 08:00',
+        'due_at' => '2026-12-03 08:00',
+        'asset_ids' => [$asset->id],
+    ])->assertRedirect();
+
+    Notification::assertSentTo(
+        $admin,
+        LoanSubmitted::class,
+        fn (LoanSubmitted $notification) => $notification->via($admin) === ['database', 'mail'],
+    );
+});
+
+test('notification bell refreshes via partial auth reload', function () {
+    $user = sarprasUser(['loan.view', 'loan.create']);
+    $loan = LoanRequest::factory()->create(['user_id' => $user->id]);
+    $user->notify(new LoanSubmitted($loan));
+
+    $this->actingAs($user)
+        ->get(route('dashboard'), [
+            'X-Inertia' => 'true',
+            'X-Inertia-Version' => hash_file('xxh128', public_path('build/manifest.json')),
+            'X-Inertia-Partial-Component' => 'dashboard',
+            'X-Inertia-Partial-Data' => 'auth',
+        ])
+        ->assertOk()
+        ->assertJsonPath('props.auth.user.unread_notifications_count', 1);
+});

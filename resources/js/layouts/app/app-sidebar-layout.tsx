@@ -1,3 +1,4 @@
+import { usePoll } from '@inertiajs/react';
 import { Layout, Drawer } from 'antd';
 import { useState } from 'react';
 import { AppSidebar } from '@/components/app-sidebar';
@@ -14,6 +15,8 @@ export default function AppSidebarLayout({ children, breadcrumbs = [] }: AppLayo
     const { resolvedAppearance } = useAppearance();
     const isMobile = useIsMobile();
     const isDark = resolvedAppearance === 'dark';
+
+    usePoll(15000, { only: ['auth'] });
 
     // Close mobile drawer when window resizes to desktop
     if (!isMobile && mobileOpen) {
