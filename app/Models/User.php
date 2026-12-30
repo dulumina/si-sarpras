@@ -14,7 +14,7 @@ use Illuminate\Notifications\Notifiable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'email', 'password', 'unit_id', 'student_id', 'is_active', 'must_change_password'])]
+#[Fillable(['name', 'email', 'password', 'unit_id', 'unit_ids', 'student_id', 'is_active', 'must_change_password'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -34,6 +34,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'is_active' => 'boolean',
             'must_change_password' => 'boolean',
+            'unit_ids' => 'array',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
         ];
@@ -87,6 +88,18 @@ class User extends Authenticatable
     public function unit(): BelongsTo
     {
         return $this->belongsTo(Unit::class);
+    }
+
+    /**
+     * All unit IDs this user is assigned to, falling back to the legacy single unit_id.
+     *
+     * @return list<int>
+     */
+    public function unitIds(): array
+    {
+        $ids = filled($this->unit_ids) ? (array) $this->unit_ids : array_filter([$this->unit_id]);
+
+        return array_values(array_unique(array_map('intval', $ids)));
     }
 
     /**

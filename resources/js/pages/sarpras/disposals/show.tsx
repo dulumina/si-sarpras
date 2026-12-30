@@ -57,9 +57,11 @@ interface Props {
         created_at: string;
         status: Option;
         evidence_url: string | null;
+        evidence_mime: string | null;
         method: string | null;
         realized_at: string | null;
         document_url: string | null;
+        document_mime: string | null;
         steps: Step[];
     };
     methods: Option[];
@@ -242,14 +244,23 @@ export default function DisposalShow({
                     </Descriptions.Item>
                     <Descriptions.Item label="Bukti Pendukung" span={3}>
                         {disposal.evidence_url ? (
-                            <a
-                                href={disposal.evidence_url}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="text-primary"
-                            >
-                                Lihat berkas
-                            </a>
+                            <div className="space-y-2">
+                                {disposal.evidence_mime?.startsWith('image/') && (
+                                    <img
+                                        src={disposal.evidence_url}
+                                        alt="Bukti pendukung penghapusan"
+                                        className="max-h-64 max-w-full rounded-lg border"
+                                    />
+                                )}
+                                <a
+                                    href={disposal.evidence_url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="text-primary block"
+                                >
+                                    Lihat berkas
+                                </a>
+                            </div>
                         ) : (
                             '-'
                         )}
@@ -262,14 +273,23 @@ export default function DisposalShow({
                     </Descriptions.Item>
                     <Descriptions.Item label="Dokumen">
                         {disposal.document_url ? (
-                            <a
-                                href={disposal.document_url}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="text-primary"
-                            >
-                                Lihat dokumen
-                            </a>
+                            <div className="space-y-2">
+                                {disposal.document_mime?.startsWith('image/') && (
+                                    <img
+                                        src={disposal.document_url}
+                                        alt="Dokumen realisasi penghapusan"
+                                        className="max-h-64 max-w-full rounded-lg border"
+                                    />
+                                )}
+                                <a
+                                    href={disposal.document_url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="text-primary block"
+                                >
+                                    Lihat dokumen
+                                </a>
+                            </div>
                         ) : (
                             '-'
                         )}

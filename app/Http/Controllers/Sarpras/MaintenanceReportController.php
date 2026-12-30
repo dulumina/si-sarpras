@@ -36,7 +36,7 @@ class MaintenanceReportController extends Controller
 
         $reports = MaintenanceReport::query()
             ->with(['asset:id,inventory_code,name,unit_id', 'reporter:id,name', 'assignee:id,name'])
-            ->when($request->user()->isUnitScoped(), fn ($query) => $query->whereHas('asset', fn ($asset) => $asset->where('unit_id', $request->user()->unit_id)))
+            ->when($request->user()->isUnitScoped(), fn ($query) => $query->whereHas('asset', fn ($asset) => $asset->whereIn('unit_id', $request->user()->unitIds())))
             ->when($search, function ($query, $search) {
                 $query->where(function ($query) use ($search) {
                     $query->where('description', 'like', "%{$search}%")
@@ -84,7 +84,7 @@ class MaintenanceReportController extends Controller
         return Inertia::render('sarpras/maintenance-reports/create', [
             'assets' => Asset::query()
                 ->where('status', '!=', AssetStatus::Dihapus->value)
-                ->when(request()->user()->isUnitScoped(), fn ($query) => $query->where('unit_id', request()->user()->unit_id))
+                ->when(request()->user()->isUnitScoped(), fn ($query) => $query->whereIn('unit_id', request()->user()->unitIds()))
                 ->orderBy('name')
                 ->get(['id', 'inventory_code', 'name', 'status'])
                 ->map(fn (Asset $asset) => [
@@ -106,7 +106,7 @@ class MaintenanceReportController extends Controller
                 'integer',
                 Rule::exists('assets', 'id')
                     ->whereNot('status', AssetStatus::Dihapus->value)
-                    ->when($request->user()->isUnitScoped(), fn ($query) => $query->where('unit_id', $request->user()->unit_id)),
+                    ->when($request->user()->isUnitScoped(), fn ($query) => $query->whereIn('unit_id', $request->user()->unitIds())),
             ],
             'urgency' => ['required', Rule::enum(MaintenanceUrgency::class)],
             'description' => ['required', 'string', 'max:5000'],
@@ -295,6 +295,6 @@ class MaintenanceReportController extends Controller
 
         $maintenanceReport->loadMissing('asset:id,unit_id');
 
-        return (int) $maintenanceReport->asset?->unit_id === (int) $user->unit_id;
+        return in_array((int) $maintenanceReport->asset?->unit_id, $user->unitIds(), true);
     }
 }

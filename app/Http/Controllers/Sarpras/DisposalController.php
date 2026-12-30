@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class DisposalController extends Controller
 {
@@ -42,7 +43,7 @@ class DisposalController extends Controller
 
         $disposals = Disposal::query()
             ->with(['user:id,name', 'asset:id,inventory_code,name,unit_id'])
-            ->when($user->isUnitScoped(), fn ($query) => $query->whereHas('asset', fn ($asset) => $asset->where('unit_id', $user->unit_id)))
+            ->when($user->isUnitScoped(), fn ($query) => $query->whereHas('asset', fn ($asset) => $asset->whereIn('unit_id', $user->unitIds())))
             ->when($search, function ($query, $search) {
                 $query->where('reason', 'like', "%{$search}%");
             })
@@ -192,19 +193,42 @@ class DisposalController extends Controller
                 'reason' => $disposal->reason,
                 'created_at' => $disposal->created_at->format('d/m/Y H:i'),
                 'status' => ['value' => $disposal->status->value, 'label' => $disposal->status->label()],
-                'evidence_url' => $disposal->evidence_path
-                    ? Storage::disk('public')->url($disposal->evidence_path)
+                'evidence_url' => filled($disposal->evidence_path)
+                    ? route('disposals.attachment', [$disposal, 'type' => 'evidence'])
+                    : null,
+                'evidence_mime' => filled($disposal->evidence_path)
+                    ? Storage::disk('public')->mimeType($disposal->evidence_path)
                     : null,
                 'method' => $disposal->method?->label(),
                 'realized_at' => $disposal->realized_at?->format('d/m/Y'),
-                'document_url' => $disposal->document_path
-                    ? Storage::disk('public')->url($disposal->document_path)
+                'document_url' => filled($disposal->document_path)
+                    ? route('disposals.attachment', [$disposal, 'type' => 'document'])
+                    : null,
+                'document_mime' => filled($disposal->document_path)
+                    ? Storage::disk('public')->mimeType($disposal->document_path)
                     : null,
                 'steps' => $steps,
             ],
             'methods' => DisposalMethod::options(),
             'can_approve' => $canApprove,
             'can_complete' => $disposal->status === DisposalStatus::Approved && $user->can('disposal.complete'),
+        ]);
+    }
+
+    /**
+     * Serve an evidence or realisation attachment without relying on the public/storage symlink.
+     */
+    public function attachment(Request $request, Disposal $disposal, string $type): SymfonyResponse
+    {
+        $this->authorizeDisposalUnit($request, $disposal);
+        abort_unless(in_array($type, ['evidence', 'document'], true), 404);
+
+        $path = $disposal->{$type.'_path'};
+        $disk = Storage::disk('public');
+        abort_unless(filled($path) && $disk->exists($path), 404);
+
+        return response()->file($disk->path($path), [
+            'Content-Type' => $disk->mimeType($path) ?: 'application/octet-stream',
         ]);
     }
 
@@ -347,7 +371,7 @@ class DisposalController extends Controller
             return;
         }
         $disposal->loadMissing('asset:id,unit_id');
-        abort_unless((int) $disposal->asset?->unit_id === (int) $user->unit_id, 404);
+        abort_unless(in_array((int) $disposal->asset?->unit_id, $user->unitIds(), true), 404);
     }
 
     private function notify(?User $recipient, Notification $notification, ?User $actor = null): void

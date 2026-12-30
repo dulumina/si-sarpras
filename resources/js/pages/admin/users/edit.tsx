@@ -14,7 +14,7 @@ interface Props {
         name: string;
         email: string;
         roles: string[];
-        unit_id: number | null;
+        unit_ids: number[];
     };
     availableRoles: string[];
     units: { id: number; name: string }[];
@@ -26,7 +26,7 @@ export default function UserEdit({ user, availableRoles, units }: Props) {
     const { message } = App.useApp();
     const { data, setData, put, processing, errors } = useForm({
         roles: user.roles,
-        unit_id: user.unit_id as number | null,
+        unit_ids: user.unit_ids,
     });
 
     const unitRequired = data.roles.some((role) => UNIT_REQUIRED_ROLES.includes(role));
@@ -79,17 +79,18 @@ export default function UserEdit({ user, availableRoles, units }: Props) {
                     </Form.Item>
                     <Form.Item
                         label="Unit"
-                        validateStatus={errors.unit_id ? 'error' : ''}
-                        help={errors.unit_id ?? (unitRequired
-                            ? 'Wajib dipilih untuk role Pimpinan Unit / Petugas Unit.'
+                        validateStatus={errors.unit_ids ? 'error' : ''}
+                        help={errors.unit_ids ?? (unitRequired
+                            ? 'Pilih satu atau beberapa unit; wajib untuk role Pimpinan Unit / Petugas Unit.'
                             : 'Opsional; wajib untuk role Pimpinan Unit / Petugas Unit.')}
                         required={unitRequired}
                     >
                         <Select
+                            mode="multiple"
                             allowClear
-                            placeholder="Pilih unit"
-                            value={data.unit_id ?? undefined}
-                            onChange={(value) => setData('unit_id', value ?? null)}
+                            placeholder="Pilih satu atau beberapa unit"
+                            value={data.unit_ids}
+                            onChange={(value) => setData('unit_ids', value)}
                             options={units.map((unit) => ({
                                 label: unit.name,
                                 value: unit.id,

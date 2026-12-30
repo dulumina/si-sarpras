@@ -44,7 +44,7 @@ class ProcurementController extends Controller
 
         $procurements = Procurement::query()
             ->with(['user:id,name', 'items:id,procurement_id,quantity,unit_price'])
-            ->when($user->isUnitScoped(), fn ($query) => $query->whereHas('items', fn ($item) => $item->where('unit_id', $user->unit_id)))
+            ->when($user->isUnitScoped(), fn ($query) => $query->whereHas('items', fn ($item) => $item->whereIn('unit_id', $user->unitIds())))
             ->when($search, function ($query, $search) {
                 $query->where('title', 'like', "%{$search}%");
             })

@@ -48,7 +48,7 @@ abstract class SarprasNotification extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject('SI-Sarpras: '.Str::limit($this->message, 70))
+            ->subject(config('app.name').': '.Str::limit($this->message, 70))
             ->line($this->message)
             ->action('Lihat detail', url($this->url));
     }

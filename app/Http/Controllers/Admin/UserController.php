@@ -65,16 +65,19 @@ class UserController extends Controller
             'email' => 'required|string|email|max:255|unique:users',
             'password' => 'required|string|min:8|confirmed',
             'roles' => 'array',
-            'unit_id' => [$unitRequired ? 'required' : 'nullable', 'integer', 'exists:units,id'],
+            'unit_ids' => [$unitRequired ? 'required' : 'nullable', 'array', 'min:1'],
+            'unit_ids.*' => ['integer', 'exists:units,id'],
         ]);
 
         $this->assertRolesAssignable($request, $roles);
+        $unitIds = collect($request->input('unit_ids', []))->map('intval')->values()->all();
 
         $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
             'password' => bcrypt($request->password),
-            'unit_id' => $request->unit_id,
+            'unit_id' => $unitIds[0] ?? null,
+            'unit_ids' => $unitIds ?: null,
         ]);
 
         if ($request->has('roles')) {
@@ -92,6 +95,7 @@ class UserController extends Controller
         $search = $request->get('search', '');
         $perPage = (int) $request->get('perPage', 10);
 
+        $unitNames = Unit::pluck('name', 'id');
         $users = User::with(['roles', 'unit:id,name'])
             ->when(! $request->user()->hasRole('super-admin'), fn ($q) => $q->whereDoesntHave('roles', fn ($r) => $r->where('name', 'super-admin')))
             ->when($search, fn ($q) => $q->where(fn ($q) => $q->where('name', 'like', "%{$search}%")
@@ -102,7 +106,7 @@ class UserController extends Controller
                 'name' => $user->name,
                 'email' => $user->email,
                 'roles' => $user->roles->pluck('name'),
-                'unit' => $user->unit?->name,
+                'units' => collect($user->unitIds())->map(fn ($id) => $unitNames[$id] ?? null)->filter()->values()->all(),
                 'is_active' => $user->is_active,
                 'created_at' => $user->created_at->format('Y-m-d H:i:s'),
             ]);
@@ -129,7 +133,7 @@ class UserController extends Controller
                 'name' => $user->name,
                 'email' => $user->email,
                 'roles' => $user->roles->pluck('name'),
-                'unit_id' => $user->unit_id,
+                'unit_ids' => $user->unitIds(),
             ],
             'availableRoles' => $this->assignableRoles($request),
             'units' => Unit::orderBy('name')->get(['id', 'name']),
@@ -148,13 +152,18 @@ class UserController extends Controller
 
         $request->validate([
             'roles' => 'array',
-            'unit_id' => [$unitRequired ? 'required' : 'nullable', 'integer', 'exists:units,id'],
+            'unit_ids' => [$unitRequired ? 'required' : 'nullable', 'array', 'min:1'],
+            'unit_ids.*' => ['integer', 'exists:units,id'],
         ]);
 
         $this->assertRolesAssignable($request, $roles);
+        $unitIds = collect($request->input('unit_ids', []))->map('intval')->values()->all();
 
-        $user->update(['unit_id' => $request->unit_id]);
-        $user->syncRoles($request->roles);
+        $user->update([
+            'unit_id' => $unitIds[0] ?? null,
+            'unit_ids' => $unitIds ?: null,
+        ]);
+        $user->syncRoles($request->roles ?? []);
 
         return redirect()->route('admin.users.index')->with('success', 'User berhasil diperbarui.');
     }

@@ -24,7 +24,7 @@ interface User {
     name: string;
     email: string;
     roles: string[];
-    unit: string | null;
+    units: string[];
     is_active: boolean;
     created_at: string;
 }
@@ -78,9 +78,9 @@ export default function UserIndex({
         },
         {
             title: 'Unit',
-            dataIndex: 'unit',
-            key: 'unit',
-            render: (unit: string | null) => unit ?? '-',
+            dataIndex: 'units',
+            key: 'units',
+            render: (units: string[]) => units.length ? units.join(', ') : '-',
         },
         {
             title: 'Status',

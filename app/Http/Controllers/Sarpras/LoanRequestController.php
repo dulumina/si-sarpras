@@ -59,7 +59,7 @@ class LoanRequestController extends Controller
             ->when($user->isUnitScoped() && $user->can('loan.approve'), function ($query) use ($user) {
                 $query->where(function ($query) use ($user) {
                     $query->where('user_id', $user->id)
-                        ->orWhereHas('items.asset', fn ($q) => $q->where('unit_id', $user->unit_id));
+                        ->orWhereHas('items.asset', fn ($q) => $q->whereIn('unit_id', $user->unitIds()));
                 });
             })
             ->when(! $user->can('loan.approve'), function ($query) use ($user) {
@@ -474,9 +474,9 @@ class LoanRequestController extends Controller
 
         $approvers = User::query()
             ->whereHas('roles', fn ($query) => $query->where('name', $role))
-            ->when($role === 'kaprodi', fn ($query) => $query->whereIn('unit_id', $unitIds))
             ->get()
-            ->filter(fn (User $user) => $user->can('loan.approve'))
+            ->filter(fn (User $user) => $user->can('loan.approve')
+                && ($role !== 'kaprodi' || array_intersect($user->unitIds(), $unitIds) !== []))
             ->reject(fn (User $user) => $actor?->is($user));
 
         if ($approvers->isNotEmpty()) {
@@ -491,7 +491,7 @@ class LoanRequestController extends Controller
         }
 
         return $loanRequest->items()
-            ->whereHas('asset', fn ($query) => $query->where('unit_id', $user->unit_id))
+            ->whereHas('asset', fn ($query) => $query->whereIn('unit_id', $user->unitIds()))
             ->exists();
     }
 

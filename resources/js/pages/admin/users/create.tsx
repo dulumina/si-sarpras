@@ -23,7 +23,7 @@ export default function UserCreate({ availableRoles, units }: Props) {
         password: '',
         password_confirmation: '',
         roles: [] as string[],
-        unit_id: null as number | null,
+        unit_ids: [] as number[],
     });
 
     const unitRequired = data.roles.some((role) => UNIT_REQUIRED_ROLES.includes(role));
@@ -130,17 +130,18 @@ export default function UserCreate({ availableRoles, units }: Props) {
                     </Form.Item>
                     <Form.Item
                         label="Unit"
-                        validateStatus={errors.unit_id ? 'error' : ''}
-                        help={errors.unit_id ?? (unitRequired
-                            ? 'Wajib dipilih untuk role Pimpinan Unit / Petugas Unit.'
+                        validateStatus={errors.unit_ids ? 'error' : ''}
+                        help={errors.unit_ids ?? (unitRequired
+                            ? 'Pilih satu atau beberapa unit; wajib untuk role Pimpinan Unit / Petugas Unit.'
                             : 'Opsional; wajib untuk role Pimpinan Unit / Petugas Unit.')}
                         required={unitRequired}
                     >
                         <Select
+                            mode="multiple"
                             allowClear
-                            placeholder="Pilih unit"
-                            value={data.unit_id ?? undefined}
-                            onChange={(value) => setData('unit_id', value ?? null)}
+                            placeholder="Pilih satu atau beberapa unit"
+                            value={data.unit_ids}
+                            onChange={(value) => setData('unit_ids', value)}
                             options={units.map((unit) => ({
                                 label: unit.name,
                                 value: unit.id,

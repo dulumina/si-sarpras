@@ -113,6 +113,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('disposals/create', 'create')->name('disposals.create')->middleware('can:disposal.create');
         Route::post('disposals', 'store')->name('disposals.store')->middleware('can:disposal.create');
         Route::get('disposals/{disposal}', 'show')->name('disposals.show')->middleware('can:disposal.view');
+        Route::get('disposals/{disposal}/attachment/{type}', 'attachment')->name('disposals.attachment')->middleware('can:disposal.view');
         Route::post('disposals/{disposal}/approve', 'approve')->name('disposals.approve')->middleware('can:disposal.approve');
         Route::post('disposals/{disposal}/reject', 'reject')->name('disposals.reject')->middleware('can:disposal.approve');
         Route::post('disposals/{disposal}/complete', 'complete')->name('disposals.complete')->middleware('can:disposal.complete');

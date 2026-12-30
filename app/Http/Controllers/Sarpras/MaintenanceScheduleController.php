@@ -31,7 +31,7 @@ class MaintenanceScheduleController extends Controller
 
         $schedules = MaintenanceSchedule::query()
             ->with(['asset:id,inventory_code,name,unit_id', 'assignee:id,name'])
-            ->when($request->user()->isUnitScoped(), fn ($query) => $query->whereHas('asset', fn ($asset) => $asset->where('unit_id', $request->user()->unit_id)))
+            ->when($request->user()->isUnitScoped(), fn ($query) => $query->whereHas('asset', fn ($asset) => $asset->whereIn('unit_id', $request->user()->unitIds())))
             ->when($search, function ($query, $search) {
                 $query->where(function ($query) use ($search) {
                     $query->where('title', 'like', "%{$search}%")
@@ -184,7 +184,7 @@ class MaintenanceScheduleController extends Controller
 
         $maintenanceSchedule->loadMissing('asset:id,unit_id');
 
-        return (int) $maintenanceSchedule->asset?->unit_id === (int) $user->unit_id;
+        return in_array((int) $maintenanceSchedule->asset?->unit_id, $user->unitIds(), true);
     }
 
     private function validated(Request $request): array
@@ -195,7 +195,7 @@ class MaintenanceScheduleController extends Controller
                 'integer',
                 Rule::exists('assets', 'id')
                     ->whereNot('status', AssetStatus::Dihapus->value)
-                    ->when($request->user()->isUnitScoped(), fn ($query) => $query->where('unit_id', $request->user()->unit_id)),
+                    ->when($request->user()->isUnitScoped(), fn ($query) => $query->whereIn('unit_id', $request->user()->unitIds())),
             ],
             'assigned_to' => ['nullable', 'integer', 'exists:users,id'],
             'title' => ['required', 'string', 'max:255'],
@@ -239,7 +239,7 @@ class MaintenanceScheduleController extends Controller
         return [
             'assets' => Asset::query()
                 ->where('status', '!=', AssetStatus::Dihapus->value)
-                ->when($user?->isUnitScoped(), fn ($query) => $query->where('unit_id', $user->unit_id))
+                ->when($user?->isUnitScoped(), fn ($query) => $query->whereIn('unit_id', $user->unitIds()))
                 ->orderBy('name')
                 ->get(['id', 'inventory_code', 'name', 'status'])
                 ->map(fn (Asset $asset) => [

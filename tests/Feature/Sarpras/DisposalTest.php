@@ -6,7 +6,10 @@ use App\Enums\DisposalStatus;
 use App\Models\ApprovalFlow;
 use App\Models\Asset;
 use App\Models\Disposal;
+use App\Models\Unit;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 
 function disposalFlow(array $steps): ApprovalFlow
 {
@@ -219,4 +222,52 @@ test('disposal show page renders steps and asset', function () {
         ->where('disposal.steps.0.state', 'current')
         ->where('can_approve', true)
     );
+});
+
+test('disposal attachments are served directly from storage without a public symlink', function () {
+    Storage::fake('public');
+    disposalFlow([['role' => 'admin', 'title' => 'Verifikasi Admin']]);
+    $user = roleUser('admin', ['disposal.view', 'disposal.create']);
+    $evidence = UploadedFile::fake()->image('bukti.jpg', 120, 80);
+    $document = UploadedFile::fake()->create('berita-acara.pdf', 20, 'application/pdf');
+
+    $this->actingAs($user)->post(route('disposals.store'), [
+        'asset_id' => Asset::factory()->create()->id,
+        'reason' => 'Rusak berat',
+        'evidence' => $evidence,
+    ])->assertRedirect();
+
+    $disposal = Disposal::latest('id')->firstOrFail();
+    $disposal->update(['document_path' => $document->store('disposals/document', 'public')]);
+
+    $this->actingAs($user)->get(route('disposals.show', $disposal))
+        ->assertOk()
+        ->assertInertia(fn ($assert) => $assert
+            ->where('disposal.evidence_url', route('disposals.attachment', [$disposal, 'type' => 'evidence']))
+            ->where('disposal.document_url', route('disposals.attachment', [$disposal, 'type' => 'document']))
+        );
+
+    $this->actingAs($user)->get(route('disposals.attachment', [$disposal, 'type' => 'evidence']))
+        ->assertOk()
+        ->assertHeader('Content-Type', 'image/jpeg');
+
+    $this->actingAs($user)->get(route('disposals.attachment', [$disposal, 'type' => 'document']))
+        ->assertOk()
+        ->assertHeader('Content-Type', 'application/pdf');
+});
+
+test('unit-scoped users cannot view attachments of other units', function () {
+    Storage::fake('public');
+    $ownUnit = Unit::factory()->create();
+    $otherUnit = Unit::factory()->create();
+    $user = roleUser('pegawai', ['disposal.view']);
+    $user->update(['unit_id' => $ownUnit->id]);
+
+    $disposal = Disposal::factory()->create([
+        'asset_id' => Asset::factory()->create(['unit_id' => $otherUnit->id])->id,
+        'evidence_path' => UploadedFile::fake()->image('bukti.jpg', 60, 60)->store('disposals/evidence', 'public'),
+    ]);
+
+    $this->actingAs($user)->get(route('disposals.attachment', [$disposal, 'type' => 'evidence']))
+        ->assertNotFound();
 });

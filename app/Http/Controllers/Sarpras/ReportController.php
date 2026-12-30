@@ -34,14 +34,14 @@ class ReportController extends Controller
         [$from, $to] = $this->period($request);
         $status = $request->string('status')->toString();
         $late = $request->boolean('late');
-        $unitId = $this->scopedUnitId($request);
+        $unitIds = $this->scopedUnitIds($request);
 
         $rows = LoanRequest::query()
             ->with('user:id,name')
             ->withCount('items')
             ->whereBetween('borrowed_at', [$from, $to->copy()->endOfDay()])
             ->when($status, fn ($query) => $query->where('status', $status))
-            ->when($unitId, fn ($query) => $query->whereHas('items.asset', fn ($asset) => $asset->where('unit_id', $unitId)))
+            ->when($unitIds, fn ($query) => $query->whereHas('items.asset', fn ($asset) => $asset->whereIn('unit_id', $unitIds)))
             ->orderBy('borrowed_at')
             ->get()
             ->map(fn (LoanRequest $loan) => [
@@ -92,7 +92,7 @@ class ReportController extends Controller
     {
         [$from, $to] = $this->period($request);
         $status = $request->string('status')->toString();
-        $unitId = $this->scopedUnitId($request) ?? ($request->integer('unit_id') ?: null);
+        $unitIds = $this->scopedUnitIds($request) ?? ($request->integer('unit_id') ? [$request->integer('unit_id')] : null);
 
         $rows = MaintenanceReport::query()
             ->with([
@@ -104,7 +104,7 @@ class ReportController extends Controller
             ])
             ->whereBetween('created_at', [$from, $to->copy()->endOfDay()])
             ->when($status, fn ($query) => $query->where('status', $status))
-            ->when($unitId, fn ($query) => $query->whereHas('asset', fn ($asset) => $asset->where('unit_id', $unitId)))
+            ->when($unitIds, fn ($query) => $query->whereHas('asset', fn ($asset) => $asset->whereIn('unit_id', $unitIds)))
             ->orderBy('created_at')
             ->get()
             ->map(fn (MaintenanceReport $report) => [
@@ -142,9 +142,9 @@ class ReportController extends Controller
             'from' => $from->toDateString(),
             'to' => $to->toDateString(),
             'status' => $status,
-            'unit_id' => $unitId ? (int) $unitId : '',
+            'unit_id' => count($unitIds ?? []) === 1 ? $unitIds[0] : '',
             'statuses' => MaintenanceStatus::options(),
-            'units' => Unit::query()->when($unitId, fn ($q) => $q->whereKey($unitId))->orderBy('name')->get(['id', 'name']),
+            'units' => Unit::query()->when($unitIds, fn ($q) => $q->whereKey($unitIds))->orderBy('name')->get(['id', 'name']),
             'summary' => [
                 'total' => $rows->count(),
                 'asset_total' => $rows->pluck('asset_id')->filter()->unique()->count(),
@@ -176,12 +176,12 @@ class ReportController extends Controller
     public function governance(Request $request): Response|StreamedResponse
     {
         [$from, $to] = $this->period($request);
-        $unitId = $this->scopedUnitId($request);
+        $unitIds = $this->scopedUnitIds($request);
 
         $procurements = Procurement::query()
             ->with(['user:id,name', 'items:id,procurement_id,quantity,unit_price'])
             ->whereBetween('created_at', [$from, $to->copy()->endOfDay()])
-            ->when($unitId, fn ($query) => $query->whereHas('items', fn ($item) => $item->where('unit_id', $unitId)))
+            ->when($unitIds, fn ($query) => $query->whereHas('items', fn ($item) => $item->whereIn('unit_id', $unitIds)))
             ->orderBy('created_at')
             ->get()
             ->map(fn (Procurement $procurement) => [
@@ -198,7 +198,7 @@ class ReportController extends Controller
         $disposals = Disposal::query()
             ->with(['user:id,name', 'asset:id,inventory_code,name'])
             ->whereBetween('created_at', [$from, $to->copy()->endOfDay()])
-            ->when($unitId, fn ($query) => $query->whereHas('asset', fn ($asset) => $asset->where('unit_id', $unitId)))
+            ->when($unitIds, fn ($query) => $query->whereHas('asset', fn ($asset) => $asset->whereIn('unit_id', $unitIds)))
             ->orderBy('created_at')
             ->get()
             ->map(fn (Disposal $disposal) => [
@@ -272,13 +272,13 @@ class ReportController extends Controller
         ]);
 
         $categoryId = isset($filters['category_id']) ? (int) $filters['category_id'] : null;
-        $unitId = $this->scopedUnitId($request) ?? (isset($filters['unit_id']) ? (int) $filters['unit_id'] : null);
+        $unitIds = $this->scopedUnitIds($request) ?? (isset($filters['unit_id']) ? [(int) $filters['unit_id']] : null);
 
         $rows = Asset::query()
             ->with(['category:id,name', 'unit:id,name'])
             ->withCount('images')
             ->when($categoryId, fn ($query, $category) => $query->where('category_id', $category))
-            ->when($unitId, fn ($query, $unit) => $query->where('unit_id', $unit))
+            ->when($unitIds, fn ($query, $units) => $query->whereIn('unit_id', $units))
             ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
             ->when($filters['condition'] ?? null, fn ($query, $condition) => $query->where('condition', $condition))
             ->orderBy('name')
@@ -333,12 +333,12 @@ class ReportController extends Controller
         return Inertia::render('sarpras/reports/assets', [
             'rows' => $rows,
             'categories' => Category::query()->orderBy('name')->get(['id', 'name']),
-            'units' => Unit::query()->when($unitId, fn ($q) => $q->whereKey($unitId))->orderBy('name')->get(['id', 'name']),
+            'units' => Unit::query()->when($unitIds, fn ($q) => $q->whereKey($unitIds))->orderBy('name')->get(['id', 'name']),
             'statuses' => AssetStatus::options(),
             'conditions' => AssetCondition::options(),
             'filters' => [
                 'category_id' => $categoryId ?? '',
-                'unit_id' => $unitId ?? '',
+                'unit_id' => count($unitIds ?? []) === 1 ? $unitIds[0] : '',
                 'status' => $filters['status'] ?? '',
                 'condition' => $filters['condition'] ?? '',
             ],
@@ -360,13 +360,15 @@ class ReportController extends Controller
     }
 
     /**
-     * Unit a unit-scoped user is restricted to, or null for global access.
+     * Units a unit-scoped user is restricted to, or null for global access.
+     *
+     * @return list<int>|null
      */
-    private function scopedUnitId(Request $request): ?int
+    private function scopedUnitIds(Request $request): ?array
     {
         $user = $request->user();
 
-        return $user->isUnitScoped() ? $user->unit_id : null;
+        return $user->isUnitScoped() ? $user->unitIds() : null;
     }
 
     /**

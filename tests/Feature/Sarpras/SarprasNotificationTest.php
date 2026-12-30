@@ -217,9 +217,11 @@ test('regular loan flow notifies and can be approved by pegawai', function () {
 
     $steps = [['role' => 'pegawai', 'title' => 'Verifikasi Petugas Unit']];
     notificationFlow($steps);
+    $unit = Unit::factory()->create();
     $pegawai = roleUser('pegawai');
+    $pegawai->update(['unit_id' => $unit->id]);
     $borrower = sarprasUser(['loan.create']);
-    $asset = Asset::factory()->create();
+    $asset = Asset::factory()->create(['unit_id' => $unit->id]);
 
     $this->actingAs($borrower)->post(route('loans.store'), [
         'purpose' => 'Peminjaman unit biasa',
@@ -294,4 +296,21 @@ test('notification bell refreshes via partial auth reload', function () {
         ])
         ->assertOk()
         ->assertJsonPath('props.auth.user.unread_notifications_count', 1);
+});
+
+test('notification email uses the branded app name, STIFA logo and Indonesian greeting', function () {
+    config(['app.name' => 'SARPAS STIFA']);
+    $loan = LoanRequest::factory()->create();
+    $notification = new LoanSubmitted($loan);
+    $recipient = $loan->user;
+
+    $mail = $notification->toMail($recipient);
+
+    expect(str_contains($mail->subject, 'SARPAS STIFA: '))->toBeTrue();
+
+    $html = $mail->render();
+    expect(str_contains($html, '/Logo_STIFA_FIX-PNG.png'))->toBeTrue()
+        ->and(str_contains($html, 'Salam hangat'))->toBeTrue()
+        ->and(str_contains($html, 'SARPAS STIFA'))->toBeTrue()
+        ->and(str_contains($html, 'laravel.com/img/notification-logo'))->toBeFalse();
 });
