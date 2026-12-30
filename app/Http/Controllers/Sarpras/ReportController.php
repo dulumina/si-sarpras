@@ -295,32 +295,40 @@ class ReportController extends Controller
                 'acquisition_cost' => $asset->acquisition_cost,
             ]);
 
-        $export = $request->string('export')->toString();
-        if (in_array($export, ['csv', 'xlsx', 'pdf'], true)) {
-            $grouped = $rows
-                ->groupBy(fn (array $r) => $r['unit'].'|'.$r['name'])
-                ->map(fn (Collection $g) => [
+        $grouped = $rows
+            ->groupBy(fn (array $r) => $r['unit'].'|'.$r['name'])
+            ->map(function (Collection $g): array {
+                $jumlah = $g->count();
+                $unitCost = (float) ($g->first(fn (array $r) => $r['acquisition_cost'] !== null)['acquisition_cost'] ?? 0);
+
+                return [
                     'unit' => $g->first()['unit'],
                     'name' => $g->first()['name'],
-                    'jumlah' => $g->count(),
+                    'jumlah' => $jumlah,
+                    'unit_cost' => $unitCost,
                     'baik' => $g->where('condition.value', AssetCondition::Baik->value)->count(),
                     'kurang_baik' => $g->where('condition.value', AssetCondition::KurangBaik->value)->count(),
                     'rusak' => $g->where('condition.value', AssetCondition::Rusak->value)->count(),
-                    'total_cost' => $g->sum('acquisition_cost'),
-                ])
-                ->sortBy([['unit', 'asc'], ['name', 'asc']])
-                ->values();
+                    'total_cost' => $jumlah * $unitCost,
+                ];
+            })
+            ->sortBy([['unit', 'asc'], ['name', 'asc']])
+            ->values();
 
+        $export = $request->string('export')->toString();
+        if (in_array($export, ['csv', 'xlsx', 'pdf'], true)) {
             $title = 'LAPORAN SARPRAS';
-            $grandTotal = 'Rp '.number_format((float) $grouped->sum('total_cost'), 0, ',', '.');
+            $grandTotal = $grouped->sum('total_cost');
 
             if ($export === 'csv') {
                 return $this->csv('laporan-aset.csv', [
-                    'NO', 'Ruangan Unit', 'Nama Barang', 'Jumlah', 'Baik', 'Kurang Baik', 'Rusak', 'Nilai (Rp)',
+                    'NO', 'Ruangan Unit', 'Nama Barang', 'Jumlah', 'Harga Per Unit (Rp)', 'Baik', 'Kurang Baik', 'Rusak', 'Total Nilai (Rp)',
                 ], $grouped->map(fn (array $r, int $i) => [
-                    $i + 1, $r['unit'], $r['name'], $r['jumlah'], $r['baik'], $r['kurang_baik'], $r['rusak'],
+                    $i + 1, $r['unit'], $r['name'], $r['jumlah'],
+                    'Rp '.number_format((float) $r['unit_cost'], 0, ',', '.'),
+                    $r['baik'], $r['kurang_baik'], $r['rusak'],
                     'Rp '.number_format((float) $r['total_cost'], 0, ',', '.'),
-                ])->push(['', '', 'TOTAL', '', '', '', '', $grandTotal]));
+                ])->push(['', '', 'TOTAL', '', '', '', '', '', 'Rp '.number_format((float) $grandTotal, 0, ',', '.')]));
             }
 
             if ($export === 'xlsx') {
@@ -342,8 +350,10 @@ class ReportController extends Controller
                 'status' => $filters['status'] ?? '',
                 'condition' => $filters['condition'] ?? '',
             ],
+            'grouped' => $grouped,
             'summary' => [
                 'total' => $rows->count(),
+                'total_value' => $grouped->sum('total_cost'),
                 'by_condition' => collect(AssetCondition::cases())
                     ->map(fn (AssetCondition $condition) => [
                         'value' => $condition->value,
@@ -524,10 +534,12 @@ class ReportController extends Controller
             $xmlRows = '<row r="1">'.$cell(0, 1, $title).'</row>';
             $xmlRows .= '<row r="2"></row>';
             $xmlRows .= '<row r="3">'
-                .$cell(0, 3, 'NO').$cell(1, 3, 'Ruangan Unit').$cell(2, 3, 'Nama Barang').$cell(3, 3, 'Jumlah').$cell(4, 3, 'Kondisi').$cell(7, 3, 'Nilai (Rp)')
+                .$cell(0, 3, 'NO').$cell(1, 3, 'Ruangan Unit').$cell(2, 3, 'Nama Barang').$cell(3, 3, 'Jumlah')
+                .$cell(4, 3, 'Harga Per Unit (Rp)').$cell(5, 3, 'Kondisi').$cell(8, 3, 'Total Nilai (Rp)')
                 .'</row>';
             $xmlRows .= '<row r="4">'
-                .$cell(0, 4, '').$cell(1, 4, '').$cell(2, 4, '').$cell(3, 4, '').$cell(4, 4, 'Baik').$cell(5, 4, 'Kurang Baik').$cell(6, 4, 'Rusak')
+                .$cell(0, 4, '').$cell(1, 4, '').$cell(2, 4, '').$cell(3, 4, '').$cell(4, 4, '')
+                .$cell(5, 4, 'Baik').$cell(6, 4, 'Kurang Baik').$cell(7, 4, 'Rusak')
                 .'</row>';
 
             $rowNum = 5;
@@ -537,23 +549,24 @@ class ReportController extends Controller
                     .$cell(1, $rowNum, $row['unit'])
                     .$cell(2, $rowNum, $row['name'])
                     .$cell(3, $rowNum, $row['jumlah'])
-                    .$cell(4, $rowNum, $row['baik'])
-                    .$cell(5, $rowNum, $row['kurang_baik'])
-                    .$cell(6, $rowNum, $row['rusak'])
-                    .$cell(7, $rowNum, 'Rp '.number_format((float) $row['total_cost'], 0, ',', '.'))
+                    .$cell(4, $rowNum, 'Rp '.number_format((float) $row['unit_cost'], 0, ',', '.'))
+                    .$cell(5, $rowNum, $row['baik'])
+                    .$cell(6, $rowNum, $row['kurang_baik'])
+                    .$cell(7, $rowNum, $row['rusak'])
+                    .$cell(8, $rowNum, 'Rp '.number_format((float) $row['total_cost'], 0, ',', '.'))
                     .'</row>';
                 $rowNum++;
             }
 
             $xmlRows .= '<row r="'.$rowNum.'">'
                 .$cell(2, $rowNum, 'TOTAL')
-                .$cell(7, $rowNum, 'Rp '.number_format((float) $rows->sum('total_cost'), 0, ',', '.'))
+                .$cell(8, $rowNum, 'Rp '.number_format((float) $rows->sum('total_cost'), 0, ',', '.'))
                 .'</row>';
 
             $sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
                 .'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
                 .'<sheetData>'.$xmlRows.'</sheetData>'
-                .'<mergeCells count="1"><mergeCell ref="E3:G3"/></mergeCells>'
+                .'<mergeCells count="1"><mergeCell ref="F3:H3"/></mergeCells>'
                 .'</worksheet>';
             $workbook = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Laporan Sarpras" sheetId="1" r:id="rId1"/></sheets></workbook>';
             $workbookRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>';
@@ -589,6 +602,7 @@ class ReportController extends Controller
                 .'<td>'.$esc($row['unit']).'</td>'
                 .'<td>'.$esc($row['name']).'</td>'
                 .'<td>'.$esc($row['jumlah']).'</td>'
+                .'<td>'.$esc('Rp '.number_format((float) $row['unit_cost'], 0, ',', '.')).'</td>'
                 .'<td>'.$esc($row['baik']).'</td>'
                 .'<td>'.$esc($row['kurang_baik']).'</td>'
                 .'<td>'.$esc($row['rusak']).'</td>'
@@ -596,18 +610,18 @@ class ReportController extends Controller
                 .'</tr>';
         }
 
-        $body .= '<tr><td></td><td></td><td><strong>TOTAL</strong></td><td></td><td></td><td></td><td></td>'
+        $body .= '<tr><td></td><td></td><td><strong>TOTAL</strong></td><td></td><td></td><td></td><td></td><td></td>'
             .'<td><strong>'.$esc('Rp '.number_format((float) $rows->sum('total_cost'), 0, ',', '.')).'</strong></td></tr>';
 
         $html = '<!doctype html><html lang="id"><head><meta charset="utf-8"><title>'.$esc($title).'</title>'
             .'<style>body{font-family:Arial,sans-serif;font-size:12px;margin:24px}h1{font-size:18px;margin:0 0 12px;text-align:center}'
             .'table{width:100%;border-collapse:collapse}th,td{border:1px solid #000;padding:6px 8px;text-align:left;vertical-align:top}'
-            .'th{background:#f2f2f2;text-align:center}td:first-child,td:nth-child(4),td:nth-child(5),td:nth-child(6),td:nth-child(7){text-align:center}'
-            .'td:nth-child(8){text-align:right}'
+            .'th{background:#f2f2f2;text-align:center}td:first-child,td:nth-child(4),td:nth-child(6),td:nth-child(7),td:nth-child(8){text-align:center}'
+            .'td:nth-child(5),td:nth-child(9){text-align:right}'
             .'@media print{body{margin:0}}</style></head><body>'
             .'<h1>'.$esc($title).'</h1>'
             .'<table><thead>'
-            .'<tr><th rowspan="2">NO</th><th rowspan="2">Ruangan Unit</th><th rowspan="2">Nama Barang</th><th rowspan="2">Jumlah</th><th colspan="3">Kondisi</th><th rowspan="2">Nilai (Rp)</th></tr>'
+            .'<tr><th rowspan="2">NO</th><th rowspan="2">Ruangan Unit</th><th rowspan="2">Nama Barang</th><th rowspan="2">Jumlah</th><th rowspan="2">Harga Per Unit (Rp)</th><th colspan="3">Kondisi</th><th rowspan="2">Total Nilai (Rp)</th></tr>'
             .'<tr><th>Baik</th><th>Kurang Baik</th><th>Rusak</th></tr>'
             .'</thead><tbody>'.$body.'</tbody></table>'
             .'<script>window.onload=function(){window.print()}</script></body></html>';

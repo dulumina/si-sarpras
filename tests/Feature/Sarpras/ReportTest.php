@@ -363,5 +363,38 @@ test('asset report export includes acquisition value', function () {
     $response = $this->actingAs($user)->get(route('reports.assets', ['export' => 'csv']));
 
     $response->assertOk();
-    expect($response->streamedContent())->toContain('Nilai (Rp)')->toContain('Rp 1.500.000');
+    expect($response->streamedContent())->toContain('Harga Per Unit (Rp)')
+        ->toContain('Total Nilai (Rp)')
+        ->toContain('Rp 1.500.000');
+});
+
+test('asset report calculates total value as quantity times unit price per unit and name group', function () {
+    $user = sarprasUser(['report.view']);
+    $labA = Unit::factory()->create(['name' => 'Lab Kimia']);
+    $labB = Unit::factory()->create(['name' => 'Lab Fisika']);
+    Asset::factory()->count(3)->create(['name' => 'Kamera', 'unit_id' => $labA->id, 'acquisition_cost' => 2000000]);
+    Asset::factory()->count(2)->create(['name' => 'Kamera', 'unit_id' => $labB->id, 'acquisition_cost' => 2500000]);
+
+    $this->actingAs($user)->get(route('reports.assets'))
+        ->assertOk()
+        ->assertInertia(fn ($assert) => $assert
+            ->has('grouped', 2)
+            ->where('grouped.0.unit', 'Lab Fisika')
+            ->where('grouped.0.jumlah', 2)
+            ->where('grouped.0.unit_cost', 2500000)
+            ->where('grouped.0.total_cost', 5000000)
+            ->where('grouped.1.unit', 'Lab Kimia')
+            ->where('grouped.1.jumlah', 3)
+            ->where('grouped.1.unit_cost', 2000000)
+            ->where('grouped.1.total_cost', 6000000)
+            ->where('summary.total_value', 11000000)
+        );
+
+    $csv = $this->actingAs($user)->get(route('reports.assets', ['export' => 'csv']));
+    expect($csv->streamedContent())
+        ->toContain('Rp 2.000.000')
+        ->toContain('Rp 6.000.000')
+        ->toContain('Rp 2.500.000')
+        ->toContain('Rp 5.000.000')
+        ->toContain('Rp 11.000.000');
 });

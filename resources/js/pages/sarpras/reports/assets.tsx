@@ -21,6 +21,18 @@ interface Row {
     condition: Option;
     status: Option;
     image_count: number;
+    acquisition_cost: string | number | null;
+}
+
+interface GroupedRow {
+    unit: string;
+    name: string;
+    jumlah: number;
+    unit_cost: number;
+    baik: number;
+    kurang_baik: number;
+    rusak: number;
+    total_cost: number;
 }
 
 interface Filters {
@@ -32,6 +44,7 @@ interface Filters {
 
 interface Summary {
     total: number;
+    total_value: number;
     by_condition: { value: string; label: string; count: number }[];
     without_code: number;
     without_photo: number;
@@ -39,6 +52,7 @@ interface Summary {
 
 interface Props {
     rows: Row[];
+    grouped: GroupedRow[];
     categories: { id: number; name: string }[];
     units: { id: number; name: string }[];
     statuses: Option[];
@@ -48,6 +62,8 @@ interface Props {
     missing_code: Row[];
     missing_photo: Row[];
 }
+
+const rupiah = (value: number) => 'Rp '.concat(new Intl.NumberFormat('id-ID').format(value));
 
 const STATUS_COLORS: Record<string, string> = {
     aktif: 'green',
@@ -65,6 +81,7 @@ const CONDITION_COLORS: Record<string, string> = {
 
 export default function AssetReport({
     rows,
+    grouped,
     categories,
     units,
     statuses,
@@ -141,6 +158,14 @@ export default function AssetReport({
             ),
         },
         {
+            title: 'Harga Per Unit',
+            dataIndex: 'acquisition_cost',
+            key: 'acquisition_cost',
+            width: 160,
+            render: (value: string | number | null) =>
+                value !== null ? rupiah(Number(value)) : '-',
+        },
+        {
             title: 'Foto',
             dataIndex: 'image_count',
             key: 'image_count',
@@ -150,8 +175,29 @@ export default function AssetReport({
         },
     ];
 
+    const groupedColumns: ColumnsType<GroupedRow> = [
+        { title: 'Ruangan Unit', dataIndex: 'unit', key: 'unit' },
+        { title: 'Nama Barang', dataIndex: 'name', key: 'name' },
+        { title: 'Jumlah', dataIndex: 'jumlah', key: 'jumlah', width: 100 },
+        {
+            title: 'Harga Per Unit',
+            dataIndex: 'unit_cost',
+            key: 'unit_cost',
+            width: 170,
+            render: (value: number) => rupiah(value),
+        },
+        {
+            title: 'Total Nilai',
+            dataIndex: 'total_cost',
+            key: 'total_cost',
+            width: 170,
+            render: (value: number) => rupiah(value),
+        },
+    ];
+
     const stats = [
         { label: 'Total Aset', value: summary.total },
+        { label: 'Total Nilai', value: rupiah(summary.total_value) },
         ...summary.by_condition.map((item) => ({
             label: item.label,
             value: item.count,
@@ -301,6 +347,28 @@ export default function AssetReport({
                     ))}
                 </div>
 
+                <Table
+                    columns={groupedColumns}
+                    dataSource={grouped}
+                    rowKey={(record) => `${record.unit}|${record.name}`}
+                    size="middle"
+                    pagination={false}
+                    scroll={{ x: 800 }}
+                    summary={() => (
+                        <Table.Summary.Row>
+                            <Table.Summary.Cell index={0} colSpan={3}>
+                                <strong>TOTAL</strong>
+                            </Table.Summary.Cell>
+                            <Table.Summary.Cell index={3} />
+                            <Table.Summary.Cell index={4}>
+                                <strong>{rupiah(summary.total_value)}</strong>
+                            </Table.Summary.Cell>
+                        </Table.Summary.Row>
+                    )}
+                />
+            </Panel>
+
+            <Panel title="Daftar Aset" bodyClassName="p-4 sm:p-6">
                 <Table
                     columns={columns}
                     dataSource={rows}
