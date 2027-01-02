@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\AssetCondition;
+use App\Enums\AssetStatus;
 use App\Models\Asset;
 use App\Models\Category;
 use App\Models\Location;
@@ -18,41 +19,70 @@ test('users without permission cannot view assets', function () {
     $this->get(route('assets.index'))->assertForbidden();
 });
 
-test('assets index can be rendered', function () {
+test('assets index can be rendered with aggregated groups', function () {
     $user = sarprasUser(['asset.view']);
-    Asset::factory()->count(3)->create();
+    $location = Location::factory()->create(['name' => 'Lab A']);
+    $category = Category::factory()->create(['name' => 'Elektronik']);
+    Asset::factory()->count(2)->create([
+        'name' => 'Proyektor',
+        'brand' => 'Epson',
+        'model' => 'X06',
+        'location_id' => $location->id,
+        'category_id' => $category->id,
+        'condition' => AssetCondition::Baik,
+        'status' => AssetStatus::Aktif,
+        'acquisition_cost' => 1000,
+    ]);
+    Asset::factory()->create([
+        'name' => 'Proyektor',
+        'brand' => 'Epson',
+        'model' => 'X06',
+        'location_id' => $location->id,
+        'category_id' => $category->id,
+        'status' => AssetStatus::Dipinjam,
+        'acquisition_cost' => 500,
+    ]);
 
     $response = $this->actingAs($user)->get(route('assets.index'));
 
     $response->assertOk()->assertInertia(fn ($assert) => $assert
         ->component('sarpras/assets/index')
-        ->has('assets', 3)
+        ->has('groups', 1)
+        ->where('groups.0.name', 'Proyektor')
+        ->where('groups.0.location', 'Lab A')
+        ->where('groups.0.jumlah', 3)
+        ->where('groups.0.jumlah_aktif', 2)
+        ->where('groups.0.jumlah_dipinjam', 1)
     );
 });
 
-test('assets index can be filtered by status', function () {
+test('assets index can be filtered by location', function () {
     $user = sarprasUser(['asset.view']);
-    Asset::factory()->count(2)->create();
-    Asset::factory()->create(['condition' => AssetCondition::Rusak]);
+    $a = Location::factory()->create(['name' => 'A']);
+    $b = Location::factory()->create(['name' => 'B']);
+    Asset::factory()->create(['name' => 'Kursi', 'location_id' => $a->id]);
+    Asset::factory()->create(['name' => 'Meja', 'location_id' => $b->id]);
 
-    $response = $this->actingAs($user)->get(route('assets.index', ['condition' => 'rusak']));
+    $response = $this->actingAs($user)->get(route('assets.index', ['location' => $a->id]));
 
     $response->assertOk()->assertInertia(fn ($assert) => $assert
         ->component('sarpras/assets/index')
-        ->has('assets', 1)
+        ->has('groups', 1)
+        ->where('groups.0.location', 'A')
     );
 });
 
-test('assets index can be searched by inventory code', function () {
+test('assets index can be searched by name brand or model', function () {
     $user = sarprasUser(['asset.view']);
-    Asset::factory()->create(['inventory_code' => 'INV-99999']);
-    Asset::factory()->count(2)->create();
+    Asset::factory()->create(['name' => 'Proyektor', 'brand' => 'Epson', 'model' => 'X06']);
+    Asset::factory()->create(['name' => 'Laptop', 'brand' => 'Lenovo', 'model' => 'T14']);
 
-    $response = $this->actingAs($user)->get(route('assets.index', ['search' => 'INV-99999']));
+    $response = $this->actingAs($user)->get(route('assets.index', ['search' => 'Epson']));
 
     $response->assertOk()->assertInertia(fn ($assert) => $assert
         ->component('sarpras/assets/index')
-        ->has('assets', 1)
+        ->has('groups', 1)
+        ->where('groups.0.name', 'Proyektor')
     );
 });
 
@@ -181,16 +211,17 @@ test('archiving an asset soft deletes it instead of removing it', function () {
     $this->assertSoftDeleted($asset);
 });
 
-test('archived assets are hidden from the index', function () {
+test('archived and disposed assets are hidden from the index aggregation', function () {
     $user = sarprasUser(['asset.view']);
-    $asset = Asset::factory()->create();
-    $asset->delete();
+    $softDeleted = Asset::factory()->create();
+    $softDeleted->delete();
+    Asset::factory()->create(['status' => AssetStatus::Dihapus]);
 
     $response = $this->actingAs($user)->get(route('assets.index'));
 
     $response->assertOk()->assertInertia(fn ($assert) => $assert
         ->component('sarpras/assets/index')
-        ->has('assets', 0)
+        ->has('groups', 0)
     );
 });
 test('scanning a valid code redirects to the asset detail page', function () {
@@ -212,6 +243,53 @@ test('scanning an unknown code redirects back with an error toast', function () 
 
 test('guests cannot scan codes', function () {
     $this->get(route('assets.scan', 'INV-123'))->assertRedirect(route('login'));
+});
+
+test('group items returns assets for the same identity', function () {
+    $user = sarprasUser(['asset.view']);
+    $location = Location::factory()->create();
+    $category = Category::factory()->create();
+    Asset::factory()->count(2)->create([
+        'name' => 'Proyektor',
+        'brand' => 'Epson',
+        'model' => 'X06',
+        'location_id' => $location->id,
+        'category_id' => $category->id,
+    ]);
+    Asset::factory()->create(['name' => 'Lain', 'location_id' => $location->id]);
+
+    $response = $this->actingAs($user)->getJson(route('assets.group-items', [
+        'name' => 'Proyektor',
+        'location_id' => $location->id,
+        'category_id' => $category->id,
+        'brand' => 'Epson',
+        'model' => 'X06',
+    ]));
+
+    $response->assertOk()->assertJsonCount(2, 'items');
+});
+
+test('suggestions returns grouped templates across locations', function () {
+    $user = sarprasUser(['asset.view']);
+    $category = Category::factory()->create();
+    Asset::factory()->create([
+        'name' => 'Proyektor Epson',
+        'brand' => 'Epson',
+        'model' => 'X06',
+        'category_id' => $category->id,
+        'location_id' => Location::factory()->create()->id,
+    ]);
+    Asset::factory()->create([
+        'name' => 'Proyektor Epson',
+        'brand' => 'Epson',
+        'model' => 'X06',
+        'category_id' => $category->id,
+        'location_id' => Location::factory()->create()->id,
+    ]);
+
+    $response = $this->actingAs($user)->getJson(route('assets.suggestions', ['q' => 'Proy']));
+
+    $response->assertOk()->assertJsonCount(1, 'suggestions')->assertJsonPath('suggestions.0.name', 'Proyektor Epson');
 });
 
 test('the asset detail page lists its maintenance reports and schedules', function () {

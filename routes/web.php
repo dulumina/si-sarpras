@@ -55,6 +55,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Sarpras: assets
     Route::controller(AssetController::class)->group(function () {
         Route::get('assets', 'index')->name('assets.index')->middleware('can:asset.view');
+        Route::get('assets/group-items', 'groupItems')->name('assets.group-items')->middleware('can:asset.view');
+        Route::get('assets/suggestions', 'suggestions')->name('assets.suggestions')->middleware('can:asset.view');
         Route::get('assets/scan/{code}', 'scan')->name('assets.scan')->middleware('can:asset.view');
         Route::get('assets/create', 'create')->name('assets.create')->middleware('can:asset.create');
         Route::post('assets', 'store')->name('assets.store')->middleware('can:asset.create');

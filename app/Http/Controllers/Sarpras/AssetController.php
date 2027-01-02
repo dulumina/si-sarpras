@@ -11,6 +11,8 @@ use App\Models\Location;
 use App\Models\MaintenanceReport;
 use App\Models\MaintenanceSchedule;
 use App\Support\InventoryCode;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -22,69 +24,70 @@ use Inertia\Response;
 class AssetController extends Controller
 {
     /**
-     * Display a listing of the assets.
+     * Display aggregated assets grouped by location and identity.
      */
     public function index(Request $request): Response
     {
         $search = $request->get('search', '');
-        $perPage = (int) $request->get('perPage', 10);
-        $categoryId = $request->get('category');
         $locationId = $request->get('location');
-        $condition = $request->get('condition');
-        $status = $request->get('status');
 
-        $assets = Asset::with(['category:id,name', 'location:id,name'])
-            ->when($search, function ($q) use ($search) {
-                $q->where(function ($q) use ($search) {
-                    $q->where('name', 'like', "%{$search}%")
-                        ->orWhere('inventory_code', 'like', "%{$search}%")
-                        ->orWhere('brand', 'like', "%{$search}%")
-                        ->orWhere('serial_number', 'like', "%{$search}%");
-                });
-            })
-            ->when($categoryId, fn ($q) => $q->where('category_id', $categoryId))
-            ->when($locationId, fn ($q) => $q->where('location_id', $locationId))
-            ->when($condition, fn ($q) => $q->where('condition', $condition))
-            ->when($status, fn ($q) => $q->where('status', $status))
-            ->latest()
-            ->paginate($perPage)
-            ->through(fn ($asset) => [
-                'id' => $asset->id,
-                'inventory_code' => $asset->inventory_code,
-                'name' => $asset->name,
-                'category' => $asset->category?->name,
-                'location' => $asset->location?->name,
-                'brand' => $asset->brand,
-                'condition' => $asset->condition->label(),
-                'status' => $asset->status->label(),
-                'acquisition_year' => $asset->acquisition_year,
+        $categories = Category::pluck('name', 'id');
+        $locations = Location::pluck('name', 'id');
+
+        $groups = Asset::identityGroups()
+            ->when($search !== '', fn (Collection $rows) => $rows->filter(fn ($row) => str_contains(
+                mb_strtolower(implode(' ', [$row->name, $row->brand ?? '', $row->model ?? ''])),
+                mb_strtolower($search),
+            )))
+            ->when($locationId, fn (Collection $rows) => $rows->where('location_id', (int) $locationId))
+            ->values()
+            ->map(fn ($row) => [
+                'key' => implode('|', [
+                    $row->location_id ?? 'null',
+                    $row->category_id ?? 'null',
+                    $row->name,
+                    $row->brand ?? '',
+                    $row->model ?? '',
+                ]),
+                'location_id' => $row->location_id,
+                'location' => $row->location_id ? ($locations[$row->location_id] ?? 'Tanpa Lokasi') : 'Tanpa Lokasi',
+                'category_id' => $row->category_id,
+                'category' => $row->category_id ? ($categories[$row->category_id] ?? null) : null,
+                'name' => $row->name,
+                'brand' => $row->brand,
+                'model' => $row->model,
+                'jumlah' => (int) $row->jumlah,
+                'total_nilai_perolehan' => (string) $row->total_nilai_perolehan,
+                'jumlah_aktif' => (int) $row->jumlah_aktif,
+                'jumlah_dipinjam' => (int) $row->jumlah_dipinjam,
+                'jumlah_dalam_perbaikan' => (int) $row->jumlah_dalam_perbaikan,
             ]);
 
         return Inertia::render('sarpras/assets/index', [
-            'assets' => $assets->items(),
-            'total' => $assets->total(),
-            'page' => $assets->currentPage(),
-            'perPage' => $assets->perPage(),
+            'groups' => $groups,
             'search' => $search,
             'filters' => [
-                'category' => $categoryId,
                 'location' => $locationId,
-                'condition' => $condition,
-                'status' => $status,
             ],
-            'categories' => Category::orderBy('name')->get(['id', 'name']),
             'locations' => Location::orderBy('name')->get(['id', 'name']),
-            'conditions' => AssetCondition::options(),
-            'statuses' => AssetStatus::options(),
         ]);
     }
 
     /**
      * Show the form for creating a new asset.
      */
-    public function create(): Response
+    public function create(Request $request): Response
     {
-        return Inertia::render('sarpras/assets/create', $this->formOptions());
+        return Inertia::render('sarpras/assets/create', [
+            ...$this->formOptions(),
+            'prefill' => [
+                'name' => $request->query('name'),
+                'category_id' => $request->filled('category_id') ? (int) $request->query('category_id') : null,
+                'location_id' => $request->filled('location_id') ? (int) $request->query('location_id') : null,
+                'brand' => $request->query('brand'),
+                'model' => $request->query('model'),
+            ],
+        ]);
     }
 
     /**
@@ -276,6 +279,79 @@ class AssetController extends Controller
         $image->delete();
 
         return redirect()->route('assets.show', $asset)->with('success', 'Foto berhasil dihapus.');
+    }
+
+    /**
+     * List assets that belong to the same identity group (for index modal).
+     */
+    public function groupItems(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string'],
+            'location_id' => ['nullable', 'integer'],
+            'category_id' => ['nullable', 'integer'],
+            'brand' => ['nullable', 'string'],
+            'model' => ['nullable', 'string'],
+        ]);
+
+        foreach (['location_id', 'category_id', 'brand', 'model'] as $field) {
+            if (($validated[$field] ?? '') === '') {
+                $validated[$field] = null;
+            }
+        }
+
+        $items = $this->groupQuery($validated)
+            ->with(['category:id,name', 'location:id,name'])
+            ->latest('id')
+            ->get()
+            ->map(fn (Asset $asset) => [
+                'id' => $asset->id,
+                'inventory_code' => $asset->inventory_code,
+                'name' => $asset->name,
+                'category' => $asset->category?->name,
+                'location' => $asset->location?->name,
+                'brand' => $asset->brand,
+                'model' => $asset->model,
+                'serial_number' => $asset->serial_number,
+                'condition' => $asset->condition->label(),
+                'status' => $asset->status->label(),
+                'acquisition_year' => $asset->acquisition_year,
+                'acquisition_cost' => $asset->acquisition_cost !== null ? (string) $asset->acquisition_cost : null,
+            ]);
+
+        return response()->json(['items' => $items]);
+    }
+
+    /**
+     * Asset template suggestions for the create/edit form.
+     */
+    public function suggestions(Request $request): JsonResponse
+    {
+        $search = (string) $request->query('q', '');
+
+        return response()->json([
+            'suggestions' => Asset::suggestions($search),
+        ]);
+    }
+
+    /**
+     * Build a query for assets matching one identity group.
+     *
+     * @param  array{name: string, location_id?: int|null, category_id?: int|null, brand?: string|null, model?: string|null}  $group
+     * @return Builder<Asset>
+     */
+    private function groupQuery(array $group)
+    {
+        $query = Asset::query()->where('name', $group['name']);
+
+        foreach (['location_id', 'category_id', 'brand', 'model'] as $field) {
+            $value = $group[$field] ?? null;
+            $value === null || $value === ''
+                ? $query->whereNull($field)
+                : $query->where($field, $value);
+        }
+
+        return $query;
     }
 
     /**

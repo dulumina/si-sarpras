@@ -1,5 +1,6 @@
 import { Head, useForm } from '@inertiajs/react';
-import { App, Button, Form, Input, InputNumber, Select } from 'antd';
+import { App, AutoComplete, Button, Form, Input, InputNumber, Select } from 'antd';
+import { useEffect, useState } from 'react';
 import {
     index,
     store,
@@ -12,11 +13,29 @@ interface Option {
     label: string;
 }
 
+interface Suggestion {
+    name: string;
+    brand: string | null;
+    model: string | null;
+    category_id: number | null;
+    condition: string;
+    status: string;
+    acquisition_year: number | null;
+    acquisition_cost: string | null;
+}
+
 interface Props {
     categories: { id: number; name: string }[];
     locations: { id: number; name: string }[];
     conditions: Option[];
     statuses: Option[];
+    prefill?: {
+        name?: string | null;
+        category_id?: number | null;
+        location_id?: number | null;
+        brand?: string | null;
+        model?: string | null;
+    };
 }
 
 export default function AssetCreate({
@@ -24,15 +43,17 @@ export default function AssetCreate({
     locations,
     conditions,
     statuses,
+    prefill,
 }: Props) {
     const { message } = App.useApp();
+    const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
     const { data, setData, post, processing, errors } = useForm({
         inventory_code: '',
-        name: '',
-        category_id: null as number | null,
-        location_id: null as number | null,
-        brand: '' as string | null,
-        model: '' as string | null,
+        name: prefill?.name ?? '',
+        category_id: (prefill?.category_id ?? null) as number | null,
+        location_id: (prefill?.location_id ?? null) as number | null,
+        brand: (prefill?.brand ?? '') as string | null,
+        model: (prefill?.model ?? '') as string | null,
         serial_number: '' as string | null,
         acquisition_year: null as number | null,
         acquisition_date: '' as string | null,
@@ -41,6 +62,48 @@ export default function AssetCreate({
         status: 'aktif',
         notes: '' as string | null,
     });
+
+    useEffect(() => {
+        const q = data.name.trim();
+        if (q.length < 2) {
+            setSuggestions([]);
+            return;
+        }
+        const controller = new AbortController();
+        const timer = window.setTimeout(async () => {
+            try {
+                const res = await fetch(`/assets/suggestions?q=${encodeURIComponent(q)}`, {
+                    headers: { Accept: 'application/json' },
+                    signal: controller.signal,
+                });
+                const json = (await res.json()) as { suggestions: Suggestion[] };
+                setSuggestions(json.suggestions ?? []);
+            } catch {
+                /* ignore aborted/outdated */
+            }
+        }, 250);
+        return () => {
+            controller.abort();
+            window.clearTimeout(timer);
+        };
+    }, [data.name]);
+
+    const applySuggestion = (value: string) => {
+        const s = suggestions.find((x) => x.name === value);
+        setData('name', value);
+        if (!s) return;
+        setData((prev) => ({
+            ...prev,
+            name: s.name,
+            brand: s.brand ?? '',
+            model: s.model ?? '',
+            category_id: s.category_id ?? prev.category_id,
+            condition: s.condition ?? prev.condition,
+            status: s.status ?? prev.status,
+            acquisition_year: s.acquisition_year ?? prev.acquisition_year,
+            acquisition_cost: s.acquisition_cost ? Number(s.acquisition_cost) : prev.acquisition_cost,
+        }));
+    };
 
     const onFinish = () => {
         post(store().url, {
@@ -54,7 +117,7 @@ export default function AssetCreate({
             <PageHeader
                 eyebrow="Sarana Prasarana / Aset"
                 title="Aset Baru"
-                description="Catat aset inventaris dengan kode unik dan detail kelengkapannya."
+                description="Catat aset inventaris. Ketik nama untuk mengisi otomatis dari template aset yang sudah ada."
             />
 
             <Form layout="vertical" onFinish={onFinish}>
@@ -80,15 +143,18 @@ export default function AssetCreate({
                                 label="Nama Aset"
                                 required
                                 validateStatus={errors.name ? 'error' : ''}
-                                help={errors.name}
+                                help={errors.name ?? 'Pilih saran untuk mengisi otomatis merek/model/kategori.'}
                                 className="!mb-0"
                             >
-                                <Input
-                                    placeholder="mis. Proyektor Epson EB-X06"
+                                <AutoComplete
                                     value={data.name}
-                                    onChange={(e) =>
-                                        setData('name', e.target.value)
-                                    }
+                                    options={suggestions.map((s) => ({
+                                        value: s.name,
+                                        label: `${s.name}${s.brand || s.model ? ` — ${[s.brand, s.model].filter(Boolean).join(' ')}` : ''}`,
+                                    }))}
+                                    onSelect={applySuggestion}
+                                    onChange={(value) => setData('name', value)}
+                                    placeholder="mis. Proyektor Epson EB-X06"
                                     size="large"
                                 />
                             </Form.Item>

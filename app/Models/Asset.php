@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection;
 
 #[Fillable([
     'inventory_code',
@@ -93,6 +94,85 @@ class Asset extends Model
     public function maintenanceSchedules(): HasMany
     {
         return $this->hasMany(MaintenanceSchedule::class)->orderBy('next_due_at');
+    }
+
+    /**
+     * Grouped asset aggregates per location and identity (same name/brand/model/category).
+     * Excludes disposed assets (status dihapus) from display/counts.
+     *
+     * @return Collection<int, object{
+     *     location_id: int|null,
+     *     category_id: int|null,
+     *     name: string,
+     *     brand: string|null,
+     *     model: string|null,
+     *     jumlah: int,
+     *     total_nilai_perolehan: string,
+     *     jumlah_aktif: int,
+     *     jumlah_dipinjam: int,
+     *     jumlah_dalam_perbaikan: int
+     * }>
+     */
+    public static function identityGroups(): Collection
+    {
+        return self::query()
+            ->where('status', '!=', AssetStatus::Dihapus->value)
+            ->selectRaw('location_id, category_id, name, brand, model')
+            ->selectRaw('count(*) as jumlah')
+            ->selectRaw('coalesce(sum(acquisition_cost), 0) as total_nilai_perolehan')
+            ->selectRaw('sum(case when status = ? then 1 else 0 end) as jumlah_aktif', [AssetStatus::Aktif->value])
+            ->selectRaw('sum(case when status = ? then 1 else 0 end) as jumlah_dipinjam', [AssetStatus::Dipinjam->value])
+            ->selectRaw('sum(case when status = ? then 1 else 0 end) as jumlah_dalam_perbaikan', [AssetStatus::DalamPerbaikan->value])
+            ->groupBy('location_id', 'category_id', 'name', 'brand', 'model')
+            ->orderBy('name')
+            ->get();
+    }
+
+    /**
+     * Template suggestions for the asset form, grouped across all locations.
+     *
+     * @return Collection<int, array{name: string, brand: string|null, model: string|null, category_id: int|null, condition: string, status: string, acquisition_year: int|null, acquisition_cost: string|null}>
+     */
+    public static function suggestions(string $search = '', int $limit = 10): Collection
+    {
+        $query = self::query()->select([
+            'name',
+            'brand',
+            'model',
+            'category_id',
+            'condition',
+            'status',
+            'acquisition_year',
+            'acquisition_cost',
+        ]);
+
+        if ($search !== '') {
+            $like = $query->getConnection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
+            $query->where('name', $like, '%'.$search.'%');
+        }
+
+        return $query
+            ->latest('id')
+            ->limit(max($limit * 5, 50))
+            ->get()
+            ->unique(fn (self $asset): string => implode('|', [
+                $asset->name,
+                $asset->brand ?? '',
+                $asset->model ?? '',
+                $asset->category_id ?? '',
+            ]))
+            ->take($limit)
+            ->map(fn (self $asset): array => [
+                'name' => $asset->name,
+                'brand' => $asset->brand,
+                'model' => $asset->model,
+                'category_id' => $asset->category_id,
+                'condition' => $asset->condition->value,
+                'status' => $asset->status->value,
+                'acquisition_year' => $asset->acquisition_year,
+                'acquisition_cost' => $asset->acquisition_cost !== null ? (string) $asset->acquisition_cost : null,
+            ])
+            ->values();
     }
 
     /**
